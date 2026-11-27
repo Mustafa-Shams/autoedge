@@ -1,0 +1,241 @@
+# AutoEdge UI specification (Phase 0)
+
+Status: **draft for owner approval** (2026-11-28). Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+
+Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
+
+---
+
+## 1. What exists today (inventory)
+
+### 1.1 Styling
+
+| | Storefront (`storefront/`) | Staff portal (`frontend/`) |
+|---|---|---|
+| Framework | React 19 + Vite, Tailwind **v4** (`@tailwindcss/vite`), tokens in `src/index.css` `@theme` | React 19 + Vite, Tailwind **v3** (`tailwind.config.js` + PostCSS) |
+| Theme | Dark (`#0D0F17` background), blue accent tokens `accent-blue` / `accent-blue-strong` | Same dark palette in JS config; 35 uses of Tailwind default palette classes and 10 raw hex values in components |
+| Component library | None (hand-built) | None; `lucide-react` icons, `recharts` charts, `react-hook-form` |
+| Icons | Inline SVG | `lucide-react` |
+| Fonts | `Inter` declared but **never loaded** (falls back to system-ui) | Inter from the Google Fonts CDN (violates self-host rule) |
+| Data fetching | `@tanstack/react-query` + axios | same |
+| `data-testid` | **none** | **none** |
+| Unit tests | none (no Vitest/Jest) | none |
+| Images | Vehicle photos are external URLs (`main_image_url`, `vehicle_images`, Unsplash/Wikimedia; trade-in photos on Cloudinary). Fallback: truck icon on grey. Local demo data has no photos, so baseline cards show the fallback. | Same URLs in lists/forms |
+
+Hard-coded content worth noting: About page shows fixed stats ("22+", "8", "5"); Contact shows a placeholder address "123 AutoEdge Blvd, Demo City (demo)" and demo hours.
+
+### 1.2 Storefront routes (32)
+
+Public: `/`, `/cars`, `/cars/:id`, `/compare`, `/emi-calculator`, `/service`, `/trade-in`, `/about`, `/contact`, `/login`, `/signup`, `*` (404).
+Account (`/account/…`, protected, `AccountLayout` side menu): index (Overview), `profile`, `bank`, `deals/:id?`, `reservations`, `purchases`, `checkout/:id`, `receipts/reservation/:id`, `receipts/service/:id`, `test-drives`, `enquiries`, `enquiries/:id`, `trade-ins`, `trade-ins/new`, `garage`, `service-bookings`, `service-bookings/new`, `wishlist`, `reviews`, `notifications`.
+Modals: Checkout (reserve), Test drive, New enquiry, Confirm dialog, Review form.
+
+Components (29): `cars/` CarCard, CarGrid, CompareBar, FilterBar, ImageGallery, SpecTable, StockBadge, TestDriveModal · `common/` BackButton, ConfirmDialog, EmptyState, ImageWithFallback, LoadingSpinner, ModalOverlay, ProtectedRoute, StarRating, StatusBadge · `enquiries/` CategoryBadge, NewEnquiryModal · `forms/` ImageUploader, PasswordField · `layout/` AccountLayout, Footer, Navbar · `payment/` BankCard, CheckoutModal, PinHint, ProcessingSteps, Receipt · `reviews/` ReviewForm.
+
+### 1.3 Staff routes (37)
+
+`/login`, `/change-password`, `/access-unavailable`, `/` (role home), `/today`, `/dashboard`, `/vehicles` (+ `new`, `:id`, `:id/edit`), `/customers` (+ `new`, `:id/edit`), `/test-drives` (+ `new`, `:id/edit`), `/deals`, `/deals/:id`, `/sales`, `/sales/new`, `/service` (+ `new`), `/commissions`, `/trade-ins`, `/restock-priority`, `/reviews`, `/service-bookings`, `/enquiries`, `/enquiries/:id`, `/email-log`, `/reservations`, `/staff` (+ `new`, `:id`, `:id/edit`, `technicians/:id`).
+
+Components (14): charts (CommissionLineChart, SalesBarChart), common (BackButton, ConfirmDialog, DataTable, EmptyState, ErrorBoundary, ImageLightbox, LoadingSpinner, ModalOverlay, StatusBadge), layout (PageWrapper, Sidebar, Topbar). Feature panels live in pages: `SalesAssistance`, `AcquisitionPanel`.
+
+---
+
+## 2. Design tokens (final proposal)
+
+One source file `tokens.css` (CSS variables). Storefront maps them in `@theme`; staff Tailwind v3 config maps them as `rgb(var(--x) / <alpha-value>)`. Components use token names only.
+
+### 2.1 Colour
+
+| Token | Value | Use |
+|---|---|---|
+| `paper` | `#FBFAF7` | page background |
+| `surface` | `#FFFFFF` | cards, modals, table rows |
+| `ink` | `#111418` | main text, dark buttons |
+| `ink-muted` | `#5B6470` | secondary text, **form underlines** |
+| `line` | `#E6E2DA` | decorative hairlines and card borders only |
+| `night` | `#0F1419` | dark sections, footer, hero overlay |
+| `night-2` | `#161D25` | footer tiles |
+| `night-muted` | `#A7B0BA` | secondary text on `night` (added) |
+| `accent` | `#0B6E6E` | primary buttons, links, active states, menu square |
+| `accent-hover` | `#095858` | hover/pressed |
+| `stripe` | `#E3A72F` | slanted-button stripe, thin highlights (decorative) |
+| `focus` | `#1F6FEB` | `:focus-visible` ring (2px + 2px offset) |
+| `success` | `#1E7B3C` | status badges (Collected, Available, Sent) |
+| `warning` | `#8A5A00` | status badges (Reserved, Expiring, Skipped) |
+| `danger` | `#B42318` | errors, Cancelled/Failed |
+| `info` | `#1F5FAD` | neutral info (Requested, Queued) |
+
+Badges use the semantic colour as text on a 10% tint of itself on `surface`.
+
+Measured contrast (WCAG):
+
+| Pair | Ratio | Rule |
+|---|---|---|
+| ink on paper | 17.7 | pass |
+| ink-muted on paper / surface | 5.8 / 6.0 | pass body text |
+| accent text on paper / surface | 5.8 / 6.1 | pass |
+| white on accent / accent-hover | 6.1 / 8.2 | pass |
+| white on night | 18.5 | pass |
+| night-muted on night / night-2 | 8.4 / 7.7 | pass |
+| stripe on night | 8.7 | pass (also usable as text on dark) |
+| focus ring on paper / night | 4.4 / 4.0 | pass non-text 3:1 |
+| success / warning / danger / info on surface | 5.3 / 5.9 / 6.6 / 6.4 | pass |
+| stripe on accent | 2.8 | decorative only, never text |
+| line on paper | 1.2 | decorative only; never a form boundary (inputs use `ink-muted`, 5.8) |
+
+### 2.2 Type
+
+| Role | Font | Spec |
+|---|---|---|
+| Display / headings | **Playfair Display** (self-hosted via `@fontsource/playfair-display`, weights 400/500) | Hero `clamp(2.5rem, 6vw, 5.5rem)`, uppercase, line-height 1.05; section titles `clamp(1.75rem, 3.5vw, 3rem)` |
+| Body / UI | **Inter** (`@fontsource-variable/inter`) | 16px body, 14px dense UI (staff tables) |
+| Label | Inter 500 | 11–12px, uppercase, letter-spacing 0.12em |
+
+Preload the Playfair 400 Latin woff2; `font-display: swap`. Staff portal uses Playfair only for page titles; everything else Inter.
+
+### 2.3 Space, shape, motion
+
+| Token | Value |
+|---|---|
+| `--container` | 1280px; gutters 16px (mobile) / 32px / 64px (≥1280) |
+| Section rhythm | 64px mobile, 96px tablet, 128px desktop |
+| Radius | `--radius-sm` 2px (buttons, inputs), `--radius` 4px (cards, modals) |
+| Shadow | `--shadow-card` very soft; `--shadow-lift` for hover |
+| `--ease-out` | `cubic-bezier(.22,.61,.36,1)` |
+| `--dur-fast / base / slow` | 150ms / 300ms / 600ms (hero ken-burns 8s) |
+| Touch target | ≥44px |
+
+---
+
+## 3. Component kit (Phase 1)
+
+Built once per app from the shared tokens (storefront gets all; staff gets the functional subset marked S).
+
+| Component | Notes | Staff |
+|---|---|---|
+| `Button` solid / outline / ghost | rectangular, uppercase small, loading + disabled | S |
+| `SlantButton` | skewX(-12deg) accent parallelogram, text un-skewed, left `stripe`, hover stripe grows + chevron nudges 4px, `as="a"` support | — |
+| `HeaderCta` | thin outline rect, uppercase tracked | — |
+| `MenuSquare` | accent square, hamburger → X | — |
+| `IconButton` | close, zoom, wishlist, compare, carousel arrows (accent squares) | S |
+| `TextLink` | underline sweep | S |
+| `Input`, `Select`, `Textarea`, `Checkbox` | storefront: underline style (`ink-muted` 1px, `accent` 2px on focus); staff: boxed compact; label + `aria-describedby` error | S |
+| `Modal`, `Drawer` | focus trap, Esc, return focus, scroll lock (replace current `ModalOverlay` internals, keep its API) | S |
+| `Card`, `Badge`, `Tag/Label`, `SectionTitle` | hairline cards, semantic badges | S |
+| `Skeleton` | grid-shaped placeholders | S |
+| `Reveal` | IntersectionObserver fade/slide 40px, once | — |
+| `Carousel` | scroll-snap, keyboard arrows, prev/next squares | — |
+| `Lightbox` | counter "n / N", arrows, Esc (staff already has `ImageLightbox`) | S |
+| `ShowMore` | "Showing X out of Y cars" + progress line | — |
+| `StageTracker` | deal stage steps for account Deals | S |
+| `DataTable` (staff) | sticky header, 44px rows, hairlines, loading/empty/error | S |
+| `Wordmark` | original SVG "AutoEdge" wordmark + "AE" monogram (no shield, no crest) | S |
+
+Dev-only gallery route `/__ui` in each app, excluded from production builds.
+
+---
+
+## 4. Page mapping
+
+### 4.1 Storefront public
+
+| Our page | Reference section | Plan |
+|---|---|---|
+| Navbar (all pages) | Header + overlay menu | Thin bar, centred wordmark; desktop direct links Cars · Compare · Wishlist · Account (or Log in); outline CTA "Book test drive" → `/cars`; accent menu square opens overlay: 01 Cars, 02 Compare, 03 EMI calculator, 04 Trade-in, 05 Service, 06 About, 07 Contact, 08 Account/Log in; side column: contact details from Contact page, notifications/wishlist counts kept |
+| `/` Home | Hero slider, tiles, newest carousel, story split, CTA | Hero slides from featured cars API (title, price, slanted "View car"); tiles **Cars for sale / Trade-in / Test drive / Service**; carousel "Newest cars" from existing featured/catalog API; "Why AutoEdge" split with our own short copy; CTA band (Create account / Compare). Service menu block kept lower on the page |
+| `/cars` | Cars in stock banner + dropdown bar + grid + Show more | Keep every filter, sort, search and URL param; dropdown bar on desktop, drawer on mobile; `aria-live` result count; Show more with "Showing X out of Y cars" (uses existing pagination API) |
+| Car card | Studio card with spec row and two buttons | Image on dark gradient, badges from stock status (Only N left / Reserved / Sold / Request this car), make label, model, spec row from fields we have (year, fuel, transmission, mileage), price; buttons **See details** (outline) + **Buy now** (solid, when in stock); wishlist/compare icon buttons kept |
+| `/cars/:id` | Gallery + facts + seller dock + contact modal + related carousel | Gallery left with counter and lightbox; right panel title/price/actions **Buy now, Reserve, Book test drive, Send enquiry, Trade in towards this car, Wishlist, Compare** unchanged; spec table; reviews; EMI block; related cars carousel from catalog API (same body type). Mobile: action panel moves above About/Reviews (baseline shows it far down) |
+| Seller dock | Sticky dock with person + Contact | "AutoEdge sales team" dock with Send enquiry button (opens existing enquiry modal). No personal photo: we have no salesperson-per-car data |
+| `/compare`, `/emi-calculator` | none | Restyle with tokens only |
+| `/service` | Service page (intro, advisor, form, workshop photo) | Intro, service menu, technicians grid from the existing public technicians API, CTA to book (existing booking flow) |
+| `/trade-in` | Collage section | Collage of our own images (placeholder blocks if none), steps, CTA |
+| `/about` | Story split + team | Our copy; **replace hard-coded stats** with live counts if available from public APIs, otherwise drop them (decision D4) |
+| `/contact` | Contact Us page + hours panel | Underline form reusing the enquiry endpoint (logged-in) or login prompt; dark hours panel; **no map** (placeholder address) |
+| `/login`, `/signup`, 404 | none | Split layout: dark photo/colour panel + underline form |
+| Footer | Dark textured footer | Wordmark, address/hours/email from Contact page, link columns, demo-project notice, "Scroll to top" |
+
+### 4.2 Customer account (style only)
+
+Serif page titles, hairline cards, slanted button for the one main action per page, no hero motion.
+
+| Page | Notes |
+|---|---|
+| Account layout | Side menu becomes a hairline list (desktop) / horizontal scroll tabs (mobile; baseline mobile shows the 13-item menu before content) |
+| Deals list + detail | `StageTracker` (Shopping → Reserved → Awaiting pickup → Collected; Cancelled/Expired/Refunded shown as end states); money table; timeline. **Fix doubled back link** |
+| Reservations | **Fix "Vehicle #N"**: card shows car title + image (data from existing vehicle endpoint per id, or included field — check, see risk R3) |
+| Purchases, Receipt, Checkout | Money rows right-aligned, tabular numerals |
+| Wallet (bank) | Keep flip card, eye button, PIN help, Debit/Credit columns |
+| Test drives, Enquiries (+ thread), Trade-ins (+ new), Garage, Service bookings (+ new), Wishlist, Reviews, Notifications, Profile | Restyle; keep all actions |
+
+### 4.3 Staff portal (functional variant)
+
+Light theme with the same tokens; left sidebar (grouped as today), compact top bar, dense `DataTable`s, consistent form grid. No overlay menu, hero or heavy motion. Pages: Today, Dashboard (charts recoloured to tokens), Vehicles (+ form/detail), Customers, Test drives, Deals, Sales and pickups (+ Record Sale with Sales Assistance), Commissions, Trade-ins (+ AcquisitionPanel), Restock priority, Reviews, Service bookings, Workshop jobs, Enquiries (+ thread), Email log, Reservations, Staff (+ technician profile), Login/Change password.
+
+---
+
+## 5. Skipped (no equivalent in AutoEdge)
+
+News, events/calendar, Instagram feed, video channel, leasing/flex-leasing, racing, storage/preparation packages, jobs/recruiting, partner-country switch, PDF flyers, credit assessment, brand logo tiles (we are not a brand dealer), embedded map (address is a placeholder), per-car salesperson photo/name (no such data). Nothing from the reference is copied: no logo, shield, brand names, copy, photos or icons.
+
+---
+
+## 6. Motion rules
+
+- Only `transform` and `opacity`; durations from tokens; ease `--ease-out`.
+- `prefers-reduced-motion: reduce` → no ken-burns, parallax, auto-advance or stagger; fades become instant.
+- Hero auto-advance 7s, pauses on hover/focus, visible pause button, dots are buttons with labels.
+- Scroll reveal once per element (IntersectionObserver), 40px, 60ms stagger, never on account or staff pages.
+- Route change: ≤250ms fade + slim top progress bar.
+- Overlay menu: 300ms fade/slide, link stagger 40ms, focus trap, Esc, body scroll lock.
+- Prefer CSS + a tiny `Reveal` hook; add Framer Motion only if the hero/menu need it (decision D2).
+
+---
+
+## 7. Known bugs and how they will be fixed
+
+| Bug | Evidence (baseline) | Fix plan |
+|---|---|---|
+| Timestamps off by 5 h in UTC+5 | `staff-email-log-1280.png`: 12:19 PM where the true local time was 5:19 PM; `store-acct-deal-detail-1280.png` shows 5:19 PM and 10:19 PM for events one second apart | API returns three forms: naive UTC (`2026-11-26T12:19:59`, Email Log and most rows), UTC with offset (`…+00:00`, deal events), and DB-default columns such as `sales.sale_date` that take the **database session time zone** (local test server = Asia/Karachi, so 17:19 naive). One `parseApiDate()` util per app: if no offset, append `Z`; used by every formatter and countdown (36 direct `new Date(` calls in 21 component files today). Vitest test run with `TZ=Asia/Karachi` that fails before and passes after. Production Neon session time zone should be UTC (to confirm, R1) |
+| Doubled back link on deal detail | `store-acct-deal-detail-1280.png`: "Back to deals" + "All deals" | Keep one BackButton |
+| Reservation card "Vehicle #N" | `store-acct-reservations-1280.png`: "Vehicle #7", "Reserved: —" | Show title + image; also fix empty "Reserved" date |
+| Contrast / focus rings | Previously fixed on dark theme | Re-verify with the new tokens via the automated contrast audit |
+
+---
+
+## 8. Risks
+
+| # | Risk | Mitigation |
+|---|---|---|
+| R1 | DB-default timestamps follow the database session time zone; if Neon is not UTC, "append Z" is wrong for those columns | Owner checks `SHOW timezone` on Neon (read-only) before Phase 9; local test server should run with `timezone = 'UTC'` so local screenshots match production |
+| R2 | No `data-testid`s exist, so there is no selector contract to protect; regressions can only be caught by flows | Re-run the three DEMO.md stories in the browser after Phases 5, 6, 8 and 9 |
+| R3 | "Vehicle #N" fix may need vehicle title/image in the reservation response; ground rule forbids API changes | First try existing data (public vehicle detail by id, cached); if that is not acceptable, stop and ask |
+| R4 | Two Tailwind majors (v4 storefront, v3 staff) | Shared `tokens.css` of plain CSS variables; each app maps it in its own config (decision D1) |
+| R5 | Switching from dark to light theme touches every page; partial phases will look mixed | Phase 1 adds tokens alongside the old ones; old tokens are removed only after Phase 9 |
+| R6 | New dependencies (fonts, possibly Framer Motion, Vitest) add bundle weight | Code-split; fonts subset to Latin; Lighthouse check in Phase 10 |
+| R7 | Local demo data has no vehicle photos, so screenshots under-represent the image-led design | Use a few public-domain/own test images only in the local demo DB, never committed (decision D5) |
+| R8 | Playwright is not installed; Phase 0 used headless Chrome via the DevTools protocol (same result) | Keep that approach unless you want Playwright added as a dev dependency |
+| R9 | Hard-coded About stats conflict with "no fake numbers" | Decision D4 |
+
+---
+
+## 9. Decisions needed before Phase 1
+
+| # | Question | Options (recommended first) |
+|---|---|---|
+| D1 | Token sharing | **(a)** `packages/ui-tokens/tokens.css` imported by both apps through a Vite alias; (b) duplicate the file in each app |
+| D2 | Animation library | **(a)** CSS + small hooks, no Framer Motion; (b) Framer Motion for hero and overlay menu only (route-split) |
+| D3 | New frontend dev dependencies: `@fontsource/playfair-display`, `@fontsource-variable/inter`, `vitest` (+ `jsdom`) in both apps | **(a)** approve; (b) fonts only, put the timezone test in a plain Node script |
+| D4 | About page stats ("22+", "8", "5") | **(a)** replace with live counts from existing public APIs (vehicles, service types, technicians); (b) remove them |
+| D5 | Local screenshot photos | **(a)** add a few local-only test images to the demo DB (not committed); (b) keep placeholders |
+| D6 | Heading font | **(a)** Playfair Display; (b) Cormorant Garamond |
+
+---
+
+## 10. Baseline screenshots
+
+`ui-shots/baseline/<name>-<width>.png`, widths 390/768/1280/1920, full page (capped at 12,000 px):
+
+- Storefront public: `store-home`, `store-cars`, `store-car-detail`, `store-compare`, `store-emi`, `store-service`, `store-trade-in`, `store-about`, `store-contact`, `store-login`, `store-signup`, `store-not-found`
+- Storefront account: `store-acct-overview`, `-reservations`, `-bank`, `-enquiries`, `-wishlist`, `-checkout`, `-tradein-new` (demo1); `-deals`, `-deal-detail`, `-purchases`, `-garage`, `-notifications` (demo2)
+- Staff: `staff-login`, `staff-today`, `-dashboard`, `-vehicles`, `-deals`, `-deal-detail`, `-sales`, `-sale-new`, `-test-drives`, `-trade-ins`, `-reservations`, `-enquiries`, `-commissions`, `-email-log`, `-staff`, `-customers`

@@ -14,6 +14,8 @@ Resume here first.
 
 ### Next phase: UI/UX overhaul (no workflow changes)
 
+**2026-11-28: Phase 0 done on branch `ui-overhaul` (not pushed).** Rules: [UI_OVERHAUL.md](UI_OVERHAUL.md). Concrete plan, tokens, page mapping, risks and six open decisions (D1-D6): [UI_SPEC.md](UI_SPEC.md). Baseline screenshots in `ui-shots/baseline/` (gitignored); reference images in `docs/ui refernce/` (gitignored, never commit). **Waiting for the owner's go and answers to D1-D6 before Phase 1.** The local test PostgreSQL had stopped (after a reboot); it was restarted with `pg_ctl -D C:\pgdatautoedge-test -o "-p 55432 -c listen_addresses=127.0.0.1" start`.
+
 Complete visual and usability overhaul of the storefront and the staff portal. Business rules, API contracts and the database schema stay as they are. Known issues to fix in that phase:
 
 1. **Timestamps are 5 hours off for users in UTC+5.** The API returns naive UTC datetimes and the frontends parse them as local time. This affects the storefront, the staff portal and the Email Log.
