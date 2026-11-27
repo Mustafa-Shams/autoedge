@@ -14,7 +14,7 @@ Resume here first.
 
 ### Next phase: UI/UX overhaul (no workflow changes)
 
-**2026-11-28: Phase 0 done on branch `ui-overhaul` (not pushed).** Rules: [UI_OVERHAUL.md](UI_OVERHAUL.md). Concrete plan, tokens, page mapping, risks and six open decisions (D1-D6): [UI_SPEC.md](UI_SPEC.md). Baseline screenshots in `ui-shots/baseline/` (gitignored); reference images in `docs/ui refernce/` (gitignored, never commit). **Waiting for the owner's go and answers to D1-D6 before Phase 1.** The local test PostgreSQL had stopped (after a reboot); it was restarted with `pg_ctl -D C:\pgdatautoedge-test -o "-p 55432 -c listen_addresses=127.0.0.1" start`.
+**2026-11-28: Phase 0 done on branch `ui-overhaul` (not pushed).** Rules: [UI_OVERHAUL.md](UI_OVERHAUL.md). Concrete plan, tokens, page mapping, risks and six open decisions (D1-D6): [UI_SPEC.md](UI_SPEC.md). Baseline screenshots in `ui-shots/baseline/` (gitignored); reference images in `docs/ui refernce/` (gitignored, never commit). **Phase 1 (design foundation) done 2026-11-28 on `ui-overhaul`, not pushed:** shared `packages/` + `node packages/sync.mjs [--check]`, tokens/fonts/base styles, UI kit in `src/ui/kit`, central `apiDate.js` with Vitest in two time zones (not wired into pages yet; waiting for Neon `SHOW timezone`), dev-only `/__ui` gallery excluded from production. **Waiting for the owner's go before Phase 2 (storefront shell).** The local test PostgreSQL had stopped (after a reboot); it was restarted with `pg_ctl -D C:\pgdatautoedge-test -o "-p 55432 -c listen_addresses=127.0.0.1" start`.
 
 Complete visual and usability overhaul of the storefront and the staff portal. Business rules, API contracts and the database schema stay as they are. Known issues to fix in that phase:
 

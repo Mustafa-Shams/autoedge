@@ -107,3 +107,14 @@ For a catalog snapshot, run `backend/venv/Scripts/python.exe scripts/db_check.py
 - The owner applied revisions 0006–0016 to Neon production on 2026-11-27 using docs/ROLLOUT.md (test branch first, migration before code push). Checks passed with no rows lost; deals 7, inventory_units 65, trade_acquisitions 1. `main` at 2452221 is live on Railway and both Vercel projects.
 - The exposed Neon password and Brevo API key were rotated before release. Backups are kept as Neon branches `backup-before-reconcile` and `pre-redesign-20261127`.
 - The next phase is a UI/UX overhaul of both portals with no workflow, API or schema changes. It starts with three known issues: API timestamps shown 5 hours off in UTC+5 (naive UTC parsed as local), a doubled back link on the deal page, and reservation cards that show "Vehicle #N" without name or image.
+
+## November 28 — UI overhaul decisions (owner answers to UI_SPEC D1–D6)
+
+- **D1 tokens:** one source of truth in `packages/` (`ui-tokens/tokens.json`, `ui-tokens/base.css`, `ui-kit/`). `node packages/sync.mjs` writes committed copies into `frontend/` and `storefront/`; `node packages/sync.mjs --check` fails when a copy drifts or a stale copy remains. Apps never import from outside their own folder, so each Vercel project builds standalone. The kit, the central date util, the dev gallery and the Vitest time-zone runner are shared the same way.
+- **D2 motion:** CSS plus small hooks; no Framer Motion.
+- **D3 dependencies:** `@fontsource/playfair-display`, `@fontsource-variable/inter` and `vitest` in both apps. The staff portal's Google Fonts CDN link was removed. Nothing else without asking.
+- **D4 About stats:** live counts only where an existing public endpoint already provides them; otherwise remove the stats. No API change. (Applies in Phase 7.)
+- **D5 photos:** local-only test photos in the gitignored `local-assets/`; never anything from the reference screenshots; never commit photos.
+- **D6 fonts:** Playfair Display for headings, Inter for body.
+- **R1 time zone:** `apiDate.js` handles naive UTC, explicit offsets and DB-default naive values (`sourceZone`), tested under TZ=Asia/Karachi and TZ=UTC. It is not wired into pages until the owner reports Neon's `SHOW timezone`.
+- New token names are namespaced where Tailwind already has a meaning (`rounded-ae`, `shadow-ae-card`, `ease-ae-out`); colour tokens use the spec names (`bg-paper`, `text-ink-muted`, `bg-accent` …). Form underlines use `ink-muted`, never `line`.

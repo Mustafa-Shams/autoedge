@@ -44,3 +44,5 @@ prod-after.json
 docs/ui-reference/
 docs/ui refernce/
 ui-shots/
+# Local-only test photos for screenshots (never commit photos)
+local-assets/

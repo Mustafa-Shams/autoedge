@@ -1,0 +1,187 @@
+/* GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync. */
+/* AutoEdge base styles shared by both apps. Plain CSS (no Tailwind directives) so it works in v3 and v4. */
+
+/* ── Focus ring: visible on every interactive element ── */
+:focus-visible {
+  outline: 2px solid var(--ae-focus);
+  outline-offset: 2px;
+}
+
+/* ── Reduced motion: no zoom, parallax, auto-advance or long transitions ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Typography helpers ── */
+.ae-display {
+  font-family: var(--ae-font-display);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.ae-hero-title { font-size: clamp(2.5rem, 6vw, 5.5rem); }
+.ae-section-title { font-size: clamp(1.75rem, 3.5vw, 3rem); }
+.ae-page-title { font-size: clamp(1.5rem, 2.6vw, 2.25rem); }
+.ae-label {
+  font-family: var(--ae-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.ae-tabular { font-variant-numeric: tabular-nums; }
+
+/* ── Layout helpers ── */
+.ae-container {
+  width: 100%;
+  max-width: calc(var(--ae-container) + 2 * 16px);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+.ae-section { padding-block: 64px; }
+@media (min-width: 768px) {
+  .ae-container { max-width: calc(var(--ae-container) + 2 * 32px); padding-inline: 32px; }
+  .ae-section { padding-block: 96px; }
+}
+@media (min-width: 1280px) {
+  .ae-container { max-width: calc(var(--ae-container) + 2 * 64px); padding-inline: 64px; }
+  .ae-section { padding-block: 128px; }
+}
+
+/* ── Slanted button ── */
+.ae-slant {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ae-touch);
+  padding: 0 1.75rem 0 2rem;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  isolation: isolate;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform var(--ae-dur-fast) var(--ae-ease-out);
+}
+.ae-slant::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ae-accent);
+  transform: skewX(-12deg);
+  transition: background-color var(--ae-dur-base) var(--ae-ease-out);
+}
+.ae-slant::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.35rem;
+  width: 4px;
+  z-index: -1;
+  background: var(--ae-stripe);
+  transform: skewX(-12deg);
+  transition: width var(--ae-dur-base) var(--ae-ease-out);
+}
+.ae-slant:hover::before, .ae-slant.is-hover::before { background: var(--ae-accent-hover); }
+.ae-slant:hover::after, .ae-slant.is-hover::after { width: 8px; }
+.ae-slant:active { transform: scale(0.98); }
+.ae-slant .ae-slant-arrow { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-slant:hover .ae-slant-arrow, .ae-slant.is-hover .ae-slant-arrow { transform: translateX(4px); }
+.ae-slant[aria-disabled="true"], .ae-slant:disabled { cursor: not-allowed; opacity: 0.6; }
+.ae-slant[aria-disabled="true"]:hover::after, .ae-slant:disabled:hover::after { width: 4px; }
+
+/* ── Inline link with underline sweep ── */
+.ae-link {
+  color: var(--ae-accent);
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size var(--ae-dur-base) var(--ae-ease-out);
+}
+.ae-link:hover, .ae-link:focus-visible { background-size: 100% 1px; }
+
+/* ── Skeleton ── */
+@keyframes ae-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.ae-skeleton {
+  background: color-mix(in srgb, var(--ae-line) 70%, var(--ae-paper));
+  border-radius: var(--ae-radius-sm);
+  animation: ae-pulse 1.4s ease-in-out infinite;
+}
+
+/* ── Scroll reveal (toggled by the Reveal helper) ── */
+.ae-reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity var(--ae-dur-slow) var(--ae-ease-out), transform var(--ae-dur-slow) var(--ae-ease-out);
+}
+.ae-reveal.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ae-reveal { opacity: 1; transform: none; }
+}
+
+/* ── Spinner for loading states ── */
+@keyframes ae-spin { to { transform: rotate(360deg); } }
+.ae-spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: ae-spin 0.8s linear infinite;
+}
+
+/* ── Scroll lock used by Modal/Drawer ── */
+.ae-scroll-lock { overflow: hidden; }
+
+/* ── Overlay entrances (transform/opacity only) ── */
+@keyframes ae-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ae-from-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes ae-from-left { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes ae-from-bottom { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes ae-fade { from { opacity: 0; } to { opacity: 1; } }
+.ae-modal-in { animation: ae-fade-up var(--ae-dur-base) var(--ae-ease-out); }
+.ae-drawer-right { animation: ae-from-right var(--ae-dur-base) var(--ae-ease-out); }
+.ae-drawer-left { animation: ae-from-left var(--ae-dur-base) var(--ae-ease-out); }
+.ae-drawer-bottom { animation: ae-from-bottom var(--ae-dur-base) var(--ae-ease-out); }
+.ae-fade-in { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
+dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
+
+/* ── Menu square: hamburger lines morph into an X ── */
+.ae-burger { position: relative; display: block; width: 20px; height: 14px; }
+.ae-burger span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  transition: transform var(--ae-dur-base) var(--ae-ease-out), opacity var(--ae-dur-fast) linear;
+}
+.ae-burger span:nth-child(1) { top: 0; }
+.ae-burger span:nth-child(2) { top: 6px; }
+.ae-burger span:nth-child(3) { top: 12px; }
+[aria-expanded="true"] .ae-burger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+[aria-expanded="true"] .ae-burger span:nth-child(2) { opacity: 0; }
+[aria-expanded="true"] .ae-burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+/* ── Carousel track ── */
+.ae-carousel-track { scroll-snap-type: x mandatory; scrollbar-width: none; }
+.ae-carousel-track::-webkit-scrollbar { display: none; }
+.ae-carousel-track > * { scroll-snap-align: start; }
+
+/* ── Card hover lift (transform only) ── */
+.ae-lift { transition: transform var(--ae-dur-base) var(--ae-ease-out), box-shadow var(--ae-dur-base) var(--ae-ease-out); }
+.ae-lift:hover, .ae-lift.is-hover { transform: translateY(-4px); box-shadow: var(--ae-shadow-lift); }
+.ae-lift .ae-zoom { transition: transform var(--ae-dur-slow) var(--ae-ease-out); }
+.ae-lift:hover .ae-zoom, .ae-lift.is-hover .ae-zoom { transform: scale(1.04); }

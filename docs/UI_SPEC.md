@@ -1,6 +1,6 @@
 # AutoEdge UI specification (Phase 0)
 
-Status: **draft for owner approval** (2026-11-28). Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+Status: **approved; Phase 1 (foundation) built** (2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
 
 Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
 
@@ -239,3 +239,22 @@ News, events/calendar, Instagram feed, video channel, leasing/flex-leasing, raci
 - Storefront public: `store-home`, `store-cars`, `store-car-detail`, `store-compare`, `store-emi`, `store-service`, `store-trade-in`, `store-about`, `store-contact`, `store-login`, `store-signup`, `store-not-found`
 - Storefront account: `store-acct-overview`, `-reservations`, `-bank`, `-enquiries`, `-wishlist`, `-checkout`, `-tradein-new` (demo1); `-deals`, `-deal-detail`, `-purchases`, `-garage`, `-notifications` (demo2)
 - Staff: `staff-login`, `staff-today`, `-dashboard`, `-vehicles`, `-deals`, `-deal-detail`, `-sales`, `-sale-new`, `-test-drives`, `-trade-ins`, `-reservations`, `-enquiries`, `-commissions`, `-email-log`, `-staff`, `-customers`
+
+---
+
+## 11. Phase 1 as built
+
+| Item | Where |
+|---|---|
+| Token source | `packages/ui-tokens/tokens.json` (colours, fonts, radius, shadow, motion, layout) |
+| Shared base CSS | `packages/ui-tokens/base.css`: focus ring (`--ae-focus`, 2px + 2px offset), reduced-motion override, `.ae-display/.ae-hero-title/.ae-section-title/.ae-page-title/.ae-label/.ae-tabular`, `.ae-container`, `.ae-section`, `.ae-slant`, `.ae-link`, `.ae-skeleton`, `.ae-reveal`, overlay entrances, `.ae-burger`, carousel track, `.ae-lift` |
+| Sync | `node packages/sync.mjs` (write) / `--check` (CI drift check). Outputs: `src/styles/ae-tokens.css`, `src/styles/ae-base.css`, `src/ui/kit/**`, `src/utils/apiDate.js` (+ test), `src/dev/UiGallery.jsx`, `scripts/test-timezones.mjs` in both apps; `storefront/src/styles/ae-theme.css` (Tailwind v4 `@theme`); `frontend/tailwind.ae-tokens.js` (Tailwind v3 theme) |
+| Kit (`src/ui/kit`) | Button (solid/outline/ghost/line/onDark/dark), SlantButton, IconButton, TextLink, Spinner, Input/Select/Textarea/Checkbox (underline + boxed), Dialog, Modal, Drawer, Card, Badge, Tag, SectionTitle, Skeleton/SkeletonCard, Reveal, ShowMore, Carousel, Lightbox, MenuSquare, StageTracker, Pagination, Wordmark/Monogram, icons, hooks (`usePrefersReducedMotion`, `useScrollLock`) |
+| Date util | `src/utils/apiDate.js`: `parseApiDate(value, { sourceZone })`, `formatApiDateTime/Date/Time`, `msUntil` |
+| Tests | `npm.cmd test` runs Vitest under TZ=Asia/Karachi and TZ=UTC (19 tests each) |
+| Gallery | `/__ui` in both apps, only when `import.meta.env.DEV`; production `dist/` contains no gallery code |
+| Fonts | Self-hosted via @fontsource; Google Fonts removed from the staff portal |
+
+Existing pages keep the current dark look until their phase; only fonts (now actually loaded), the focus-ring colour and reduced-motion handling changed globally.
+
+Known follow-ups: heading-font preload (needs a small Vite plugin, planned for Phase 2 or 10); the faint section number in `SectionTitle` is tuned when first used on Home (Phase 3).

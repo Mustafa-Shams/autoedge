@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* AutoEdge design tokens (generated copies; source: packages/ui-tokens). Fonts are self-hosted in main.jsx. */
+@import './styles/ae-tokens.css';
+@import './styles/ae-base.css';
 
 @tailwind base;
 @tailwind components;
@@ -14,7 +16,7 @@
   body {
     background-color: #0D0F17;
     color: #E8EAF0;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--ae-font-sans);
     -webkit-font-smoothing: antialiased;
   }
 

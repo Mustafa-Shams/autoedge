@@ -1,9 +1,11 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import ErrorBoundary from "../components/common/ErrorBoundary";
 import PageWrapper from "../components/layout/PageWrapper";
 import ProtectedRoute from "./ProtectedRoute";
 import { useAuth } from "../hooks/useAuth";
 import { staffHome } from "../utils/staffAccess";
+
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
 import LoginPage from "../pages/auth/LoginPage";
 import DashboardPage from "../pages/dashboard/DashboardPage";
@@ -33,6 +35,9 @@ import StaffPage from "../pages/staff/StaffPage";
 import StaffDetailPage from "../pages/staff/StaffDetailPage";
 import StaffFormPage from "../pages/staff/StaffFormPage";
 import TechnicianDetailPage from "../pages/staff/TechnicianDetailPage";
+
+// Dev-only component gallery. import.meta.env.DEV is false in production builds, so this import is removed.
+const UiGallery = import.meta.env.DEV ? lazy(() => import("../dev/UiGallery")) : null;
 
 const ALL_ROLES = ["manager", "sales_executive", "technician", "receptionist"];
 const MANAGER = ["manager"];
@@ -84,6 +89,7 @@ export default function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        {UiGallery && <Route path="/__ui" element={<Suspense fallback={null}><UiGallery /></Suspense>} />}
         <Route path="/login" element={<ErrorBoundary><LoginPage /></ErrorBoundary>} />
         <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
           <Route path="/change-password" element={<ErrorBoundary><ChangePasswordPage /></ErrorBoundary>} />

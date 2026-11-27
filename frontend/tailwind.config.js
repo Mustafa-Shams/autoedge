@@ -1,3 +1,5 @@
+import { aeTheme } from "./tailwind.ae-tokens.js";
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
@@ -16,7 +18,9 @@ export default {
           secondary: "#8B90A7",
           muted:     "#9297AD",
         },
+        ...aeTheme.colors,
         accent: {
+          ...aeTheme.colors.accent,
           // Text and outlines on dark surfaces; fills with white text use blue-strong (>= 6:1).
           blue:      "#7399FF",
           blueHover: "#3D6FEF",
@@ -31,9 +35,10 @@ export default {
           scheduled: "#3B82F6",
         },
       },
-      fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-      },
+      fontFamily: aeTheme.fontFamily,
+      borderRadius: aeTheme.borderRadius,
+      boxShadow: aeTheme.boxShadow,
+      transitionTimingFunction: aeTheme.transitionTimingFunction,
     },
   },
   plugins: [],

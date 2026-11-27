@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* AutoEdge design tokens (generated copies; source: packages/ui-tokens) */
+@import "./styles/ae-tokens.css";
+@import "./styles/ae-theme.css";
+@import "./styles/ae-base.css";
 
 /* AutoEdge Design Tokens — same palette as staff dashboard (Article X & XVII) */
 @theme {
@@ -38,10 +42,6 @@ body {
 ::-webkit-scrollbar-thumb { background: #2A2D3E; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #4A4F6A; }
 
-/* Focus states for accessibility */
-*:focus-visible {
-  outline: 2px solid #4D7FFF;
-  outline-offset: 2px;
-}
+/* Focus ring and reduced motion: see styles/ae-base.css */
 
 :where(dialog) { background-color: transparent; }

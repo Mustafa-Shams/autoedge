@@ -1,0 +1,47 @@
+/* GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync. */
+:root {
+  --ae-paper: #FBFAF7;
+  --ae-paper-rgb: 251 250 247;
+  --ae-surface: #FFFFFF;
+  --ae-surface-rgb: 255 255 255;
+  --ae-ink: #111418;
+  --ae-ink-rgb: 17 20 24;
+  --ae-ink-muted: #5B6470;
+  --ae-ink-muted-rgb: 91 100 112;
+  --ae-line: #E6E2DA;
+  --ae-line-rgb: 230 226 218;
+  --ae-night: #0F1419;
+  --ae-night-rgb: 15 20 25;
+  --ae-night-2: #161D25;
+  --ae-night-2-rgb: 22 29 37;
+  --ae-night-muted: #A7B0BA;
+  --ae-night-muted-rgb: 167 176 186;
+  --ae-accent: #0B6E6E;
+  --ae-accent-rgb: 11 110 110;
+  --ae-accent-hover: #095858;
+  --ae-accent-hover-rgb: 9 88 88;
+  --ae-stripe: #E3A72F;
+  --ae-stripe-rgb: 227 167 47;
+  --ae-focus: #1F6FEB;
+  --ae-focus-rgb: 31 111 235;
+  --ae-success: #1E7B3C;
+  --ae-success-rgb: 30 123 60;
+  --ae-warning: #8A5A00;
+  --ae-warning-rgb: 138 90 0;
+  --ae-danger: #B42318;
+  --ae-danger-rgb: 180 35 24;
+  --ae-info: #1F5FAD;
+  --ae-info-rgb: 31 95 173;
+  --ae-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --ae-font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ae-radius-sm: 2px;
+  --ae-radius: 4px;
+  --ae-shadow-card: 0 1px 2px rgb(17 20 24 / 0.06), 0 1px 1px rgb(17 20 24 / 0.04);
+  --ae-shadow-lift: 0 12px 32px -12px rgb(17 20 24 / 0.28);
+  --ae-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ae-dur-fast: 150ms;
+  --ae-dur-base: 300ms;
+  --ae-dur-slow: 600ms;
+  --ae-container: 1280px;
+  --ae-touch: 44px;
+}
