@@ -61,7 +61,7 @@ export default function Navbar() {
           <span className="relative">
             <MenuSquare open={menuOpen} controls="site-menu" onClick={() => setMenuOpen(true)} />
             {unreadCount > 0 && (
-              <span aria-hidden="true" className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-stripe ring-2 ring-accent" />
+              <span aria-hidden="true" className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-white ring-2 ring-accent" />
             )}
           </span>
         </div>

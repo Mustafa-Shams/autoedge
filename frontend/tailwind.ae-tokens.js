@@ -15,7 +15,8 @@ export const aeTheme = {
     },
     "accent": {
       "DEFAULT": "rgb(var(--ae-accent-rgb) / <alpha-value>)",
-      "hover": "rgb(var(--ae-accent-hover-rgb) / <alpha-value>)"
+      "hover": "rgb(var(--ae-accent-hover-rgb) / <alpha-value>)",
+      "on-dark": "rgb(var(--ae-accent-on-dark-rgb) / <alpha-value>)"
     },
     "stripe": "rgb(var(--ae-stripe-rgb) / <alpha-value>)",
     "focus": "rgb(var(--ae-focus-rgb) / <alpha-value>)",

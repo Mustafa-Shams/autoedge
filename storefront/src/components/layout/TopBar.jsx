@@ -23,7 +23,7 @@ export default function TopBar() {
                 aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}>
                 Notifications
                 {unreadCount > 0 && (
-                  <span aria-hidden="true" className="ml-1.5 rounded-ae-sm bg-stripe px-1.5 text-[10px] font-bold text-ink">
+                  <span aria-hidden="true" className="ml-1.5 rounded-ae-sm bg-accent-on-dark px-1.5 text-[10px] font-bold text-night">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}

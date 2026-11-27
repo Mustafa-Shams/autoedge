@@ -128,3 +128,31 @@ For a catalog snapshot, run `backend/venv/Scripts/python.exe scripts/db_check.py
 - New navigations scroll to the top; Back/Forward keep the browser's scroll restoration (the Cars page relies on it). Page fade uses the Web Animations API on `<main>`, so pages are not remounted.
 - The compare bar now renders a spacer the height of the bar, so page ends and the footer are never hidden behind it.
 - Fonts: a small Vite plugin (`scripts/vite-preload-fonts.mjs`, shared from `packages/ui-kit/tooling`) preloads Playfair Display 400 Latin and Inter variable Latin in production builds of both apps.
+
+## November 28 — colour theme G (Italian tricolour)
+
+Owner chose theme G. Values live only in `packages/ui-tokens/tokens.json` and reach both apps through `node packages/sync.mjs`.
+
+| Token | Value | Use |
+|---|---|---|
+| paper / surface | #FFFFFF | page and cards |
+| ink | #1A1A1A | text, dark buttons |
+| ink-muted | #5B6470 (kept) | secondary text, form underlines |
+| line | #E6E6E6 | decorative hairlines only |
+| accent / accent-hover | #B0101E / #8A0C18 (owner update; first #8C0916 / #6E0712) | bold flag red: primary buttons, links, menu square, active states |
+| accent-on-dark | #F0626B (new) | red text, labels and hover text on night sections (accent itself is 2.0:1 on night) |
+| stripe | #008C45 | Italian green: thin stripe on slanted buttons, monogram leg, progress bar, menu underline lead. Decorative only, never text |
+| night / night-2 | #0B0B0D / #18181E | dark sections, footer tiles |
+| night-muted | #A7B0BA (kept) | secondary text on night |
+| focus | #1F6FEB (kept) | focus ring, distinct from accent |
+| danger | #C62828 (was #B42318) | errors; brighter than accent and always paired with an alert icon |
+| success / warning / info | #1E7B3C / #8A5A00 / #1F5FAD (kept) | status; success always paired with a check icon |
+
+Measured contrast (WCAG): ink on white 17.4; ink-muted on white 6.0; accent text on white 7.2; white on accent 7.2 and on accent-hover 9.8; white on night 19.7; night-muted on night 9.0 and on night-2 8.1; accent-on-dark on night 6.2 and on night-2 5.6; danger 5.6, success 5.3, warning 5.9, info 6.4 on white; badge text on its own 10% tint 4.6–6.0; focus ring 4.6 on white and 4.2 on night. No value needed adjusting.
+
+Below 3:1, accepted because they are not text or component boundaries: the slanted button's green band never touches the red (a real white band sits between them: green/white 4.3, white/red 7.2); the focus ring next to a red button measures 1.5 but sits 3px outside the button, so it is drawn against the page (4.6 on white, 4.2 on night). Accent as text on night is 2.75, so dark sections use accent-on-dark. Green on night measures 4.5 but is still never used for text.
+
+Rules: errors always show an alert icon plus text (fields, badges, stage tracker); success shows a check icon; red and green are never the only signal. Dark-section labels use accent-on-dark or white (footer headings, top-bar notification count).
+
+- **Slanted button flag edge:** only the slanted button carries a three-band Italian-flag edge drawn by one gradient on its skewed ::before: green #008C45 (4px), opaque white (2px), then the red body. Hover widens the green band to 7px, darkens the red to accent-hover and nudges the arrow 4px (registered CSS properties make the gradient transition). Disabled and loading keep the three bands, desaturated. Text is never skewed; the focus ring sits 3px outside. Rectangular buttons stay plain.
+- **Open point:** with accent #B0101E, danger #C62828 is now close in colour (lightness ratio 1.27). Errors are never colour-only (alert icon plus text), so this is acceptable; a more orange-red danger (for example #C2410C, 5.2:1 on white) would separate them further if the owner wants.

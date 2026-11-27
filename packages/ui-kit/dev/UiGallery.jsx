@@ -14,7 +14,7 @@ import { formatApiDateTime } from '../utils/apiDate';
 const AE_UI_GALLERY_MARKER = 'AE_UI_GALLERY_MARKER';
 
 const COLORS = ['paper', 'surface', 'ink', 'ink-muted', 'line', 'night', 'night-2', 'night-muted', 'accent',
-  'accent-hover', 'stripe', 'focus', 'success', 'warning', 'danger', 'info'];
+  'accent-hover', 'accent-on-dark', 'stripe', 'focus', 'success', 'warning', 'danger', 'info'];
 const STATES = [undefined, 'hover', 'focus'];
 
 function placeholder(n, tone = '#161D25') {
@@ -95,11 +95,11 @@ export default function UiGallery() {
         <SectionTitle size="page" eyebrow="Page title" className="mt-8">My deals</SectionTitle>
         <p className="mt-6 max-w-2xl text-base">Body text in Inter. Money and dates use tabular figures:
           <span className="ae-tabular font-semibold"> $28,500.00 · $1,234.50</span>.</p>
-        <p className="mt-2 text-sm text-ink-muted">Secondary text uses ink-muted (5.8:1 on paper).</p>
+        <p className="mt-2 text-sm text-ink-muted">Secondary text uses ink-muted (6.0:1 on white).</p>
         <div className="mt-4 flex flex-wrap gap-6"><Tag>Small label</Tag><Tag tone="accent">Accent label</Tag></div>
       </Block>
 
-      <Block title="Slanted primary button">
+      <Block title="Slanted primary button (Italian-flag edge: green, white, red)">
         {STATES.map((s) => (
           <Row key={s || 'default'} label={s || 'default'}><SlantButton state={s}>Book test drive</SlantButton></Row>
         ))}
@@ -169,6 +169,13 @@ export default function UiGallery() {
           <SkeletonCard />
           <Card className="space-y-3 p-5"><Skeleton className="h-5 w-1/2" /><Skeleton lines={4} /></Card>
         </div>
+        <Row label="status">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-danger"><Icons.Alert className="h-4 w-4" />Payment failed: insufficient funds</p>
+          <p className="flex items-center gap-1.5 text-sm font-medium text-success"><Icons.Check className="h-4 w-4" />Payment received</p>
+          <span className="text-sm text-ink-muted">Accent (brand) vs danger (errors):</span>
+          <span className="rounded-ae-sm bg-accent px-3 py-1 text-xs text-white">accent</span>
+          <span className="rounded-ae-sm bg-danger px-3 py-1 text-xs text-white">danger</span>
+        </Row>
         <Row label="badges">
           {['neutral', 'accent', 'success', 'warning', 'danger', 'info', 'dark'].map((t) => <Badge key={t} tone={t}>{t}</Badge>)}
         </Row>
@@ -215,9 +222,10 @@ export default function UiGallery() {
 
       <Block title="On dark (night)" dark>
         <Row><span className="text-white"><Wordmark /></span><Monogram className="h-12 w-12 text-white" /></Row>
-        <Row><SlantButton>Contact</SlantButton><Button variant="onDark">Outline on dark</Button></Row>
+        <Row><SlantButton>Contact</SlantButton><SlantButton state="hover">Hover</SlantButton><SlantButton disabled>Disabled</SlantButton><SlantButton loading>Show more</SlantButton><Button variant="onDark">Outline on dark</Button></Row>
+        <Row><Tag tone="onDark">Label on dark (accent-on-dark)</Tag><a href="#top" className="text-sm text-accent-on-dark underline">Link on dark</a></Row>
         <SectionTitle tone="dark" eyebrow="Dark section">Why AutoEdge</SectionTitle>
-        <p className="mt-4 text-night-muted">Secondary text on night uses night-muted (8.4:1).</p>
+        <p className="mt-4 text-night-muted">Secondary text on night uses night-muted (9.0:1).</p>
       </Block>
 
       <Block title="Central date util (form 1, naive UTC from the API)">

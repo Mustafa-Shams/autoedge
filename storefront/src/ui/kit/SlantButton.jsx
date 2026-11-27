@@ -4,8 +4,9 @@ import Spinner from './Spinner';
 import { ChevronRight } from './icons';
 
 /*
- * Slanted primary action: accent parallelogram with an amber stripe on the left edge (styles in ae-base.css).
- * Hover darkens the fill, widens the stripe and nudges the chevron. Works as <button>, <a> or a router <Link>.
+ * Slanted primary action: red parallelogram with an Italian-flag edge (green, white, red; styles in ae-base.css).
+ * Hover widens the green band, darkens the red and nudges the chevron. Only this button carries the flag edge;
+ * rectangular Buttons stay plain. Works as <button>, <a> or a router <Link>.
  */
 export default function SlantButton({
   as: Component = 'button', loading = false, disabled = false, arrow = true, state,

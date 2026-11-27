@@ -46,6 +46,8 @@ One source file `tokens.css` (CSS variables). Storefront maps them in `@theme`; 
 
 ### 2.1 Colour
 
+> **Superseded on 2026-11-28 by theme G (Italian tricolour)** — current values, contrast and rules are in DECISIONS.md ("colour theme G"). The table below is the original proposal.
+
 | Token | Value | Use |
 |---|---|---|
 | `paper` | `#FBFAF7` | page background |

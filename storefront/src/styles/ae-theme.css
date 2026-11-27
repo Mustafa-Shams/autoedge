@@ -10,6 +10,7 @@
   --color-night-muted: var(--ae-night-muted);
   --color-accent: var(--ae-accent);
   --color-accent-hover: var(--ae-accent-hover);
+  --color-accent-on-dark: var(--ae-accent-on-dark);
   --color-stripe: var(--ae-stripe);
   --color-focus: var(--ae-focus);
   --color-success: var(--ae-success);

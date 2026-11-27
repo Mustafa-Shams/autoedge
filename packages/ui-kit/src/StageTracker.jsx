@@ -1,5 +1,5 @@
 import cx from './cx';
-import { Check } from './icons';
+import { Alert, Check } from './icons';
 import { stageStates } from './text';
 
 /*
@@ -30,7 +30,11 @@ export default function StageTracker({ steps, current, ended, className = '' }) 
           </li>
         ))}
       </ol>
-      {ended && <p className="mt-3 text-sm font-medium text-danger">Deal ended: {ended}</p>}
+      {ended && (
+        <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-danger">
+          <Alert className="h-4 w-4 shrink-0" />Deal ended: {ended}
+        </p>
+      )}
     </div>
   );
 }

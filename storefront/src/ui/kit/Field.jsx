@@ -1,6 +1,7 @@
 // GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync.
 import { useId } from 'react';
 import cx from './cx';
+import { Alert } from './icons';
 
 /*
  * Form fields with labels, hints and errors wired through aria-describedby.
@@ -25,6 +26,16 @@ const ERROR = {
   boxed: 'border-danger shadow-[0_0_0_1px_var(--ae-danger)]',
 };
 
+/** Error message: alert icon + text, so errors never rely on colour alone. */
+function ErrorText({ id, className = '', children }) {
+  return (
+    <p id={id} className={cx('flex items-start gap-1.5 text-xs font-medium text-danger', className)}>
+      <Alert className="mt-px h-3.5 w-3.5 shrink-0" />
+      <span><span className="sr-only">Error: </span>{children}</span>
+    </p>
+  );
+}
+
 function useFieldIds(id, hint, error) {
   const auto = useId();
   const fieldId = id || `f${auto.replace(/:/g, '')}`;
@@ -43,7 +54,7 @@ function Wrapper({ label, hint, error, fieldId, hintId, errorId, required, class
       )}
       {children}
       {hint && !error && <p id={hintId} className="text-xs text-ink-muted">{hint}</p>}
-      {error && <p id={errorId} className="text-xs font-medium text-danger">{error}</p>}
+      {error && <ErrorText id={errorId}>{error}</ErrorText>}
     </div>
   );
 }
@@ -96,7 +107,7 @@ export function Checkbox({ label, hint, error, className, id, ...props }) {
         <span>{label}</span>
       </label>
       {hint && !error && <p id={ids.hintId} className="pl-8 text-xs text-ink-muted">{hint}</p>}
-      {error && <p id={ids.errorId} className="pl-8 text-xs font-medium text-danger">{error}</p>}
+      {error && <ErrorText id={ids.errorId} className="pl-8">{error}</ErrorText>}
     </div>
   );
 }

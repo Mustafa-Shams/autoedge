@@ -30,7 +30,7 @@ export default function Footer() {
 
         <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <section aria-labelledby="footer-showroom">
-            <h2 id="footer-showroom" className="ae-label mb-4 text-stripe">{SHOWROOM.name}</h2>
+            <h2 id="footer-showroom" className="ae-label mb-4 text-accent-on-dark">{SHOWROOM.name}</h2>
             <address className="space-y-1.5 text-sm not-italic text-night-muted">
               <p>{SHOWROOM.address}</p>
               <p>{SHOWROOM.phone}</p>
@@ -39,7 +39,7 @@ export default function Footer() {
           </section>
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h2 className="ae-label mb-4 text-stripe">{col.title}</h2>
+              <h2 className="ae-label mb-4 text-accent-on-dark">{col.title}</h2>
               <ul className="space-y-1">
                 {col.links.map(([to, label]) => (
                   <li key={to}>
@@ -52,7 +52,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 rounded-ae border border-night-2 bg-night/60 p-4 text-xs leading-relaxed text-night-muted">
-          <p><span className="font-semibold text-stripe">Demo project.</span> AutoEdge is a university project, not a real dealership.
+          <p><span className="font-semibold text-white">Demo project.</span> AutoEdge is a university project, not a real dealership.
             No real money is involved; all payments use simulated bank accounts.</p>
           <p className="mt-1">Car photos courtesy of Pexels and Wikimedia Commons contributors. Images are for illustration only.</p>
         </div>

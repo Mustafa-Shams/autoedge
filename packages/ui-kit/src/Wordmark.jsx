@@ -1,8 +1,8 @@
 import cx from './cx';
 
 /*
- * AutoEdge's own mark: a square monogram (A with an amber right leg, and E) and a tracked serif wordmark.
- * Drawn for this project. Inherits `currentColor`; the amber edge is the brand stripe.
+ * AutoEdge's own mark: a square monogram (A with a green right leg, and E) and a tracked serif wordmark.
+ * Drawn for this project. Inherits `currentColor`; the green leg is the brand stripe (decorative).
  */
 export function Monogram({ className = 'h-9 w-9', title }) {
   return (
