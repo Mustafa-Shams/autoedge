@@ -1,8 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import preloadFonts from "./scripts/vite-preload-fonts.mjs";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), preloadFonts()],
   resolve: {
     alias: {
       "@": new URL("./src", import.meta.url).pathname,

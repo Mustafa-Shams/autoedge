@@ -11,6 +11,9 @@ export default function CompareBar() {
   if (count === 0) return null;
 
   return (
+    <>
+    {/* Spacer the height of the fixed bar so page content and the footer are never hidden behind it */}
+    <div aria-hidden="true" className="h-24" />
     <div className="fixed bottom-0 left-0 right-0 z-30 bg-bg-card border-t border-bg-border shadow-2xl shadow-black/40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
         <div className="flex items-center justify-between">
@@ -49,5 +52,6 @@ export default function CompareBar() {
         </div>
       </div>
     </div>
+    </>
   );
 }

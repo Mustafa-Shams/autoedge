@@ -3,6 +3,7 @@
  */
 import { Link } from 'react-router-dom';
 import BackButton from '../../components/common/BackButton';
+import { SHOWROOM } from '../../config/showroom';
 
 export default function ContactPage() {
   return (
@@ -43,7 +44,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-text-primary">Phone</h3>
-                <p className="text-sm text-text-secondary">(555) 123-4567 (demo)</p>
+                <p className="text-sm text-text-secondary">{SHOWROOM.phone}</p>
               </div>
             </div>
 
@@ -56,7 +57,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-text-primary">Address</h3>
-                <p className="text-sm text-text-secondary">123 AutoEdge Blvd, Demo City (demo)</p>
+                <p className="text-sm text-text-secondary">{SHOWROOM.address}</p>
               </div>
             </div>
 
@@ -68,7 +69,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-text-primary">Hours</h3>
-                <p className="text-sm text-text-secondary">Mon-Sat: 9 AM – 7 PM, Sun: 10 AM – 5 PM (demo)</p>
+                <p className="text-sm text-text-secondary">{SHOWROOM.hours}</p>
               </div>
             </div>
           </div>

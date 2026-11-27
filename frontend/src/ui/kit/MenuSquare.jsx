@@ -10,7 +10,7 @@ export default function MenuSquare({ open = false, onClick, controls, className 
       aria-expanded={open}
       aria-controls={controls}
       aria-label={open ? 'Close menu' : 'Open menu'}
-      className={cx('inline-flex h-14 w-14 shrink-0 items-center justify-center bg-accent text-white transition-colors duration-300 hover:bg-accent-hover', className)}
+      className={cx('inline-flex h-16 w-16 shrink-0 items-center justify-center bg-accent text-white transition-colors duration-300 hover:bg-accent-hover', className)}
     >
       <span className="ae-burger" aria-hidden="true"><span /><span /><span /></span>
     </button>

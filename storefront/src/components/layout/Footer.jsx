@@ -1,75 +1,72 @@
 import { Link } from 'react-router-dom';
+import { Icons, Monogram } from '../../ui/kit';
+import { SHOWROOM } from '../../config/showroom';
 
 /**
- * Footer — site footer with navigation, credits, and demo disclaimer.
- * Per spec 11.4: "Car photos courtesy of Pexels and Wikimedia Commons contributors."
+ * Dark textured footer: centred monogram and wordmark, showroom (demo) details, link columns,
+ * demo-project notice with photo credits, and "Scroll to the top".
  */
+const COLUMNS = [
+  { title: 'Browse', links: [['/cars', 'All cars'], ['/compare', 'Compare cars'], ['/emi-calculator', 'EMI calculator']] },
+  { title: 'Services', links: [['/service', 'Car service'], ['/trade-in', 'Trade-in'], ['/about', 'About us'], ['/contact', 'Contact']] },
+  { title: 'Account', links: [['/account', 'My account'], ['/account/wishlist', 'Wishlist'], ['/account/bank', 'Demo wallet']] },
+];
+
+function scrollToTop() {
+  const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+}
+
+const YEAR = new Date().getFullYear();
+
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
-
   return (
-    <footer className="bg-bg-card border-t border-bg-border mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div>
-            <Link to="/" className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-accent-blue-strong rounded-lg flex items-center justify-center">
-                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
-                </svg>
-              </div>
-              <span className="text-lg font-bold text-text-primary">AutoEdge</span>
-            </Link>
-            <p className="text-sm text-text-secondary leading-relaxed">
-              Your premium online car showroom experience. Browse, compare, and reserve your dream car.
-            </p>
-          </div>
+    <footer className="ae-tiles mt-auto text-white">
+      <div className="ae-container py-14 sm:py-16">
+        <Link to="/" className="mx-auto flex w-fit flex-col items-center gap-3 text-white" aria-label="AutoEdge home">
+          <Monogram className="h-12 w-12" />
+          <span className="font-display text-lg uppercase tracking-[0.32em]">AutoEdge</span>
+        </Link>
 
-          {/* Browse */}
-          <div>
-            <h4 className="text-sm font-semibold text-text-primary uppercase tracking-wider mb-4">Browse</h4>
-            <ul className="space-y-2">
-              <li><Link to="/cars" className="text-sm text-text-secondary hover:text-text-primary transition-colors">All Cars</Link></li>
-              <li><Link to="/compare" className="text-sm text-text-secondary hover:text-text-primary transition-colors">Compare Cars</Link></li>
-              <li><Link to="/emi-calculator" className="text-sm text-text-secondary hover:text-text-primary transition-colors">EMI Calculator</Link></li>
-            </ul>
-          </div>
-
-          {/* Services */}
-          <div>
-            <h4 className="text-sm font-semibold text-text-primary uppercase tracking-wider mb-4">Services</h4>
-            <ul className="space-y-2">
-              <li><Link to="/service" className="text-sm text-text-secondary hover:text-text-primary transition-colors">Car Service</Link></li>
-              <li><Link to="/trade-in" className="text-sm text-text-secondary hover:text-text-primary transition-colors">Trade-In</Link></li>
-              <li><Link to="/about" className="text-sm text-text-secondary hover:text-text-primary transition-colors">About Us</Link></li>
-              <li><Link to="/contact" className="text-sm text-text-secondary hover:text-text-primary transition-colors">Contact</Link></li>
-            </ul>
-          </div>
-
-          {/* Legal / Demo */}
-          <div>
-            <h4 className="text-sm font-semibold text-text-primary uppercase tracking-wider mb-4">Information</h4>
-            <div className="bg-bg-elevated border border-bg-border rounded-lg p-3 mb-3">
-              <p className="text-xs text-status-reserved font-medium mb-1">⚠️ Demo Project</p>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                This is a university project — not a real dealership. No real money is involved. All transactions use simulated bank accounts.
-              </p>
-            </div>
-            <p className="text-xs text-text-muted leading-relaxed">
-              Car photos courtesy of Pexels and Wikimedia Commons contributors. Images are for illustration only.
-            </p>
-          </div>
+        <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <section aria-labelledby="footer-showroom">
+            <h2 id="footer-showroom" className="ae-label mb-4 text-stripe">{SHOWROOM.name}</h2>
+            <address className="space-y-1.5 text-sm not-italic text-night-muted">
+              <p>{SHOWROOM.address}</p>
+              <p>{SHOWROOM.phone}</p>
+              <p>{SHOWROOM.hours}</p>
+            </address>
+          </section>
+          {COLUMNS.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h2 className="ae-label mb-4 text-stripe">{col.title}</h2>
+              <ul className="space-y-1">
+                {col.links.map(([to, label]) => (
+                  <li key={to}>
+                    <Link to={to} className="inline-flex min-h-[32px] items-center text-sm text-night-muted transition-colors hover:text-white">{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
 
-        {/* Bottom bar */}
-        <div className="border-t border-bg-border mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-text-muted">
-            &copy; {currentYear} AutoEdge. University demo project.
-          </p>
-          <p className="text-xs text-text-muted">
-            Built with React, FastAPI, and PostgreSQL
-          </p>
+        <div className="mt-12 rounded-ae border border-night-2 bg-night/60 p-4 text-xs leading-relaxed text-night-muted">
+          <p><span className="font-semibold text-stripe">Demo project.</span> AutoEdge is a university project, not a real dealership.
+            No real money is involved; all payments use simulated bank accounts.</p>
+          <p className="mt-1">Car photos courtesy of Pexels and Wikimedia Commons contributors. Images are for illustration only.</p>
+        </div>
+
+        <div className="mt-10 flex flex-col items-center gap-6">
+          <button type="button" onClick={scrollToTop}
+            className="ae-label inline-flex min-h-[44px] flex-col items-center gap-1 text-night-muted transition-colors hover:text-white">
+            <Icons.ArrowUp className="h-4 w-4" />
+            Scroll to the top
+          </button>
+          <div className="flex w-full flex-col items-center justify-between gap-2 border-t border-night-2 pt-6 text-xs text-night-muted sm:flex-row">
+            <p>&copy; {YEAR} AutoEdge. University demo project.</p>
+            <p>Built with React, FastAPI and PostgreSQL</p>
+          </div>
         </div>
       </div>
     </footer>

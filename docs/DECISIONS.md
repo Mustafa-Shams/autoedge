@@ -118,3 +118,13 @@ For a catalog snapshot, run `backend/venv/Scripts/python.exe scripts/db_check.py
 - **D6 fonts:** Playfair Display for headings, Inter for body.
 - **R1 time zone:** `apiDate.js` handles naive UTC, explicit offsets and DB-default naive values (`sourceZone`), tested under TZ=Asia/Karachi and TZ=UTC. It is not wired into pages until the owner reports Neon's `SHOW timezone`.
 - New token names are namespaced where Tailwind already has a meaning (`rounded-ae`, `shadow-ae-card`, `ease-ae-out`); colour tokens use the spec names (`bg-paper`, `text-ink-muted`, `bg-accent` …). Form underlines use `ink-muted`, never `line`.
+
+## November 28 — storefront shell (UI overhaul Phase 2)
+
+- Showroom details come from the project's existing demo placeholders only (`storefront/src/config/showroom.js`, also used by the Contact page). They keep their "(demo)" labels. No email address exists, so none is shown.
+- Header: thin dark top bar (tablet and up) with Log in/Sign up or Demo wallet, Notifications (unread count), name and Log out; sticky main bar with Cars, Compare (count), Wishlist (count), Account/Log in on desktop, centred wordmark, outline "Book test drive" CTA (goes to Cars, where drives are booked per car) and the menu square. Mobile shows the wordmark and menu square; an amber dot on the square signals unread notifications.
+- The full-screen menu holds every public page (numbered), all former account-dropdown links with counts, Log out, and the showroom details.
+- The kit Dialog now wraps Tab/Shift+Tab inside itself (native modal dialogs let focus reach browser UI). Applies to the menu, Modal, Drawer and Lightbox.
+- New navigations scroll to the top; Back/Forward keep the browser's scroll restoration (the Cars page relies on it). Page fade uses the Web Animations API on `<main>`, so pages are not remounted.
+- The compare bar now renders a spacer the height of the bar, so page ends and the footer are never hidden behind it.
+- Fonts: a small Vite plugin (`scripts/vite-preload-fonts.mjs`, shared from `packages/ui-kit/tooling`) preloads Playfair Display 400 Latin and Inter variable Latin in production builds of both apps.

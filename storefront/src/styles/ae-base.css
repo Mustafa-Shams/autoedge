@@ -185,3 +185,34 @@ dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
 .ae-lift:hover, .ae-lift.is-hover { transform: translateY(-4px); box-shadow: var(--ae-shadow-lift); }
 .ae-lift .ae-zoom { transition: transform var(--ae-dur-slow) var(--ae-ease-out); }
 .ae-lift:hover .ae-zoom, .ae-lift.is-hover .ae-zoom { transform: scale(1.04); }
+
+/* ── Overlay menu: big numbered serif links with staggered entrance ── */
+@keyframes ae-menu-item { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.ae-menu-item { animation: ae-menu-item var(--ae-dur-slow) var(--ae-ease-out) both; }
+.ae-menu-link { position: relative; display: inline-flex; align-items: baseline; gap: 1rem; color: var(--ae-ink); text-decoration: none; }
+.ae-menu-link .ae-menu-num { font-family: var(--ae-font-sans); font-size: 0.75rem; letter-spacing: 0.12em; color: var(--ae-ink-muted); min-width: 1.75rem; }
+.ae-menu-link .ae-menu-text { position: relative; transition: color var(--ae-dur-fast) var(--ae-ease-out); }
+.ae-menu-link .ae-menu-text::after {
+  content: ""; position: absolute; left: 0; bottom: -0.15em; height: 3px; width: 0;
+  background: var(--ae-stripe); transition: width var(--ae-dur-base) var(--ae-ease-out);
+}
+.ae-menu-link:hover .ae-menu-text, .ae-menu-link:focus-visible .ae-menu-text, .ae-menu-link[aria-current="page"] .ae-menu-text { color: var(--ae-accent); }
+.ae-menu-link:hover .ae-menu-text::after, .ae-menu-link:focus-visible .ae-menu-text::after, .ae-menu-link[aria-current="page"] .ae-menu-text::after { width: 2.5rem; }
+
+/* ── Dark textured footer tiles ── */
+.ae-tiles {
+  background-color: var(--ae-night);
+  background-image:
+    linear-gradient(rgb(var(--ae-night-2-rgb) / 0.9) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--ae-night-2-rgb) / 0.9) 1px, transparent 1px),
+    linear-gradient(135deg, rgb(255 255 255 / 0.025) 25%, transparent 25%, transparent 50%, rgb(255 255 255 / 0.025) 50%, rgb(255 255 255 / 0.025) 75%, transparent 75%);
+  background-size: 120px 120px, 120px 120px, 240px 240px;
+}
+
+/* ── Slim route progress bar ── */
+.ae-progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 2px; background: var(--ae-stripe); pointer-events: none; transition: width var(--ae-dur-base) var(--ae-ease-out), opacity var(--ae-dur-base) linear; }
+
+/* ── Header nav links: underline bar for the active page ── */
+.ae-nav-link { position: relative; }
+.ae-nav-link::after { content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.35rem; height: 2px; background: var(--ae-accent); transform: scaleX(0); transform-origin: left; transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-nav-link:hover::after, .ae-nav-link[aria-current="page"]::after { transform: scaleX(1); }

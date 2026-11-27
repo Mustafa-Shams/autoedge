@@ -257,4 +257,20 @@ News, events/calendar, Instagram feed, video channel, leasing/flex-leasing, raci
 
 Existing pages keep the current dark look until their phase; only fonts (now actually loaded), the focus-ring colour and reduced-motion handling changed globally.
 
-Known follow-ups: heading-font preload (needs a small Vite plugin, planned for Phase 2 or 10); the faint section number in `SectionTitle` is tuned when first used on Home (Phase 3).
+Known follow-ups: the faint section number in `SectionTitle` is tuned when first used on Home (Phase 3).
+
+## 12. Phase 2 as built (storefront shell)
+
+| Part | File |
+|---|---|
+| Top bar | `components/layout/TopBar.jsx` |
+| Header (direct links, counters, wordmark, CTA, menu square) | `components/layout/Navbar.jsx` |
+| Full-screen menu | `components/layout/SiteMenu.jsx` (kit `Dialog`) |
+| Footer | `components/layout/Footer.jsx` (`.ae-tiles` texture) |
+| Progress bar, page fade, scroll-to-top button | `components/layout/RouteEffects.jsx` |
+| Shell, skip link | `App.jsx` |
+| Showroom details | `config/showroom.js` |
+| Wishlist count | `hooks/useWishlistCount.js` |
+| Font preload | `scripts/vite-preload-fonts.mjs` (both apps) |
+
+Interim: pages are still the old dark design inside the new light shell; this is expected until their phase.

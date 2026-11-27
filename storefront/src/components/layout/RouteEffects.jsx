@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
+import useCompare from '../../hooks/useCompare';
+import { Icons } from '../../ui/kit';
+
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * On each route change: a slim progress bar at the top, a quick fade of the page content (no remount, so
+ * page state is kept), and scroll to top for new navigations (Back/Forward keep the browser's restoration).
+ */
+export function RouteTransition({ mainRef }) {
+  const { pathname, hash } = useLocation();
+  const navType = useNavigationType();
+  const bar = useRef(null);
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (first.current) { first.current = false; return undefined; }
+    if (navType !== 'POP' && !hash) window.scrollTo(0, 0);
+    const el = bar.current;
+    const timers = [];
+    if (el) {
+      el.style.transition = 'none';
+      el.style.opacity = '1';
+      el.style.width = '0%';
+      timers.push(requestAnimationFrame(() => {
+        el.style.transition = '';
+        el.style.width = '70%';
+      }));
+      timers.push(setTimeout(() => { el.style.width = '100%'; el.style.opacity = '0'; }, 320));
+    }
+    if (mainRef.current && !reducedMotion() && mainRef.current.animate) {
+      mainRef.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    }
+    return () => timers.forEach((t) => { cancelAnimationFrame(t); clearTimeout(t); });
+  }, [pathname, hash, navType, mainRef]);
+
+  return <div ref={bar} className="ae-progress" style={{ width: '0%', opacity: 0 }} aria-hidden="true" />;
+}
+
+const COMPARE_BAR_PAGES = /^\/($|cars($|\/))/;
+
+/** Floating "back to top" button after scrolling; sits above the compare bar when that bar is showing. */
+export function ScrollTopButton() {
+  const [visible, setVisible] = useState(false);
+  const { pathname } = useLocation();
+  const { count } = useCompare();
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 800);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  if (!visible) return null;
+  const lifted = count > 0 && COMPARE_BAR_PAGES.test(pathname);
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}
+      aria-label="Scroll to the top"
+      title="Scroll to the top"
+      className={`ae-fade-in fixed right-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-ae-sm bg-accent text-white shadow-ae-lift transition-colors hover:bg-accent-hover sm:right-6 ${lifted ? 'bottom-32' : 'bottom-6'}`}
+    >
+      <Icons.ArrowUp className="h-5 w-5" />
+    </button>
+  );
+}
