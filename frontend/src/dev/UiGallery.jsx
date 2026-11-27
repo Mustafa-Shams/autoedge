@@ -100,13 +100,14 @@ export default function UiGallery() {
         <div className="mt-4 flex flex-wrap gap-6"><Tag>Small label</Tag><Tag tone="accent">Accent label</Tag></div>
       </Block>
 
-      <Block title="Slanted primary button (Italian-flag edge: green, white, red)">
+      <Block title="Slanted primary button (green bar rises and aligns on hover)">
         {STATES.map((s) => (
           <Row key={s || 'default'} label={s || 'default'}><SlantButton state={s}>Book test drive</SlantButton></Row>
         ))}
         <Row label="disabled"><SlantButton disabled>Send</SlantButton></Row>
         <Row label="loading"><SlantButton loading>Show more</SlantButton></Row>
-        <Row label="as link"><SlantButton as="a" href="#top">Go to cars</SlantButton></Row>
+        <Row label="as link"><SlantButton as="a" href="#top">Go to showroom</SlantButton></Row>
+        <Row label="with arrow"><SlantButton arrow>Read more</SlantButton></Row>
       </Block>
 
       <Block title="Buttons">

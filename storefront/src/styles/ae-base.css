@@ -55,52 +55,78 @@
   .ae-section { padding-block: 128px; }
 }
 
-/* ── Slanted button with an Italian-flag edge ──
- * One skewed ::before paints three bands with a single gradient: green (stripe), a real white band, then the red body.
- * The white band is opaque (#fff), so the edge looks the same on white and on dark sections.
- * Hover widens the green band (4px → 7px), darkens the red and nudges the arrow; the text itself is never skewed.
- * The green width and the red fill are registered properties so the gradient can transition. */
-@property --ae-slant-green { syntax: "<length>"; inherits: false; initial-value: 4px; }
-@property --ae-slant-fill { syntax: "<color>"; inherits: false; initial-value: #b0101e; }
+/* ── Slanted button (owner reference, 2026-11-28) ──
+ * A red parallelogram leaning like "\" (skewX 30deg) with a separate thin green bar to its left.
+ * At rest the green bar sits lower than the red; on hover/focus it rises and the red drops ~2px so both line up.
+ * Both shapes are pseudo-elements inside the button box (the box reserves room for the slant), so nothing spills
+ * onto neighbours. The text is never skewed; the focus ring is drawn around the whole button. */
 .ae-slant {
+  --ae-slant-h: 48px;
+  --ae-slant-k: 14px;            /* half the horizontal run of a 30deg slant at 48px: 24 * tan(30deg) */
+  --ae-slant-green: 8px;         /* green bar width */
+  --ae-slant-gap: 10px;          /* gap between green bar and red body */
+  --ae-slant-drop: 12px;         /* how far the green bar sits below the red at rest */
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--ae-touch);
-  padding: 0 1.75rem 0 2.25rem;
+  min-height: var(--ae-slant-h);
+  padding: 0 2.5rem 0 calc(var(--ae-slant-k) * 2 + var(--ae-slant-green) + var(--ae-slant-gap) + 1.25rem);
+  margin-bottom: var(--ae-slant-drop);
   color: #fff;
   background: transparent;
   border: 0;
   isolation: isolate;
   cursor: pointer;
   text-decoration: none;
-  transition: transform var(--ae-dur-fast) var(--ae-ease-out);
 }
-.ae-slant::before {
-  --ae-slant-green: 4px;
-  --ae-slant-fill: var(--ae-accent);
+.ae-slant::before,
+.ae-slant::after {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
   z-index: -1;
-  background: linear-gradient(90deg,
-    var(--ae-stripe) 0 var(--ae-slant-green),
-    #fff var(--ae-slant-green) calc(var(--ae-slant-green) + 2px),
-    var(--ae-slant-fill) calc(var(--ae-slant-green) + 2px) 100%);
-  transform: skewX(-12deg);
-  transition: --ae-slant-green var(--ae-dur-base) var(--ae-ease-out), --ae-slant-fill var(--ae-dur-base) var(--ae-ease-out);
+  transform-origin: center;
+  transition: transform var(--ae-dur-base) var(--ae-ease-out), background-color var(--ae-dur-base) var(--ae-ease-out);
 }
-.ae-slant:hover::before, .ae-slant.is-hover::before { --ae-slant-green: 7px; --ae-slant-fill: var(--ae-accent-hover); }
-.ae-slant:active { transform: scale(0.98); }
+/* Red body */
+.ae-slant::before {
+  left: calc(var(--ae-slant-k) + var(--ae-slant-green) + var(--ae-slant-gap));
+  right: var(--ae-slant-k);
+  background: var(--ae-accent);
+  transform: skewX(30deg);
+}
+/* Green bar */
+.ae-slant::after {
+  left: var(--ae-slant-k);
+  width: var(--ae-slant-green);
+  background: var(--ae-stripe);
+  transform: translateY(var(--ae-slant-drop)) skewX(30deg);
+}
+.ae-slant:hover::before, .ae-slant:focus-visible::before, .ae-slant.is-hover::before {
+  background: var(--ae-accent-hover);
+  transform: translateY(2px) skewX(30deg);
+}
+.ae-slant:hover::after, .ae-slant:focus-visible::after, .ae-slant.is-hover::after {
+  transform: translateY(2px) skewX(30deg);
+}
+.ae-slant > span { position: relative; top: 0; transition: top var(--ae-dur-base) var(--ae-ease-out); }
+.ae-slant:hover > span, .ae-slant:focus-visible > span, .ae-slant.is-hover > span { top: 2px; }
+.ae-slant:active::before { transform: translateY(3px) skewX(30deg); }
 .ae-slant .ae-slant-arrow { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
 .ae-slant:hover .ae-slant-arrow, .ae-slant.is-hover .ae-slant-arrow { transform: translateX(4px); }
 .ae-slant:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
-/* Disabled and loading keep the same three-band edge, desaturated; the white band stays white. */
+/* Disabled and loading: same shapes, desaturated, no movement. */
 .ae-slant[aria-disabled="true"], .ae-slant:disabled { cursor: not-allowed; color: rgb(255 255 255 / 0.9); }
-.ae-slant[aria-disabled="true"]::before, .ae-slant:disabled::before { filter: saturate(0.3) brightness(1.12); }
-.ae-slant[aria-disabled="true"]:hover::before, .ae-slant:disabled:hover::before { --ae-slant-green: 4px; --ae-slant-fill: var(--ae-accent); }
-.ae-slant[aria-disabled="true"] .ae-slant-arrow, .ae-slant:disabled .ae-slant-arrow { transform: none; }
+.ae-slant[aria-disabled="true"]::before, .ae-slant:disabled::before,
+.ae-slant[aria-disabled="true"]::after, .ae-slant:disabled::after { filter: saturate(0.3) brightness(1.12); }
+.ae-slant[aria-disabled="true"]:hover::before, .ae-slant:disabled:hover::before { background: var(--ae-accent); transform: skewX(30deg); }
+.ae-slant[aria-disabled="true"]:hover::after, .ae-slant:disabled:hover::after { transform: translateY(var(--ae-slant-drop)) skewX(30deg); }
+.ae-slant[aria-disabled="true"]:hover > span, .ae-slant:disabled:hover > span { top: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ae-slant::before, .ae-slant::after, .ae-slant > span { transition: none; }
+}
 
 /* ── Inline link with underline sweep ── */
 .ae-link {
