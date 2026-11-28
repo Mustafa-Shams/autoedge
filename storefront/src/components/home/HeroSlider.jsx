@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Icons, LogoMark, SlantButton, usePrefersReducedMotion } from '../../ui/kit';
+import { cloudImage, cloudSrcSet, Icons, LogoMark, SlantButton, usePrefersReducedMotion } from '../../ui/kit';
 
 /**
  * Home hero: full-height slider of the newest in-stock cars that have a photo (max 5).
@@ -124,7 +124,8 @@ export default function HeroSlider({ slides }) {
         return (
           <div key={slide.id} className={`ae-hero-slide ${active ? 'is-active' : ''} ${active && playing ? 'is-playing' : ''}`}
             role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`} aria-hidden={!active} inert={!active}>
-            <img src={slide.imageUrl} alt={slide.alt} width="1920" height="1080"
+            <img src={cloudImage(slide.imageUrl, 1920)} srcSet={cloudSrcSet(slide.imageUrl, [960, 1440, 1920, 2560])} sizes="100vw"
+              alt={slide.alt} width="1920" height="1080"
               loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding={i === 0 ? 'sync' : 'async'} />
             <div className="ae-hero-scrim" aria-hidden="true" />
             <div className="absolute inset-0 flex items-end pb-28 sm:items-center sm:pb-0">

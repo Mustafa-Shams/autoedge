@@ -3,6 +3,7 @@
 export { default as cx } from './cx';
 export { usePrefersReducedMotion, useScrollLock } from './hooks';
 export { showingText, stageStates } from './text';
+export { cloudImage, cloudSrcSet } from './image';
 export { default as Button } from './Button';
 export { default as SlantButton } from './SlantButton';
 export { default as IconButton } from './IconButton';

@@ -13,7 +13,7 @@ import useCompare from '../../hooks/useCompare';
 import useAuth from '../../hooks/useAuth';
 import { SHOWROOM } from '../../config/showroom';
 import { formatPrice } from '../../utils/formatters';
-import { CarCard, Carousel, Icons, LogoMark, Reveal, SectionTitle, SkeletonCard, SlantButton } from '../../ui/kit';
+import { CarCard, Carousel, cloudImage, cloudSrcSet, Icons, LogoMark, Reveal, SectionTitle, SkeletonCard, SlantButton } from '../../ui/kit';
 
 const LIST_SIZE = 50; // the catalog's maximum page size; covers the whole demo showroom
 
@@ -49,7 +49,8 @@ function PhotoTiles({ vehicles, complete }) {
             <Reveal key={tile.name} delay={i * 60}>
               <Link to={`/cars?body_type=${encodeURIComponent(tile.name)}`} className="ae-tile aspect-[4/5] bg-gradient-to-b from-night-2 to-night sm:aspect-[3/4]">
                 {tile.image
-                  ? <img src={tile.image.src} alt="" loading="lazy" decoding="async" width="600" height="800" className="ae-tile-img absolute inset-0 h-full w-full object-cover" />
+                  ? <img src={cloudImage(tile.image.src, 800)} srcSet={cloudSrcSet(tile.image.src, [400, 600, 800, 1200])}
+                      sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" alt="" loading="lazy" decoding="async" width="600" height="800" className="ae-tile-img absolute inset-0 h-full w-full object-cover" />
                   : <span className="ae-hatch absolute inset-0" aria-hidden="true" />}
                 <span className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/30 to-transparent" aria-hidden="true" />
                 <span className="ae-tile-label absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
@@ -120,6 +121,7 @@ function NewestCars({ vehicles, loading, failed }) {
                     href={`/cars/${v.vehicle_id}`}
                     imageUrl={v.main_image_url}
                     imagePriority={i === 0}
+                    sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw"
                     make={v.make}
                     model={v.model}
                     year={v.year}

@@ -13,10 +13,15 @@ export function RouteTransition({ mainRef }) {
   const { pathname, hash } = useLocation();
   const navType = useNavigationType();
   const bar = useRef(null);
-  const first = useRef(true);
+  const last = useRef(null);
 
   useEffect(() => {
-    if (first.current) { first.current = false; return undefined; }
+    // Only a real route change counts. Query-string updates (catalog filters, pages) keep the path, and the
+    // navigation type alone changing (POP on first load -> REPLACE on the first filter change) must not reset scroll.
+    const key = pathname + hash;
+    const previous = last.current;
+    last.current = key;
+    if (previous === null || previous === key) return undefined;
     if (navType !== 'POP' && !hash) window.scrollTo(0, 0);
     const el = bar.current;
     const timers = [];

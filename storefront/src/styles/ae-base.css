@@ -262,6 +262,14 @@
   .ae-reveal { opacity: 1; transform: none; }
 }
 
+/* ── Card mount stagger (CarCard revealIndex): plays once when a result set mounts, never on re-render.
+ * fill-mode "backwards" so the finished animation does not pin transform and block the .ae-lift hover. ── */
+@keyframes ae-card-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.ae-card-in { animation: ae-card-in 520ms var(--ae-ease-out) backwards; animation-delay: calc(var(--ae-i, 0) * 60ms); }
+@media (prefers-reduced-motion: reduce) {
+  .ae-card-in { animation: none; }
+}
+
 /* ── Spinner for loading states ── */
 @keyframes ae-spin { to { transform: rotate(360deg); } }
 .ae-spinner {

@@ -183,3 +183,16 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - Split keeps the owner's original details: no arrow by default (`arrow` adds one), green bar drops 12px at rest.
 - New: icon-only split (44px red body plus green bar) for the floating scroll-to-top; its rectangular box shadow was replaced by a drop shadow that follows the shapes.
 - Owner follow-up (asked with options): **the header "Browse cars" button is also split** (primary). In the header only, the green drop is 8px and the bottom margin removed, so the red body is centred and the green bar ends at the header edge. The footer "Scroll to the top", menu and CTA-band buttons keep the outline/onDark/white variants. Forms use the rectangular `Button`, not `SlantButton`.
+
+## November 28 — Phase 4 (Cars list)
+
+- **Filters are the existing ones only.** The brief listed transmission ("whatever exists"); the catalog API has no transmission filter, so it was not added (backend unchanged). Transmission is shown on each card as a spec.
+- **Desktop filter layout:** the five most used controls (search, make, body type, fuel, sort) sit in the sticky row; condition, year range, price range and in-stock sit under "More filters" (it opens automatically when one of them is active). This keeps the sticky bar to one row. The old page also hid its filters behind a toggle.
+- **Mobile drawer uses Apply:** edits in the drawer are a draft until Apply; closing discards them. Desktop changes still apply immediately, as before.
+- **"Clear filters" also resets sort to newest**, exactly as the old "Reset all filters" did.
+- **Back button replaced by a breadcrumb** (Home › Cars) in the new title band; browser Back still works and keeps the scroll position as before.
+- **The card keeps every old action:** wishlist heart, compare toggle (max 3), "Buy now" (to checkout), "Request this car" / "Log in to request", "Requested · N people waiting". The rating is shown as one star plus the value and review count, because the old amber stars measure 2.15:1 on white (below the 3:1 needed for graphics); the new star uses the warning token (#8A5A00, 5.9:1).
+- **Page change scroll:** the page scrolls so the filter bar sits under the header and focus moves to the results (before, the page did not move).
+- **Shell bug fixed:** the route effect scrolled to the top on the first filter change after a fresh load (POP to REPLACE). It now reacts only to path or hash changes.
+- **Image helper:** `cloudImage` only touches Cloudinary image URLs and never stacks a second transformation; the local test photos (127.0.0.1:8099) are unchanged and get no srcset.
+- **Measured contrast (new pairings):** chip text ink on white 17.4; "Clear filters" / "Buy now" accent on white 7.15; filter labels and breadcrumb ink-muted on white 6.0; active page number and count badges white on accent 7.15; rating star warning on white 5.9 (graphic); error icon danger on white 5.6; underline field rule ink-muted 6.0 (at least 3:1 for the boundary). Automated audit of `/cars`: 0 failures apart from the known false positive (white text on the split button's red pseudo-element, really 7.15).

@@ -189,13 +189,15 @@ export default function UiGallery() {
 
       <Block title="Car card (shared: Home now, Cars list in Phase 4)">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <CarCard {...sampleCar} href="#top" imageUrl={IMAGES[0].src} status={{ label: 'In stock', tone: 'success' }} onCompare={() => {}} />
+          <CarCard {...sampleCar} href="#top" imageUrl={IMAGES[0].src} status={{ label: 'In stock', tone: 'success' }} onCompare={() => {}}
+            onWishlist={() => {}} wishlisted meta={<p className="flex items-center gap-1.5 text-xs text-ink-muted"><Icons.Star className="h-4 w-4 fill-current text-warning" /><span className="font-semibold text-ink">4.5</span>(12 reviews)</p>}
+            actions={<a href="#top" className="ae-label ae-link inline-flex min-h-[44px] items-center">Buy now</a>} />
           <CarCard {...sampleCar} href="#top" imageUrl={IMAGES[1].src} status={{ label: 'Only 2 left', tone: 'warning' }} state="hover" onCompare={() => {}} compareSelected />
           <CarCard {...sampleCar} href="#top" status={{ label: 'In stock', tone: 'success' }} />
           <CarCard {...sampleCar} href="#top" imageUrl={IMAGES[2].src} outOfStock status={{ label: 'Out of stock', tone: 'neutral' }}
             footer={<SlantButton variant="outline" arrow={false}>Request this car</SlantButton>} />
         </div>
-        <p className="mt-3 text-xs text-ink-muted">Cards: in stock · hover with compare selected · no photo (shield) · out of stock with request.</p>
+        <p className="mt-3 text-xs text-ink-muted">Cards: in stock with wishlist saved, rating and Buy now (Cars list) · hover with compare selected · no photo (shield) · out of stock with request.</p>
       </Block>
 
       <Block title="Buttons">

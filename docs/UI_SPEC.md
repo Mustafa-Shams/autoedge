@@ -1,6 +1,6 @@
 # AutoEdge UI specification (Phase 0)
 
-Status: **approved; Phases 1–3 built** (foundation, storefront shell, Home; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+Status: **approved; Phases 1–4 built** (foundation, storefront shell, Home, Cars list; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
 
 Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
 
@@ -308,3 +308,31 @@ One sr-only h1 "AutoEdge Car Showroom", then:
 7. **Red CTA band**: white "Browse cars" and outline "My account" / "Create account".
 
 Header CTA is "Browse cars" (split primary; green drop 8px in the header so the red is centred). The floating scroll-to-top hides while the footer "Scroll to the top" button is in view (IntersectionObserver). "CAR SHOWROOM" in the small logo lockup is hidden below 480px.
+
+## 14. Phase 4 as built (Cars list, `/cars`)
+
+Audit before the restyle (all kept, no new filters, same URL parameter names): search `q` (400ms debounce); make, body_type, fuel_type, condition_type (options from `GET /public/vehicles/filters`); year_min/year_max, price_min/price_max (numbers); in_stock_only; sort newest | price_asc | price_desc | rating; page (12 per page, numbered with Previous/Next, window of 7). There is no transmission filter in the API, so none was added. Every change resets to page 1; "Clear filters" resets everything including sort (as before).
+
+### 14.1 Page (`pages/public/InventoryPage.jsx`)
+
+White page-title band: breadcrumb (Home › Cars), eyebrow, one h1 "Cars in stock" (`SectionTitle level={1} size="page"`, no number), live count line (`aria-live`): "N cars in the showroom" / "N cars match your filters", plus "· page x of y"; "The car list is unavailable right now." on error. Results region: skeleton grid while loading (same box as the card), empty state (shield, message, split "Clear filters" when filters are active), error state (alert icon, message, outline "Try again" with a refresh icon), action errors (icon + text). Pagination: outline slanted icon buttons for Previous/Next and 44px page numbers (current page white on accent, `aria-current="page"`). Changing page scrolls so the filter bar sits under the header and moves focus to the results region.
+
+### 14.2 Filter bar (`components/cars/FilterBar.jsx`; defaults and chip labels in `components/cars/filters.js`)
+
+- Desktop (lg+): sticky under the header (`top-16`), translucent white. Row: Search, Make, Body type, Fuel, Sort by (kit underline fields with labels), "More filters" toggle with a count of active hidden filters. Expanded row: Condition, Year from/to, Price from/to ($), In stock only. Changes apply at once.
+- Below lg: outline "Filters" button with the active count, current sort shown beside it. Opens the kit `Drawer` (full height, full width at 390): every control incl. sort; edits are a draft until the split "Apply"; "Clear all" resets the draft; Esc/Close/backdrop discard. Focus is trapped (kit Dialog) and returns to the Filters button.
+- Chips under the bar on all widths: one removable chip per active filter ("Make: Toyota", "Year from 2018", "Up to $50,000", "In stock only"…), 44px targets, plus "Clear filters".
+
+### 14.3 Grid and card (`components/cars/CarGrid.jsx`, kit `CarCard`)
+
+1 column below 640px, 2 from 640, 3 from 1024, 4 from 1536. Kit `CarCard` gained: `onWishlist`/`wishlisted` (heart on the photo; logged-out users go to login and come back to the same scroll position, as before), `meta` (rating: one star in the warning colour + value + review count, or "No reviews yet"), `actions` (the "Buy now" link to checkout, kept from the old card), `sizes` and an automatic Cloudinary srcset, `revealIndex` (stagger). Specs: fuel, transmission, body type. Stock chip: In stock / Only N left / Out of stock. Out of stock: shaded photo, "Request this car" (or "Log in to request" when logged out) and after a request "Requested · N people waiting". The first 4 photos load eagerly, the rest lazily. The old `components/cars/CarCard.jsx` was removed (StockBadge stays for the detail, compare and wishlist pages).
+
+Reveal: `.ae-card-in` (base.css) fades and rises each card with a 60ms stagger (capped at 12) when a result set mounts, i.e. on first load and after every filter, sort or page change. Toggling wishlist or compare does not replay it. Fill-mode `backwards` keeps the hover lift working. None under reduced motion.
+
+### 14.4 Image sizing helper (`packages/ui-kit/src/image.js`)
+
+`cloudImage(url, width)` inserts `f_auto,q_auto,w_<width>` after `/upload/` only for `res.cloudinary.com` (or `*.cloudinary.com`) `/image/upload/` URLs; other URLs, empty values, bad widths and already-transformed URLs (first segment after `/upload/` is a transformation such as `w_300` or `c_fill,w_300`) are returned unchanged. `cloudSrcSet(url, widths)` returns a srcset or undefined. Vitest: `image.test.js` (6 tests). Used in CarCard (400–1200w), the Home hero (960–2560w, `sizes="100vw"`) and the Home tiles (400–1200w).
+
+### 14.5 Shell fix
+
+`RouteTransition` (RouteEffects.jsx) now reacts only to a real path or hash change. Before, the navigation type switching from POP to REPLACE on the first query-string update scrolled the page to the top and replayed the fade on the first filter or page change after a fresh load.
