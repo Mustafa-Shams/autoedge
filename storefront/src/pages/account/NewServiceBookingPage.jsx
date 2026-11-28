@@ -493,7 +493,7 @@ export default function NewServiceBookingPage() {
               onChange={(e) => setNotes(e.target.value)}
               maxLength={500}
               rows={3}
-              className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted resize-none"
+              className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-focus placeholder:text-text-muted resize-none"
               placeholder="Describe any specific concerns or requests…"
             />
           </div>

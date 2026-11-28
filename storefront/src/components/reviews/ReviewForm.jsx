@@ -215,7 +215,7 @@ export default function ReviewForm({ vehicleId, onReviewSubmitted }) {
           onChange={(e) => setTitle(e.target.value)}
           maxLength={120}
           placeholder="Sum up your experience"
-          className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
+          className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
         />
       </div>
 
@@ -229,7 +229,7 @@ export default function ReviewForm({ vehicleId, onReviewSubmitted }) {
           onChange={(e) => setBody(e.target.value)}
           rows={4}
           placeholder="Share your experience with this vehicle…"
-          className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors resize-none"
+          className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors resize-none"
         />
         <p className="text-[10px] text-text-muted mt-1 text-right">
           {body.trim().length}/10 min

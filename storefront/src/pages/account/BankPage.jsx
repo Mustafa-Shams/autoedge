@@ -229,7 +229,7 @@ export default function BankPage() {
             <select aria-label="Filter wallet transactions"
               value={txnFilter}
               onChange={(e) => setTxnFilter(e.target.value)}
-              className="px-3 py-1.5 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-blue"
+              className="px-3 py-1.5 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus"
             >
               {TXN_TYPE_FILTERS.map((f) => (
                 <option key={f.value} value={f.value}>{f.label}</option>
@@ -398,7 +398,7 @@ export default function BankPage() {
                       setTopUpError('');
                     }}
                     placeholder="1000.00"
-                    className="w-full pl-7 pr-4 py-2.5 bg-bg-elevated border border-bg-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue"
+                    className="w-full pl-7 pr-4 py-2.5 bg-bg-elevated border border-bg-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-focus"
                     required
                   />
                 </div>

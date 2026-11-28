@@ -122,7 +122,7 @@ export default function SignupPage() {
   };
 
   const inputClasses = (field) =>
-    `w-full px-4 py-2.5 bg-bg-elevated border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-transparent transition-colors ${
+    `w-full px-4 py-2.5 bg-bg-elevated border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-focus focus:border-transparent transition-colors ${
       errors[field] ? 'border-status-cancelled' : 'border-bg-border'
     }`;
 

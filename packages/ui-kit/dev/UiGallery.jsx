@@ -7,7 +7,7 @@ import { useState } from 'react';
 import {
   Badge, Button, Card, Carousel, Checkbox, Drawer, IconButton, Icons, Input, Lightbox, MenuSquare, Modal,
   Pagination, Reveal, SectionTitle, Select, ShowMore, Skeleton, SkeletonCard, SlantButton, Spinner, StageTracker,
-  Tag, TextLink, Textarea, Logo, LogoLoader,
+  Tag, TextLink, Textarea, Logo, LogoLoader, CarCard,
 } from '../ui/kit';
 import { formatApiDateTime } from '../utils/apiDate';
 
@@ -16,6 +16,25 @@ const AE_UI_GALLERY_MARKER = 'AE_UI_GALLERY_MARKER';
 const COLORS = ['paper', 'surface', 'ink', 'ink-muted', 'line', 'night', 'night-2', 'night-muted', 'accent',
   'accent-hover', 'accent-on-dark', 'stripe', 'focus', 'success', 'warning', 'danger', 'info'];
 const STATES = [undefined, 'hover', 'focus'];
+// Measured WCAG contrast for the main pairings (docs/DECISIONS.md, theme G).
+const CONTRAST = [
+  ['ink on paper', 'var(--ae-ink)', 'var(--ae-paper)', '17.4'],
+  ['ink-muted on paper', 'var(--ae-ink-muted)', 'var(--ae-paper)', '6.0'],
+  ['accent text on paper', 'var(--ae-accent)', 'var(--ae-paper)', '7.2'],
+  ['white on accent', '#fff', 'var(--ae-accent)', '7.2'],
+  ['white on accent-hover', '#fff', 'var(--ae-accent-hover)', '9.8'],
+  ['white on night', '#fff', 'var(--ae-night)', '19.7'],
+  ['night-muted on night', 'var(--ae-night-muted)', 'var(--ae-night)', '9.0'],
+  ['accent-on-dark on night', 'var(--ae-accent-on-dark)', 'var(--ae-night)', '6.2'],
+  ['accent-on-dark on night-2', 'var(--ae-accent-on-dark)', 'var(--ae-night-2)', '5.6'],
+  ['danger on paper', 'var(--ae-danger)', 'var(--ae-paper)', '5.6'],
+  ['success on paper', 'var(--ae-success)', 'var(--ae-paper)', '5.3'],
+];
+const VARIANTS = [
+  ['primary', 'Primary'], ['outline', 'Outline'], ['ghost', 'Ghost'],
+];
+const NOW = 'Book test drive';
+const sampleCar = { make: 'Toyota', model: 'Camry', year: 2023, priceLabel: '$28,500', specs: ['2023', '12,400 km', 'Petrol'] };
 
 function placeholder(n, tone = '#161D25') {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">`
@@ -105,6 +124,15 @@ export default function UiGallery() {
             </div>
           ))}
         </div>
+        <h3 className="ae-label mb-3 mt-8 text-ink-muted">Measured contrast</h3>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {CONTRAST.map(([name, fg, bg, ratio]) => (
+            <div key={name} className="flex items-center justify-between gap-3 rounded-ae border border-line px-3 py-2" style={{ background: bg }}>
+              <span className="text-sm font-medium" style={{ color: fg }}>{name}</span>
+              <span className="ae-tabular rounded-ae-sm bg-surface px-2 py-0.5 text-xs font-semibold text-ink">{ratio}:1</span>
+            </div>
+          ))}
+        </div>
       </Block>
 
       <Block title="Typography">
@@ -117,14 +145,57 @@ export default function UiGallery() {
         <div className="mt-4 flex flex-wrap gap-6"><Tag>Small label</Tag><Tag tone="accent">Accent label</Tag></div>
       </Block>
 
-      <Block title="Slanted primary button (green bar rises and aligns on hover)">
-        {STATES.map((s) => (
-          <Row key={s || 'default'} label={s || 'default'}><SlantButton state={s}>Book test drive</SlantButton></Row>
+      <Block title="Slanted buttons on white (tricolour edge; hover widens the green band)">
+        {VARIANTS.map(([variant, name]) => (
+          <Row key={variant} label={name}>
+            {STATES.map((st) => <SlantButton key={st || 'd'} variant={variant} state={st}>{st || NOW}</SlantButton>)}
+            <SlantButton variant={variant} disabled>Disabled</SlantButton>
+            <SlantButton variant={variant} loading>Show more</SlantButton>
+          </Row>
         ))}
-        <Row label="disabled"><SlantButton disabled>Send</SlantButton></Row>
-        <Row label="loading"><SlantButton loading>Show more</SlantButton></Row>
-        <Row label="as link"><SlantButton as="a" href="#top">Go to showroom</SlantButton></Row>
-        <Row label="with arrow"><SlantButton arrow>Read more</SlantButton></Row>
+        <Row label="Icon">
+          {STATES.map((st) => <SlantButton key={st || 'd'} state={st} icon={<Icons.ChevronRight className="h-5 w-5" />} label={`Next (${st || 'default'})`} />)}
+          <SlantButton variant="outline" icon={<Icons.ArrowUp className="h-5 w-5" />} label="Scroll to the top" />
+          <SlantButton icon={<Icons.Pause className="h-4 w-4" />} label="Pause" disabled />
+        </Row>
+        <Row label="Link"><SlantButton as="a" href="#top">Go to cars</SlantButton><SlantButton as="a" href="#top" variant="outline" arrow={false}>Browse cars</SlantButton></Row>
+        <Row label="Split (earlier owner reference)"><SlantButton variant="split">Go to showroom</SlantButton><SlantButton variant="split" state="hover">Hover</SlantButton></Row>
+      </Block>
+
+      <Block title="Slanted buttons on night" dark>
+        {[['primary', 'Primary'], ['onDark', 'On dark']].map(([variant, name]) => (
+          <Row key={variant} label={name}>
+            {STATES.map((st) => <SlantButton key={st || 'd'} variant={variant} state={st}>{st || NOW}</SlantButton>)}
+            <SlantButton variant={variant} disabled>Disabled</SlantButton>
+            <SlantButton variant={variant} loading>Show more</SlantButton>
+          </Row>
+        ))}
+        <Row label="Icon">
+          <SlantButton variant="onDark" icon={<Icons.ChevronLeft className="h-5 w-5" />} label="Previous" />
+          <SlantButton variant="onDark" icon={<Icons.ChevronRight className="h-5 w-5" />} label="Next" state="hover" />
+        </Row>
+      </Block>
+
+      <section className="bg-accent py-12 text-white">
+        <div className="ae-container">
+          <h2 className="ae-label mb-6 text-white">Slanted buttons on the red band</h2>
+          <Row>
+            {STATES.map((st) => <SlantButton key={st || 'd'} variant="white" state={st}>{st || 'Browse cars'}</SlantButton>)}
+            <SlantButton variant="onDark" arrow={false}>Create account</SlantButton>
+            <SlantButton variant="onDark" arrow={false} state="hover">Hover</SlantButton>
+          </Row>
+        </div>
+      </section>
+
+      <Block title="Car card (shared: Home now, Cars list in Phase 4)">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <CarCard {...sampleCar} href="#top" imageUrl={IMAGES[0].src} status={{ label: 'In stock', tone: 'success' }} onCompare={() => {}} />
+          <CarCard {...sampleCar} href="#top" imageUrl={IMAGES[1].src} status={{ label: 'Only 2 left', tone: 'warning' }} state="hover" onCompare={() => {}} compareSelected />
+          <CarCard {...sampleCar} href="#top" status={{ label: 'In stock', tone: 'success' }} />
+          <CarCard {...sampleCar} href="#top" imageUrl={IMAGES[2].src} outOfStock status={{ label: 'Out of stock', tone: 'neutral' }}
+            footer={<SlantButton variant="outline" arrow={false}>Request this car</SlantButton>} />
+        </div>
+        <p className="mt-3 text-xs text-ink-muted">Cards: in stock · hover with compare selected · no photo (shield) · out of stock with request.</p>
       </Block>
 
       <Block title="Buttons">
@@ -241,7 +312,7 @@ export default function UiGallery() {
 
       <Block title="On dark (night)" dark>
         <Row><Logo variant="lockup" size="lg" tone="dark" /><Logo size="lg" /></Row>
-        <Row><SlantButton>Contact</SlantButton><SlantButton state="hover">Hover</SlantButton><SlantButton disabled>Disabled</SlantButton><SlantButton loading>Show more</SlantButton><Button variant="onDark">Outline on dark</Button></Row>
+        <Row><SlantButton>Contact</SlantButton><SlantButton variant="onDark" arrow={false}>Outline on dark</SlantButton><Button variant="onDark">Rectangular on dark</Button></Row>
         <Row><Tag tone="onDark">Label on dark (accent-on-dark)</Tag><a href="#top" className="text-sm text-accent-on-dark underline">Link on dark</a></Row>
         <SectionTitle tone="dark" eyebrow="Dark section">Why AutoEdge</SectionTitle>
         <p className="mt-4 text-night-muted">Secondary text on night uses night-muted (9.0:1).</p>

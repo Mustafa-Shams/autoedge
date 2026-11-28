@@ -4,7 +4,7 @@ import useAuth from '../../hooks/useAuth';
 import useCompare from '../../hooks/useCompare';
 import useWishlistCount from '../../hooks/useWishlistCount';
 import { useNotifications } from '../../contexts/NotificationContext';
-import { Button, Logo, MenuSquare } from '../../ui/kit';
+import { Logo, MenuSquare, SlantButton } from '../../ui/kit';
 import SiteMenu from './SiteMenu';
 
 /**
@@ -57,7 +57,7 @@ export default function Navbar() {
 
         <div className="ml-auto flex items-center gap-3 lg:ml-0">
           <span className="hidden sm:block">
-            <Button as={Link} to="/cars" variant="line" size="sm">Book test drive</Button>
+            <SlantButton as={Link} to="/cars" variant="outline" arrow={false}>Browse cars</SlantButton>
           </span>
           <span className="relative">
             <MenuSquare open={menuOpen} controls="site-menu" onClick={() => setMenuOpen(true)} />

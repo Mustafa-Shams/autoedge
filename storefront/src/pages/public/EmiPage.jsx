@@ -97,7 +97,7 @@ export default function EmiPage() {
       })
     : vehicles;
 
-  const inputClasses = 'w-full px-4 py-3 bg-bg-elevated border border-bg-border rounded-xl text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-transparent';
+  const inputClasses = 'w-full px-4 py-3 bg-bg-elevated border border-bg-border rounded-xl text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-focus focus:border-transparent';
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -130,7 +130,7 @@ export default function EmiPage() {
                     placeholder="Search vehicles…"
                     value={vehicleSearch}
                     onChange={(e) => setVehicleSearch(e.target.value)}
-                    className="w-full px-3 py-2 mb-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue"
+                    className="w-full px-3 py-2 mb-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-focus"
                   />
                 )}
                 <select

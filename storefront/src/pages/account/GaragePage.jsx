@@ -270,7 +270,7 @@ export default function GaragePage() {
                     type="text"
                     value={form.make}
                     onChange={(e) => setForm(f => ({ ...f, make: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
+                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-focus placeholder:text-text-muted"
                     placeholder="e.g. Toyota"
                     required
                   />
@@ -283,7 +283,7 @@ export default function GaragePage() {
                     type="text"
                     value={form.model}
                     onChange={(e) => setForm(f => ({ ...f, model: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
+                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-focus placeholder:text-text-muted"
                     placeholder="e.g. Corolla"
                     required
                   />
@@ -296,7 +296,7 @@ export default function GaragePage() {
                     type="number"
                     value={form.year}
                     onChange={(e) => setForm(f => ({ ...f, year: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
+                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-focus placeholder:text-text-muted"
                     placeholder="e.g. 2022"
                     min="1900"
                     max="2030"
@@ -311,7 +311,7 @@ export default function GaragePage() {
                     type="text"
                     value={form.color}
                     onChange={(e) => setForm(f => ({ ...f, color: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
+                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-focus placeholder:text-text-muted"
                     placeholder="e.g. Silver"
                   />
                 </div>
@@ -323,7 +323,7 @@ export default function GaragePage() {
                     type="text"
                     value={form.plate_number}
                     onChange={(e) => setForm(f => ({ ...f, plate_number: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
+                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-focus placeholder:text-text-muted"
                     placeholder="e.g. ABC-1234"
                   />
                 </div>
@@ -336,7 +336,7 @@ export default function GaragePage() {
                     readOnly={Boolean(editingCar?.source_sale_id && editingCar.vin_number)}
                     value={form.vin_number}
                     onChange={(e) => setForm(f => ({ ...f, vin_number: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
+                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-focus placeholder:text-text-muted"
                     placeholder="e.g. 1HGBH41JXMN109186"
                     maxLength={30}
                   />

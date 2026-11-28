@@ -36,7 +36,7 @@ export default function PasswordField({
           placeholder={placeholder}
           required={required}
           autoComplete={autoComplete}
-          className={`w-full px-4 py-2.5 pr-11 bg-bg-elevated border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-transparent transition-colors ${
+          className={`w-full px-4 py-2.5 pr-11 bg-bg-elevated border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-focus focus:border-transparent transition-colors ${
             error ? 'border-status-cancelled' : 'border-bg-border'
           }`}
         />

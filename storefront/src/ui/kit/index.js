@@ -26,4 +26,5 @@ export { default as StageTracker } from './StageTracker';
 export { default as Pagination } from './Pagination';
 export { default as Logo, LogoMark } from './Logo';
 export { default as LogoLoader } from './LogoLoader';
+export { default as CarCard } from './CarCard';
 export * as Icons from './icons';

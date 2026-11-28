@@ -93,7 +93,7 @@ export default function BankCard({
         </div>
       </div>
       <button type="button" onClick={() => setFlipped((v) => !v)} aria-pressed={flipped}
-        className="mt-2 inline-flex items-center gap-1.5 text-sm text-accent-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue rounded">
+        className="mt-2 inline-flex items-center gap-1.5 text-sm text-accent-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded">
         <Icon d={FLIP} />
         {flipped ? 'Show card front' : 'Flip card to see CVV and PIN'}
       </button>

@@ -475,7 +475,7 @@ export default function CarDetailPage() {
                   max="100"
                   value={emiInputs.downPaymentPct}
                   onChange={(e) => setEmiInputs((p) => ({ ...p, downPaymentPct: parseFloat(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-blue"
+                  className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus"
                 />
               </div>
               <div>
@@ -487,7 +487,7 @@ export default function CarDetailPage() {
                   step="0.1"
                   value={emiInputs.annualRate}
                   onChange={(e) => setEmiInputs((p) => ({ ...p, annualRate: parseFloat(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-blue"
+                  className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus"
                 />
               </div>
               <div>
@@ -495,7 +495,7 @@ export default function CarDetailPage() {
                 <select
                   value={emiInputs.termMonths}
                   onChange={(e) => setEmiInputs((p) => ({ ...p, termMonths: parseInt(e.target.value, 10) }))}
-                  className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-blue"
+                  className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus"
                 >
                   {TERM_OPTIONS.map((t) => (
                     <option key={t} value={t}>{t} months ({t / 12} year{t > 12 ? 's' : ''})</option>

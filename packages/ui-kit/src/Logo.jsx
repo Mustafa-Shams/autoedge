@@ -20,7 +20,8 @@ const HATCH = Array.from({ length: 20 }, (_, i) => -60 + 10 * i);
 
 const MARK_HEIGHT = { xs: 20, sm: 32, md: 48, lg: 64, xl: 120 };
 const WORD = { xs: 'text-[11px]', sm: 'text-[15px]', md: 'text-[20px]', lg: 'text-[26px]', xl: 'text-[48px]' };
-const SUB = { xs: 'hidden', sm: 'text-[8px]', md: 'text-[9.5px]', lg: 'text-[11px]', xl: 'text-[17px]' };
+// The tagline is unreadable at the 32px lockup on narrow phones, so it is hidden below 480px there.
+const SUB = { xs: 'hidden', sm: 'text-[8.5px] max-[479px]:hidden', md: 'text-[9.5px]', lg: 'text-[11px]', xl: 'text-[17px]' };
 const GAP = { xs: 'gap-1.5', sm: 'gap-2.5', md: 'gap-3', lg: 'gap-4', xl: 'gap-6' };
 
 export function LogoMark({ height = 48, className = '', title }) {

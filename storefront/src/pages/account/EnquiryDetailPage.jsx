@@ -241,7 +241,7 @@ export default function EnquiryDetailPage() {
             onChange={(e) => setReplyText(e.target.value)}
             placeholder={enquiry.status === 'Closed' ? 'Type a message to re-open this enquiry…' : 'Type your reply…'}
             rows={3}
-            className="w-full px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-xl text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue resize-none"
+            className="w-full px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-xl text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus resize-none"
           />
           {replyError && (
             <p className="text-xs text-status-cancelled">{replyError}</p>

@@ -13,20 +13,22 @@
   --color-text-primary: #E8EAF0;
   --color-text-secondary: #8B90A7;
   --color-text-muted: #9297AD;
-  /* Text and outlines on dark surfaces (>= 4.5:1 even on blue-tinted panels) */
-  --color-accent-blue: #7399FF;
-  --color-accent-blue-hover: #3D6FEF;
-  /* Filled buttons and badges carrying white text (>= 6:1) */
-  --color-accent-blue-strong: #285BCF;
-  --color-accent-blue-strong-hover: #214BA9;
+  /* Legacy aliases kept for pages not yet restyled (removed in their phase). Theme G: no blue except the focus ring.
+   * accent-blue: red text/lines on the old dark panels; #F5828A keeps >= 4.5:1 even on its own 20% tint. */
+  --color-accent-blue: #F5828A;
+  --color-accent-blue-hover: #F9AAB0;
+  /* Filled buttons and badges carrying white text: theme accent (white on it 7.2:1) */
+  --color-accent-blue-strong: var(--ae-accent);
+  --color-accent-blue-strong-hover: var(--ae-accent-hover);
   --color-status-available: #22C55E;
   --color-status-reserved: #F59E0B;
   --color-status-sold: #8B5CF6;
   --color-status-cancelled: #EF4444;
-  --color-status-scheduled: #3B82F6;
-  /* Demo bank card faces: white text stays above 7:1 on both */
-  --color-card-front: #1E3A8A;
-  --color-card-front-end: #312E81;
+  /* Was blue; now a neutral light grey (12:1 on the dark card) */
+  --color-status-scheduled: #D1D5DB;
+  /* Demo bank card faces: deep reds, white text >= 9.7:1 */
+  --color-card-front: #8A0C18;
+  --color-card-front-end: #3A050B;
   --font-family-sans: "Inter", system-ui, sans-serif;
 }
 

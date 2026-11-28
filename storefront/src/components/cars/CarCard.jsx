@@ -137,7 +137,7 @@ export default function CarCard({
             {/* Compare checkbox */}
             {onToggleCompare && (
               <label
-                className={`flex items-center gap-1 text-xs rounded focus-within:ring-2 focus-within:ring-accent-blue cursor-pointer ${
+                className={`flex items-center gap-1 text-xs rounded focus-within:ring-2 focus-within:ring-focus cursor-pointer ${
                   isCompareSelected ? 'text-accent-blue' : 'text-text-muted hover:text-text-secondary'
                 } ${compareDisabled && !isCompareSelected ? 'opacity-40 cursor-not-allowed' : ''}`}
                 title={compareDisabled && !isCompareSelected ? 'Max 3 cars to compare' : 'Compare'}

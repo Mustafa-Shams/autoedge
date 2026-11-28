@@ -20,3 +20,12 @@ export const ArrowUp = (p) => <Svg {...p}><path d="M12 19V5M6 11l6-6 6 6" /></Sv
 export const Check = (p) => <Svg {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>;
 export const Alert = (p) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></Svg>;
 export const Info = (p) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5h.01" /></Svg>;
+export const Play = (p) => <Svg {...p}><path d="M8 5.5v13l10.5-6.5z" /></Svg>;
+export const Pause = (p) => <Svg {...p}><path d="M9 5.5v13M15 5.5v13" /></Svg>;
+export const Wrench = (p) => <Svg {...p}><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" /></Svg>;
+export const MapPin = (p) => <Svg {...p}><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></Svg>;
+export const Phone = (p) => <Svg {...p}><path d="M6.5 3.5h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z" /></Svg>;
+export const Clock = (p) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></Svg>;
+export const Calculator = (p) => <Svg {...p}><rect x="5" y="3" width="14" height="18" rx="1.5" /><path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01" /></Svg>;
+export const Wallet = (p) => <Svg {...p}><path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 18V7.5zm0 0 11-3v3M16 13.5h.01" /></Svg>;
+export const Key = (p) => <Svg {...p}><circle cx="8" cy="15" r="3.5" /><path d="M10.5 12.5 19 4M16 7l2 2M14 9l1.5 1.5" /></Svg>;

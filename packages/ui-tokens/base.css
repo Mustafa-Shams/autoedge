@@ -54,24 +54,124 @@
   .ae-section { padding-block: 128px; }
 }
 
-/* ── Slanted button (owner reference, 2026-11-28) ──
- * A red parallelogram leaning like "\" (skewX 30deg) with a separate thin green bar to its left.
- * At rest the green bar sits lower than the red; on hover/focus it rises and the red drops ~2px so both line up.
- * Both shapes are pseudo-elements inside the button box (the box reserves room for the slant), so nothing spills
- * onto neighbours. The text is never skewed; the focus ring is drawn around the whole button. */
+/* ── Slanted button (Phase 3 spec) ──
+ * The container is skewed (-12deg); .ae-slant-inner counter-skews the label and arrow so text stays upright.
+ * Primary: one gradient paints the tricolour edge (green 4px, white 2px) and the red body. The white band always
+ * sits between green and red, so it is visible on white pages and on night sections alike.
+ * Hover: green widens to 7px, red darkens, arrow nudges 4px (240ms ease-ae-out). Active: slight press.
+ * Focus-visible: the blue focus ring (never removed). Disabled/loading keep the shape, desaturated, no movement.
+ * Variants: --outline (ink line; tricolour edge appears on hover), --on-dark (white line on night; edge on hover),
+ * --ghost (no line), --white (white body, red text; for red bands), --icon (square, icon only). */
+@property --ae-slant-green { syntax: "<length>"; inherits: false; initial-value: 4px; }
+@property --ae-slant-fill { syntax: "<color>"; inherits: false; initial-value: transparent; }
 .ae-slant {
-  --ae-slant-h: 48px;
-  --ae-slant-k: 14px;            /* half the horizontal run of a 30deg slant at 48px: 24 * tan(30deg) */
-  --ae-slant-green: 8px;         /* green bar width */
-  --ae-slant-gap: 10px;          /* gap between green bar and red body */
-  --ae-slant-drop: 12px;         /* how far the green bar sits below the red at rest */
+  --ae-slant-green: 4px;
+  --ae-slant-fill: var(--ae-accent);
+  --ae-slant-white: #fff;
+  --ae-slant-stripe: var(--ae-stripe);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--ae-slant-h);
-  padding: 0 2.5rem 0 calc(var(--ae-slant-k) * 2 + var(--ae-slant-green) + var(--ae-slant-gap) + 1.25rem);
-  margin-bottom: var(--ae-slant-drop);
+  min-height: var(--ae-touch);
+  padding: 0 1.6rem 0 1.9rem;
+  color: #fff;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  text-decoration: none;
+  transform: skewX(-12deg);
+  background: linear-gradient(90deg,
+    var(--ae-slant-stripe) 0 var(--ae-slant-green),
+    var(--ae-slant-white) var(--ae-slant-green) calc(var(--ae-slant-green) + 2px),
+    var(--ae-slant-fill) calc(var(--ae-slant-green) + 2px) 100%);
+  transition: --ae-slant-green 240ms var(--ae-ease-out), --ae-slant-fill 240ms var(--ae-ease-out),
+    transform 160ms var(--ae-ease-out), box-shadow 240ms var(--ae-ease-out), color 240ms var(--ae-ease-out);
+}
+.ae-slant-inner { display: inline-flex; align-items: center; gap: 0.5rem; transform: skewX(12deg); }
+.ae-slant-arrow { transition: transform 240ms var(--ae-ease-out); }
+.ae-slant:hover, .ae-slant.is-hover { --ae-slant-green: 7px; --ae-slant-fill: var(--ae-accent-hover); }
+.ae-slant:hover .ae-slant-arrow, .ae-slant.is-hover .ae-slant-arrow { transform: translateX(4px); }
+.ae-slant:active { transform: skewX(-12deg) scale(0.97); }
+.ae-slant:focus-visible, .ae-slant.is-focus { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
+
+/* Outline: ink line, transparent body; the tricolour edge appears on hover. */
+.ae-slant--outline {
+  --ae-slant-green: 0px;
+  --ae-slant-stripe: transparent;
+  --ae-slant-white: transparent;
+  --ae-slant-fill: transparent;
+  color: var(--ae-ink);
+  box-shadow: inset 0 0 0 1px var(--ae-ink);
+}
+.ae-slant--outline:hover, .ae-slant--outline.is-hover {
+  --ae-slant-green: 4px;
+  --ae-slant-stripe: var(--ae-stripe);
+  --ae-slant-white: #fff;
+  --ae-slant-fill: rgb(var(--ae-ink-rgb) / 0.05);
+  box-shadow: inset 0 0 0 1px var(--ae-ink);
+}
+/* On dark: white line and text on night; same hover edge. */
+.ae-slant--on-dark {
+  --ae-slant-green: 0px;
+  --ae-slant-stripe: transparent;
+  --ae-slant-white: transparent;
+  --ae-slant-fill: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+.ae-slant--on-dark:hover, .ae-slant--on-dark.is-hover {
+  --ae-slant-green: 4px;
+  --ae-slant-stripe: var(--ae-stripe);
+  --ae-slant-white: #fff;
+  --ae-slant-fill: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px #fff;
+}
+/* Ghost: text only; a faint slanted plate on hover. */
+.ae-slant--ghost {
+  --ae-slant-green: 0px;
+  --ae-slant-stripe: transparent;
+  --ae-slant-white: transparent;
+  --ae-slant-fill: transparent;
+  color: var(--ae-ink);
+}
+.ae-slant--ghost:hover, .ae-slant--ghost.is-hover { --ae-slant-green: 0px; --ae-slant-white: transparent; --ae-slant-fill: rgb(var(--ae-ink-rgb) / 0.06); }
+/* White body with red text, for use on the red CTA band. The white band merges with the body by design. */
+.ae-slant--white { --ae-slant-fill: #fff; color: var(--ae-accent); }
+.ae-slant--white:hover, .ae-slant--white.is-hover { --ae-slant-fill: #fff; color: var(--ae-accent-hover); }
+/* Icon: square slanted button. */
+.ae-slant--icon { padding: 0; width: var(--ae-touch); }
+
+/* Disabled / loading: same shape, desaturated, no hover movement. */
+.ae-slant[aria-disabled="true"], .ae-slant:disabled { cursor: not-allowed; filter: saturate(0.35) brightness(1.08); opacity: 0.85; }
+.ae-slant[aria-disabled="true"]:hover, .ae-slant:disabled:hover { --ae-slant-green: 4px; --ae-slant-fill: var(--ae-accent); }
+.ae-slant--outline[aria-disabled="true"]:hover, .ae-slant--outline:disabled:hover,
+.ae-slant--on-dark[aria-disabled="true"]:hover, .ae-slant--on-dark:disabled:hover,
+.ae-slant--ghost[aria-disabled="true"]:hover, .ae-slant--ghost:disabled:hover { --ae-slant-green: 0px; --ae-slant-stripe: transparent; --ae-slant-white: transparent; --ae-slant-fill: transparent; }
+.ae-slant[aria-disabled="true"] .ae-slant-arrow, .ae-slant:disabled .ae-slant-arrow { transform: none; }
+.ae-slant[aria-disabled="true"]:active, .ae-slant:disabled:active { transform: skewX(-12deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ae-slant, .ae-slant-arrow { transition: none; }
+}
+
+/* ── Split slanted button (owner image reference of 2026-11-28, kept as variant="split") ──
+ * A red parallelogram leaning like "\" (skewX 30deg) with a separate thin green bar to its left.
+ * At rest the green bar sits lower than the red; on hover/focus it rises and the red drops ~2px so both line up.
+ * Both shapes are pseudo-elements inside the button box (the box reserves room for the slant), so nothing spills
+ * onto neighbours. The text is never skewed; the focus ring is drawn around the whole button. */
+.ae-split {
+  --ae-split-h: 48px;
+  --ae-split-k: 14px;            /* half the horizontal run of a 30deg slant at 48px: 24 * tan(30deg) */
+  --ae-split-green: 8px;         /* green bar width */
+  --ae-split-gap: 10px;          /* gap between green bar and red body */
+  --ae-split-drop: 12px;         /* how far the green bar sits below the red at rest */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ae-split-h);
+  padding: 0 2.5rem 0 calc(var(--ae-split-k) * 2 + var(--ae-split-green) + var(--ae-split-gap) + 1.25rem);
+  margin-bottom: var(--ae-split-drop);
   color: #fff;
   background: transparent;
   border: 0;
@@ -79,8 +179,8 @@
   cursor: pointer;
   text-decoration: none;
 }
-.ae-slant::before,
-.ae-slant::after {
+.ae-split::before,
+.ae-split::after {
   content: "";
   position: absolute;
   top: 0;
@@ -90,41 +190,41 @@
   transition: transform var(--ae-dur-base) var(--ae-ease-out), background-color var(--ae-dur-base) var(--ae-ease-out);
 }
 /* Red body */
-.ae-slant::before {
-  left: calc(var(--ae-slant-k) + var(--ae-slant-green) + var(--ae-slant-gap));
-  right: var(--ae-slant-k);
+.ae-split::before {
+  left: calc(var(--ae-split-k) + var(--ae-split-green) + var(--ae-split-gap));
+  right: var(--ae-split-k);
   background: var(--ae-accent);
   transform: skewX(30deg);
 }
 /* Green bar */
-.ae-slant::after {
-  left: var(--ae-slant-k);
-  width: var(--ae-slant-green);
+.ae-split::after {
+  left: var(--ae-split-k);
+  width: var(--ae-split-green);
   background: var(--ae-stripe);
-  transform: translateY(var(--ae-slant-drop)) skewX(30deg);
+  transform: translateY(var(--ae-split-drop)) skewX(30deg);
 }
-.ae-slant:hover::before, .ae-slant:focus-visible::before, .ae-slant.is-hover::before {
+.ae-split:hover::before, .ae-split:focus-visible::before, .ae-split.is-hover::before {
   background: var(--ae-accent-hover);
   transform: translateY(2px) skewX(30deg);
 }
-.ae-slant:hover::after, .ae-slant:focus-visible::after, .ae-slant.is-hover::after {
+.ae-split:hover::after, .ae-split:focus-visible::after, .ae-split.is-hover::after {
   transform: translateY(2px) skewX(30deg);
 }
-.ae-slant > span { position: relative; top: 0; transition: top var(--ae-dur-base) var(--ae-ease-out); }
-.ae-slant:hover > span, .ae-slant:focus-visible > span, .ae-slant.is-hover > span { top: 2px; }
-.ae-slant:active::before { transform: translateY(3px) skewX(30deg); }
-.ae-slant .ae-slant-arrow { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
-.ae-slant:hover .ae-slant-arrow, .ae-slant.is-hover .ae-slant-arrow { transform: translateX(4px); }
-.ae-slant:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
+.ae-split > span { position: relative; top: 0; transition: top var(--ae-dur-base) var(--ae-ease-out); }
+.ae-split:hover > span, .ae-split:focus-visible > span, .ae-split.is-hover > span { top: 2px; }
+.ae-split:active::before { transform: translateY(3px) skewX(30deg); }
+.ae-split .ae-split-arrow { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-split:hover .ae-split-arrow, .ae-split.is-hover .ae-split-arrow { transform: translateX(4px); }
+.ae-split:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
 /* Disabled and loading: same shapes, desaturated, no movement. */
-.ae-slant[aria-disabled="true"], .ae-slant:disabled { cursor: not-allowed; color: rgb(255 255 255 / 0.9); }
-.ae-slant[aria-disabled="true"]::before, .ae-slant:disabled::before,
-.ae-slant[aria-disabled="true"]::after, .ae-slant:disabled::after { filter: saturate(0.3) brightness(1.12); }
-.ae-slant[aria-disabled="true"]:hover::before, .ae-slant:disabled:hover::before { background: var(--ae-accent); transform: skewX(30deg); }
-.ae-slant[aria-disabled="true"]:hover::after, .ae-slant:disabled:hover::after { transform: translateY(var(--ae-slant-drop)) skewX(30deg); }
-.ae-slant[aria-disabled="true"]:hover > span, .ae-slant:disabled:hover > span { top: 0; }
+.ae-split[aria-disabled="true"], .ae-split:disabled { cursor: not-allowed; color: rgb(255 255 255 / 0.9); }
+.ae-split[aria-disabled="true"]::before, .ae-split:disabled::before,
+.ae-split[aria-disabled="true"]::after, .ae-split:disabled::after { filter: saturate(0.3) brightness(1.12); }
+.ae-split[aria-disabled="true"]:hover::before, .ae-split:disabled:hover::before { background: var(--ae-accent); transform: skewX(30deg); }
+.ae-split[aria-disabled="true"]:hover::after, .ae-split:disabled:hover::after { transform: translateY(var(--ae-split-drop)) skewX(30deg); }
+.ae-split[aria-disabled="true"]:hover > span, .ae-split:disabled:hover > span { top: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .ae-slant::before, .ae-slant::after, .ae-slant > span { transition: none; }
+  .ae-split::before, .ae-split::after, .ae-split > span { transition: none; }
 }
 
 /* ── Inline link with underline sweep ── */
@@ -248,3 +348,49 @@ dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
 /* ── Logo loader pulse ── */
 @keyframes ae-logo-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.96); } }
 .ae-logo-pulse { display: inline-flex; animation: ae-logo-pulse 1.4s var(--ae-ease-out) infinite; }
+
+/* ── Hero slider: cross-fade + slow zoom (transform/opacity only; static with reduced motion) ── */
+@keyframes ae-kenburns { from { transform: scale(1); } to { transform: scale(1.08); } }
+.ae-hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 900ms var(--ae-ease-out); }
+.ae-hero-slide.is-active { opacity: 1; z-index: 1; }
+.ae-hero-slide img { width: 100%; height: 100%; object-fit: cover; transform: scale(1); }
+.ae-hero-slide.is-active.is-playing img { animation: ae-kenburns 7.5s linear forwards; }
+.ae-hero-scrim {
+  position: absolute; inset: 0;
+  /* Text sits over the left part where the scrim is >= 70% night (white text >= 7:1 even over a white photo). */
+  background:
+    linear-gradient(90deg, rgb(var(--ae-night-rgb) / 0.88) 0%, rgb(var(--ae-night-rgb) / 0.74) 48%, rgb(var(--ae-night-rgb) / 0.2) 100%),
+    linear-gradient(0deg, rgb(var(--ae-night-rgb) / 0.75) 0%, transparent 45%);
+}
+@media (max-width: 767px) {
+  .ae-hero-scrim { background: linear-gradient(0deg, rgb(var(--ae-night-rgb) / 0.92) 0%, rgb(var(--ae-night-rgb) / 0.78) 55%, rgb(var(--ae-night-rgb) / 0.35) 100%); }
+}
+@keyframes ae-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.ae-hero-slide.is-active .ae-rise { animation: ae-rise 800ms var(--ae-ease-out) both; }
+.ae-hero-slide.is-active .ae-rise-2 { animation-delay: 120ms; }
+.ae-hero-slide.is-active .ae-rise-3 { animation-delay: 240ms; }
+@media (prefers-reduced-motion: reduce) {
+  .ae-hero-slide { transition: none; }
+  .ae-hero-slide.is-active.is-playing img, .ae-hero-slide.is-active .ae-rise { animation: none; }
+}
+
+/* ── Textures ── */
+.ae-hatch {
+  background-color: var(--ae-night);
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 14px);
+}
+.ae-hatch-light { background-image: repeating-linear-gradient(135deg, rgb(var(--ae-ink-rgb) / 0.06) 0 1px, transparent 1px 12px); }
+
+/* ── Photo tiles: slow zoom, label slides up, arrow nudges ── */
+.ae-tile { position: relative; display: block; overflow: hidden; isolation: isolate; color: #fff; text-decoration: none; }
+.ae-tile-img { transition: transform 1200ms var(--ae-ease-out); }
+.ae-tile:hover .ae-tile-img, .ae-tile:focus-visible .ae-tile-img, .ae-tile.is-hover .ae-tile-img { transform: scale(1.06); }
+.ae-tile-label { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-tile:hover .ae-tile-label, .ae-tile:focus-visible .ae-tile-label, .ae-tile.is-hover .ae-tile-label { transform: translateY(-6px); }
+.ae-tile-arrow { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-tile:hover .ae-tile-arrow, .ae-tile:focus-visible .ae-tile-arrow, .ae-tile.is-hover .ae-tile-arrow { transform: translateX(4px); }
+.ae-tile:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
+
+/* Full viewport height minus the sticky header (64px) and, from 768px, the top bar (32px). */
+.ae-hero-h { height: calc(100svh - 64px); min-height: 520px; max-height: 980px; }
+@media (min-width: 768px) { .ae-hero-h { height: calc(100svh - 96px); min-height: 560px; } }

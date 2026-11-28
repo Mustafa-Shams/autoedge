@@ -291,7 +291,7 @@ export default function TestDriveModal({ isOpen, onClose, vehicle }) {
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Any special requests or preferences…"
                   rows={2}
-                  className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue resize-none"
+                  className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-focus resize-none"
                 />
               </div>
 

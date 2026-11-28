@@ -202,7 +202,7 @@ export default function NewTradeInPage() {
                 placeholder="e.g. Toyota"
                 required
                 aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
+                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
               />
             </div>
 
@@ -218,7 +218,7 @@ export default function NewTradeInPage() {
                 placeholder="e.g. Camry"
                 required
                 aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
+                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
               />
             </div>
 
@@ -236,7 +236,7 @@ export default function NewTradeInPage() {
                 placeholder={String(CURRENT_YEAR)}
                 required
                 aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
+                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
               />
             </div>
 
@@ -253,7 +253,7 @@ export default function NewTradeInPage() {
                 placeholder="e.g. 50000"
                 required
                 aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
+                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
               />
             </div>
 
@@ -269,7 +269,7 @@ export default function NewTradeInPage() {
                 value={form.color}
                 onChange={handleChange}
                 placeholder="e.g. Silver"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
+                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
               />
             </div>
 
@@ -283,7 +283,7 @@ export default function NewTradeInPage() {
                 onChange={handleChange}
                 required
                 aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
+                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
               >
                 <option value="">Select condition</option>
                 {CONDITION_OPTIONS.map((c) => (
@@ -305,7 +305,7 @@ export default function NewTradeInPage() {
               onChange={handleChange}
               rows={3}
               placeholder="Any additional details about your vehicle (maintenance history, modifications, damage, etc.)"
-              className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors resize-none"
+              className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors resize-none"
             />
           </div>
 
@@ -323,7 +323,7 @@ export default function NewTradeInPage() {
               min="0"
               step="0.01"
               placeholder="What you hope to get"
-              className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
+              className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
             />
           </div>
 

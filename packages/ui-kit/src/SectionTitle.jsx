@@ -1,8 +1,10 @@
 import cx from './cx';
 
 /*
- * Serif uppercase section heading with optional eyebrow label and large faint number.
- * `level` picks the heading element (keep one h1 per page). `size`: hero | section | page.
+ * Serif uppercase section heading with optional eyebrow label and a large faint number.
+ * The number sits in its own column beside the text (never behind it), so it cannot overlap, clip or reduce the
+ * legibility of the heading at any width. `level` picks the heading element (keep one h1 per page).
+ * size: hero | section | page.
  */
 const SIZES = { hero: 'ae-hero-title', section: 'ae-section-title', page: 'ae-page-title' };
 
@@ -11,16 +13,20 @@ export default function SectionTitle({
 }) {
   const Heading = `h${level}`;
   const dark = tone === 'dark';
+  const text = (
+    <div className={cx('min-w-0', align === 'center' && 'text-center')}>
+      {eyebrow && <p className={cx('ae-label mb-3', dark ? 'text-night-muted' : 'text-ink-muted')}>{eyebrow}</p>}
+      <Heading className={cx('ae-display', SIZES[size] || SIZES.section, dark ? 'text-white' : 'text-ink')}>{children}</Heading>
+    </div>
+  );
+  if (!number) return <div className={className}>{text}</div>;
   return (
-    <div className={cx('relative', align === 'center' && 'text-center', className)}>
-      {number && (
-        <span aria-hidden="true" className={cx('ae-display pointer-events-none absolute -top-6 select-none text-[4.5rem] leading-none',
-          align === 'center' ? 'left-1/2 -translate-x-1/2' : '-left-1', dark ? 'text-white/10' : 'text-ink/[0.07]')}>
-          {number}
-        </span>
-      )}
-      {eyebrow && <p className={cx('ae-label relative mb-3', dark ? 'text-night-muted' : 'text-ink-muted')}>{eyebrow}</p>}
-      <Heading className={cx('ae-display relative', SIZES[size] || SIZES.section, dark ? 'text-white' : 'text-ink')}>{children}</Heading>
+    <div className={cx('flex items-end gap-4 sm:gap-6', align === 'center' && 'justify-center', className)}>
+      <span aria-hidden="true" className={cx('ae-display shrink-0 select-none leading-[0.8] text-[2.75rem] sm:text-[4rem]',
+        dark ? 'text-white/15' : 'text-ink/10')}>
+        {number}
+      </span>
+      {text}
     </div>
   );
 }

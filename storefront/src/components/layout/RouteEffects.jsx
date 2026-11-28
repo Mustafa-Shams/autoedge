@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import useCompare from '../../hooks/useCompare';
-import { Icons } from '../../ui/kit';
+import { Icons, SlantButton } from '../../ui/kit';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -41,28 +41,34 @@ export function RouteTransition({ mainRef }) {
 
 const COMPARE_BAR_PAGES = /^\/($|cars($|\/))/;
 
-/** Floating "back to top" button after scrolling; sits above the compare bar when that bar is showing. */
+/**
+ * Floating "back to top" button after scrolling; sits above the compare bar when that bar is showing and hides while
+ * the footer's own "Scroll to the top" button is on screen, so it never covers footer text.
+ */
 export function ScrollTopButton() {
-  const [visible, setVisible] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [footerInView, setFooterInView] = useState(false);
   const { pathname } = useLocation();
   const { count } = useCompare();
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 800);
+    const onScroll = () => setScrolled(window.scrollY > 800);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  if (!visible) return null;
+  useEffect(() => {
+    const target = document.getElementById('footer-scroll-top');
+    if (!target || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(([entry]) => setFooterInView(entry.isIntersecting), { rootMargin: '0px 0px 80px 0px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [pathname]);
+  if (!scrolled || footerInView) return null;
   const lifted = count > 0 && COMPARE_BAR_PAGES.test(pathname);
   return (
-    <button
-      type="button"
-      onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}
-      aria-label="Scroll to the top"
-      title="Scroll to the top"
-      className={`ae-fade-in fixed right-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-ae-sm bg-accent text-white shadow-ae-lift transition-colors hover:bg-accent-hover sm:right-6 ${lifted ? 'bottom-32' : 'bottom-6'}`}
-    >
-      <Icons.ArrowUp className="h-5 w-5" />
-    </button>
+    <span className={`ae-fade-in fixed right-5 z-30 sm:right-7 ${lifted ? 'bottom-32' : 'bottom-6'}`}>
+      <SlantButton icon={<Icons.ArrowUp className="h-5 w-5" />} label="Scroll to the top" className="shadow-ae-lift"
+        onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })} />
+    </span>
   );
 }

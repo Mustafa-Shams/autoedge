@@ -48,7 +48,7 @@ export default function LoginPage() {
     }
   };
 
-  const inputClasses = 'w-full px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-transparent transition-colors';
+  const inputClasses = 'w-full px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-focus focus:border-transparent transition-colors';
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">

@@ -1,6 +1,6 @@
 # AutoEdge UI specification (Phase 0)
 
-Status: **approved; Phase 1 (foundation) built** (2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+Status: **approved; Phases 1–3 built** (foundation, storefront shell, Home; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
 
 Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
 
@@ -259,7 +259,7 @@ News, events/calendar, Instagram feed, video channel, leasing/flex-leasing, raci
 
 Existing pages keep the current dark look until their phase; only fonts (now actually loaded), the focus-ring colour and reduced-motion handling changed globally.
 
-Known follow-ups: the faint section number in `SectionTitle` is tuned when first used on Home (Phase 3).
+Known follow-ups: the faint section number in `SectionTitle` was fixed in Phase 3 (own column, never overlaps).
 
 ## 12. Phase 2 as built (storefront shell)
 
@@ -276,3 +276,34 @@ Known follow-ups: the faint section number in `SectionTitle` is tuned when first
 | Font preload | `scripts/vite-preload-fonts.mjs` (both apps) |
 
 Interim: pages are still the old dark design inside the new light shell; this is expected until their phase.
+
+## 13. Phase 3 as built (theme G, tricolour button, Home)
+
+### 13.1 Tokens (theme G, source `packages/ui-tokens/tokens.json`)
+
+paper/surface #FFFFFF, ink #1A1A1A, line #E6E6E6, accent #B0101E, accent-hover #8A0C18, accent-on-dark #F0626B, stripe #008C45, night #0B0B0D, night-2 #18181E, focus #1F6FEB, danger #C62828, logo-silver #868D95, logo-ink #111418. Storefront legacy aliases in `index.css` were remapped so no blue remains outside the focus ring: `accent-blue` #F5828A (hover #F9AAB0), `accent-blue-strong` = accent, `status-scheduled` #D1D5DB, bank card #8A0C18 to #3A050B; all `focus:` rings use the focus token. Measured ratios are in DECISIONS.md (Phase 3) and in the gallery's "Measured contrast" grid.
+
+### 13.2 Slanted button (`SlantButton`, `.ae-slant` in base.css)
+
+- Container `skewX(-12deg)`; `.ae-slant-inner` counter-skews so the label and arrow are upright.
+- Edge drawn by one gradient: green `--ae-slant-green` 4px, white 2px, then the body (`--ae-slant-fill`). Hover: green 7px, body accent-hover, arrow +4px; 240ms ease-ae-out. Active: scale .97. Focus: 2px focus-colour outline, 3px offset, always visible.
+- Variants: `primary`, `outline` (ink line; flag edge and a light fill only on hover), `ghost`, `onDark` (white line), `white` (white body, red text, for the red band), `split` (the earlier owner reference, kept as a variant), and icon-only (`icon` + `label` → square 44px with aria-label).
+- Disabled and loading keep the shape (desaturated); loading shows a spinner. `state="hover|focus"` is for the gallery only.
+
+### 13.3 Car card (`CarCard`, packages/ui-kit)
+
+4:3 photo on a night gradient (shield at 30% when there is no photo); status badge; optional compare toggle; make label, serif model + year, price, spec list; slanted "View" or a custom `footer`. Out of stock: grayscale photo, night overlay and a "Request this car" footer. `SkeletonCard` matches its box. Used on Home now, on the Cars list in Phase 4.
+
+### 13.4 Home structure (`pages/public/HomePage.jsx`)
+
+One sr-only h1 "AutoEdge Car Showroom", then:
+
+1. **Hero slider** (`components/home/HeroSlider.jsx`): newest in-stock cars with a photo, max 5. Cross-fade plus slow zoom, 7s per slide; scrim of at least 74% night behind the text; eyebrow, serif make/model, strap (price · year · fuel), "View car", outline "Browse cars", "EMI calculator" link. Pause/Play first in tab order; dots (44px); prev/next on desktop in the bottom control row; swipe and arrow keys. Autoplay stops when the tab is hidden, on hover or focus, after Pause, and always with reduced motion. First image eager with fetchpriority high; fixed height so there is no layout shift. No usable photo: night hatch, shield watermark, "Find your next car". `HeroSkeleton` while loading.
+2. **Photo tiles** by body type (top 4 from loaded data) linking to `/cars?body_type=`; counts only when the loaded list is complete.
+3. **Newest cars** carousel of `CarCard` (first 10), skeletons, empty and error states; out of stock keeps "Request this car".
+4. **Why AutoEdge**: four factual points and a CSS checker collage with the shield.
+5. **Services**: real service types; "From" price only when the API has a base price.
+6. **Visit us** night band from `config/showroom.js` ("(demo)" labels), Contact button, hatch map placeholder (no embed).
+7. **Red CTA band**: white "Browse cars" and outline "My account" / "Create account".
+
+Header CTA is "Browse cars" (outline slant). The floating scroll-to-top hides while the footer "Scroll to the top" button is in view (IntersectionObserver). "CAR SHOWROOM" in the small logo lockup is hidden below 480px.

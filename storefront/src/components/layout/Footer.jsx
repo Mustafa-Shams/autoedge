@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Icons, Logo } from '../../ui/kit';
+import { Icons, Logo, SlantButton } from '../../ui/kit';
 import { SHOWROOM } from '../../config/showroom';
 
 /**
@@ -57,11 +57,9 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center gap-6">
-          <button type="button" onClick={scrollToTop}
-            className="ae-label inline-flex min-h-[44px] flex-col items-center gap-1 text-night-muted transition-colors hover:text-white">
-            <Icons.ArrowUp className="h-4 w-4" />
-            Scroll to the top
-          </button>
+          <SlantButton id="footer-scroll-top" variant="onDark" arrow={false} onClick={scrollToTop}>
+            <Icons.ArrowUp className="h-4 w-4" />Scroll to the top
+          </SlantButton>
           <div className="flex w-full flex-col items-center justify-between gap-2 border-t border-night-2 pt-6 text-xs text-night-muted sm:flex-row">
             <p>&copy; {YEAR} AutoEdge. University demo project.</p>
             <p>Built with React, FastAPI and PostgreSQL</p>

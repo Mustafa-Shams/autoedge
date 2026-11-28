@@ -38,7 +38,7 @@ export default function FilterBar({
     filters.condition_type || filters.year_min || filters.year_max ||
     filters.price_min || filters.price_max || filters.in_stock_only;
 
-  const selectClasses = 'w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-transparent';
+  const selectClasses = 'w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus focus:border-transparent';
   const inputClasses = selectClasses;
 
   return (
@@ -213,7 +213,7 @@ export default function FilterBar({
                 type="checkbox"
                 checked={filters.in_stock_only || false}
                 onChange={(e) => handleChange('in_stock_only', e.target.checked)}
-                className="w-4 h-4 rounded border-bg-border bg-bg-elevated text-accent-blue focus:ring-accent-blue"
+                className="w-4 h-4 rounded border-bg-border bg-bg-elevated text-accent-blue focus:ring-focus"
               />
               <span className="text-sm text-text-secondary">In stock only</span>
             </label>

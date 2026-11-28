@@ -166,3 +166,13 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - Used in: header (lockup, md centred on desktop, sm on mobile), overlay menu, footer (lg, dark), route loader (`LogoLoader`, pulsing shield, static with reduced motion), /__ui gallery.
 - New dependency (approved): `@fontsource/cinzel`, latin 400 and 600 only. The storefront preloads Cinzel 600; the staff portal preloads only Inter until its restyle (Phase 9) to avoid unused preloads.
 - Favicons (packages/ui-kit/brand, copied byte for byte into each app's public/ by packages/sync.mjs): `favicon.svg` for 16-32 px drops the hatching and the AE (illegible at 16 px, borderline at 32 px), thickens the outline (#6F767E, slightly darker so it holds on white tabs) and keeps the diagonal flag; `favicon-large.svg` is the full logo for 64 px and up; `favicon-32.png` fallback; `apple-touch-icon.png` 180 px (full logo on white); `og-image.png` 1200x630 placeholder (storefront only; og:image uses a relative URL until the live domain is set).
+
+## November 28 — Phase 3 (theme G finish, tricolour button, Home)
+
+- **Button style:** the Phase 3 brief (skewX(-12deg) container, green 4px / white 2px / red body edge, hover widens green to 7px) replaces the earlier split reference as the default `SlantButton`. The split style is kept as `variant="split"` in case the owner prefers it; switching back is a one-line default change.
+- **Legacy storefront blue removed:** old `accent-blue*` aliases are remapped to theme G (text alias #F5828A so it still passes 4.5 on its own 20% tint; #F0626B measured 4.26 there). Blue remains only in the focus ring.
+- **Hero arrows** sit in the bottom control row on desktop instead of at the sides, because side arrows overlapped long headlines at 1024–1280px.
+- **Image sizing:** the code has no Cloudinary transformation helper; Home uses the stored URLs as they are. A sizing helper can be added in a later phase if wanted.
+- **Body-type counts** are shown only when the loaded list covers the whole catalogue (no extra endpoint, D4).
+- **Danger vs accent:** still close (lightness ratio 1.27); errors always carry an icon. Open for the owner.
+- **Measured contrast (Phase 3):** accent-on-dark #F0626B 6.24 on night, 5.61 on night-2, 5.07 on bg-elevated; white on accent 7.15, on accent-hover 9.78; bank card text 9.78 / 17.41; scheduled status 12.0; logo silver 3.36 on white and 5.86 on night (graphic, not text); logo tagline 6.0 on paper and 8.95 on night; hero text over the scrim at least 7:1 (scrim must be at least 62% night; 55% measured 4.35 and was rejected); white 85% on red 5.44; night-muted on night-2 8.05; white on tile scrim 7.56. Contrast audit of Home's non-photo sections, header and footer: 0 failures.
