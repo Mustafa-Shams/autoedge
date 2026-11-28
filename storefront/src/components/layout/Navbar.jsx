@@ -57,7 +57,7 @@ export default function Navbar() {
 
         <div className="ml-auto flex items-center gap-3 lg:ml-0">
           <span className="hidden sm:block">
-            <SlantButton as={Link} to="/cars" variant="outline" arrow={false}>Browse cars</SlantButton>
+            <SlantButton as={Link} to="/cars" style={{ '--ae-split-drop': '8px', marginBottom: 0 }}>Browse cars</SlantButton>
           </span>
           <span className="relative">
             <MenuSquare open={menuOpen} controls="site-menu" onClick={() => setMenuOpen(true)} />

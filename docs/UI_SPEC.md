@@ -307,4 +307,4 @@ One sr-only h1 "AutoEdge Car Showroom", then:
 6. **Visit us** night band from `config/showroom.js` ("(demo)" labels), Contact button, hatch map placeholder (no embed).
 7. **Red CTA band**: white "Browse cars" and outline "My account" / "Create account".
 
-Header CTA is "Browse cars" (outline slant). The floating scroll-to-top hides while the footer "Scroll to the top" button is in view (IntersectionObserver). "CAR SHOWROOM" in the small logo lockup is hidden below 480px.
+Header CTA is "Browse cars" (split primary; green drop 8px in the header so the red is centred). The floating scroll-to-top hides while the footer "Scroll to the top" button is in view (IntersectionObserver). "CAR SHOWROOM" in the small logo lockup is hidden below 480px.
