@@ -196,3 +196,9 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **Shell bug fixed:** the route effect scrolled to the top on the first filter change after a fresh load (POP to REPLACE). It now reacts only to path or hash changes.
 - **Image helper:** `cloudImage` only touches Cloudinary image URLs and never stacks a second transformation; the local test photos (127.0.0.1:8099) are unchanged and get no srcset.
 - **Measured contrast (new pairings):** chip text ink on white 17.4; "Clear filters" / "Buy now" accent on white 7.15; filter labels and breadcrumb ink-muted on white 6.0; active page number and count badges white on accent 7.15; rating star warning on white 5.9 (graphic); error icon danger on white 5.6; underline field rule ink-muted 6.0 (at least 3:1 for the boundary). Automated audit of `/cars`: 0 failures apart from the known false positive (white text on the split button's red pseudo-element, really 7.15).
+
+## November 28 — Phase 4 fixes
+
+- **Photo placeholder is permanent, not a loading state:** the night gradient + shield sit under every car photo (kit `CarImage`), so slow, missing or broken photos never leave a white box; a failed photo is removed and the placeholder remains. No retry or error text on cards (a car photo is decorative next to the car name).
+- **Filter bar opaque:** the translucent/blurred bar let red buttons show through while scrolling; it is now solid paper white.
+- **Throttling method:** the dev-server JavaScript is too large for a 40 KB/s network profile, so slow photos were tested by holding the photo requests (DevTools Fetch interception) instead.

@@ -333,6 +333,12 @@ Reveal: `.ae-card-in` (base.css) fades and rises each card with a 60ms stagger (
 
 `cloudImage(url, width)` inserts `f_auto,q_auto,w_<width>` after `/upload/` only for `res.cloudinary.com` (or `*.cloudinary.com`) `/image/upload/` URLs; other URLs, empty values, bad widths and already-transformed URLs (first segment after `/upload/` is a transformation such as `w_300` or `c_fill,w_300`) are returned unchanged. `cloudSrcSet(url, widths)` returns a srcset or undefined. Vitest: `image.test.js` (6 tests). Used in CarCard (400–1200w), the Home hero (960–2560w, `sizes="100vw"`) and the Home tiles (400–1200w).
 
-### 14.5 Shell fix
+### 14.5 Phase 4 fixes (owner pre-step before Phase 5)
+
+- New kit `CarImage`: a fixed box that always paints the night gradient with a faint shield; the photo covers it when it loads, and `onError` drops the photo so the same placeholder stays. Used by CarCard, the Home hero slides and the Home body-type tiles (and the Phase 5 gallery). Verified with photo requests held back (no white boxes) and with a local demo car pointed at a missing file.
+- The sticky filter bar is fully opaque (`bg-paper`, 1px bottom border); no translucency or blur.
+- Lazy loading checked with a real step-by-step scroll at 390, 768 and 1280: every card photo loads as it comes into view.
+
+### 14.6 Shell fix
 
 `RouteTransition` (RouteEffects.jsx) now reacts only to a real path or hash change. Before, the navigation type switching from POP to REPLACE on the first query-string update scrolled the page to the top and replayed the fade on the first filter or page change after a fresh load.

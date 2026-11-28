@@ -2,11 +2,8 @@ import cx from './cx';
 import Badge from './Badge';
 import IconButton from './IconButton';
 import SlantButton from './SlantButton';
-import { LogoMark } from './Logo';
+import CarImage from './CarImage';
 import { Compare, Heart } from './icons';
-import { cloudImage, cloudSrcSet } from './image';
-
-const WIDTHS = [400, 600, 800, 1200];
 
 /*
  * Shared car card (Home carousel and the Cars list).
@@ -34,21 +31,15 @@ export default function CarCard({
         animated && 'ae-card-in', state === 'hover' && 'is-hover', className)}
       style={animated ? { '--ae-i': Math.min(revealIndex, 11) } : undefined}
     >
-      <LinkComp {...linkProps} className="relative block overflow-hidden bg-gradient-to-b from-night-2 to-night" tabIndex={-1} aria-hidden="true">
-        <div className="aspect-[4/3] w-full">
-          {imageUrl ? (
-            <img src={cloudImage(imageUrl, 800)} srcSet={cloudSrcSet(imageUrl, WIDTHS)} sizes={sizes} alt="" width="800" height="600"
-              loading={imagePriority ? 'eager' : 'lazy'} decoding="async"
-              className={cx('ae-zoom h-full w-full object-cover', outOfStock && 'grayscale')} />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center opacity-30"><LogoMark height={72} /></div>
+      <LinkComp {...linkProps} className="relative block" tabIndex={-1} aria-hidden="true">
+        <CarImage src={imageUrl} sizes={sizes} priority={imagePriority} className="aspect-[4/3] w-full"
+          imgClassName={cx('ae-zoom', outOfStock && 'grayscale')}>
+          {outOfStock && (
+            <div className="absolute inset-0 flex items-center justify-center bg-night/60">
+              <span className="ae-label text-white">Out of stock</span>
+            </div>
           )}
-        </div>
-        {outOfStock && (
-          <div className="absolute inset-0 flex items-center justify-center bg-night/60">
-            <span className="ae-label text-white">Out of stock</span>
-          </div>
-        )}
+        </CarImage>
       </LinkComp>
 
       {status && <span className="absolute left-3 top-3 rounded-ae-sm bg-surface"><Badge tone={status.tone}>{status.label}</Badge></span>}

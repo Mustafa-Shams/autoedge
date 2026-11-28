@@ -28,4 +28,5 @@ export { default as Pagination } from './Pagination';
 export { default as Logo, LogoMark } from './Logo';
 export { default as LogoLoader } from './LogoLoader';
 export { default as CarCard } from './CarCard';
+export { default as CarImage } from './CarImage';
 export * as Icons from './icons';

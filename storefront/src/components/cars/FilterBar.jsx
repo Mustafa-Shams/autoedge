@@ -116,7 +116,7 @@ export default function FilterBar({ filters, filterOptions, onFiltersChange }) {
 
   return (
     <>
-      <div id="catalog-filters" className="z-30 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85 lg:sticky lg:top-16">
+      <div id="catalog-filters" className="z-30 border-b border-line bg-paper lg:sticky lg:top-16">
         {/* Desktop */}
         <div className="ae-container hidden py-4 lg:block">
           <div className="grid grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))_auto] items-end gap-6">
