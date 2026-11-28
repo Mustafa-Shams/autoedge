@@ -462,7 +462,7 @@ No terms or privacy pages exist. None of these pages shows a date or time.
 | /account/notifications | list, mark read on click, mark all read, load more | NotificationIcon (kit icons), "Unread" text label + dot, Alert+Retry |
 | /account/receipts/* | reservation / service receipt | light palette |
 
-**Dates shown (all through `utils/accountDates.js`):** bank statement (date-time), deal hold expiry and history, enquiry list (relative) and thread (date-time), service booking day picker and summary, notifications (relative), purchases (pickup deadline), reservations (created, expires, countdown), reviews, service bookings (date, cancel prompt), test drives (date, booked, expiry), trade-ins (offer valid until, submitted, inspection), receipts (`components/payment/Receipt.jsx`), Overview recent activity.
+**Dates shown (all through `utils/accountDates.js`, which parses with `apiDate.parseApiDate` — naive API values are UTC — and shows the viewer's local time; the Reserve modal hold expiry uses it too):** bank statement (date-time), deal hold expiry and history, enquiry list (relative) and thread (date-time), service booking day picker and summary, notifications (relative), purchases (pickup deadline), reservations (created, expires, countdown), reviews, service bookings (date, cancel prompt), test drives (date, booked, expiry), trade-ins (offer valid until, submitted, inspection), receipts (`components/payment/Receipt.jsx`), Overview recent activity.
 
 **Car names:** reservations, test drives (API `vehicle` object, else loaded by id), reviews (`vehicle_label`, else loaded), deals (`vehicle` string from the API), service booking cars (garage), trade-in target ("Trading in towards …"). "Vehicle #N" now appears only if `GET /public/vehicles/:id` fails.
 

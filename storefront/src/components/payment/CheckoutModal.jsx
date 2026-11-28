@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import * as storeApi from '../../api/storeApi';
 import { Alert, CarImage, Modal, PasswordInput, RadioGroup, SlantButton, Spinner } from '../../ui/kit';
 import { formatPrice } from '../../utils/formatters';
+import { formatAccountDayAtTime } from '../../utils/accountDates';
 
 const HOLD_OPTIONS = [
   { days: 7, label: '7 days' },
@@ -214,7 +215,7 @@ export default function CheckoutModal({
                 </div>
               </dl>
               <p className="text-sm text-ink-muted">
-                Hold expires {new Date(terms.expires_at).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long' })}.
+                Hold expires {formatAccountDayAtTime(terms.expires_at)}.
               </p>
               <p className="text-sm text-ink-muted">
                 Cancel this hold before purchase and your demo wallet receives {formatPrice(terms.refund)}. The cancellation fee is {formatPrice(deposit - Number(terms.refund))}.

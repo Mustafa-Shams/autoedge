@@ -271,7 +271,7 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 
 - **Light account area (owner direction):** paper background, ink text, line borders, red accent. Done by pointing the legacy colour names at the light palette (one place, `storefront/src/index.css`), then restyling the shared pieces and the pages the brief names. Status colours were darkened for white after the contrast audit (green text on its 20% tint measured 4.03:1): available #17652F, reserved #7A4F00, sold #6D28D9, cancelled #A61B1B, scheduled #475569 — 7.1–7.6:1 on white, 5.1–5.6:1 on their 20% tint.
 - **Mobile account navigation:** a horizontal tab strip (simpler than a Menu button, every link one tap away), sticky under the header below 1024px; the sidebar from 1024px.
-- **Account dates:** all account date display goes through `utils/accountDates.js`, which keeps today's behaviour (same formatters, same `new Date(value)`). Switching to `apiDate.js` once the Neon timezone is confirmed is a change to the `parse` line and the four wrappers in that file only. Not wired yet.
+- **Account dates:** all account date display goes through `utils/accountDates.js` (see the timezone entry below).
 - **Car names on account cards:** `VehicleSummary` uses the car the API embedded, else `GET /public/vehicles/:id` (existing endpoint) through TanStack Query (cached 5 minutes, one request per car shared by all cards), skeleton while loading, "Vehicle #N" only if the car cannot be loaded. Used on reservations, test drives, reviews and the trade-in target line.
 - **Status badges:** every status shows an icon and its text (clock = waiting, info, check = done, alert = problem, × = closed, star = converted/offer).
 - **Load errors:** list pages show a kit error Alert (icon + text) with Retry calling the same fetch. Enquiries and notifications used to swallow load errors silently; they now show the Alert (same calls).
@@ -285,3 +285,11 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **Not converted (light palette only):** purchases, purchase checkout, receipts, enquiry thread, test-drive/reservation card interiors keep their markup on the new light colours. No kit component was added.
 - **Small accessibility fixes found while testing:** the account navigation is labelled "Account sections" (the footer already has an "Account" link group); garage card Edit/Remove buttons and the wishlist Remove button are 44px and the wishlist Remove has a car-specific label.
 - **Testing note (incident):** `storefront/.env` sets a Cloudinary cloud name, so a dev server started normally uploads trade-in photos to the real Cloudinary account. During the Phase 8 checks the trade-in test sent three upload requests of fake image bytes (about 170 bytes each) before this was noticed; the UI showed them rejected (no photo was added). Browser tests must start Vite with `VITE_CLOUDINARY_CLOUD_NAME=` (empty) so the uploader uses its local placeholder mode, and the test browser now blocks `*cloudinary.com/v1_1/*`.
+
+## November 28 — Neon timezone confirmed (owner): GMT/UTC
+
+- Production stores naive timestamps in UTC, so `apiDate.js` is correct as written (naive = UTC).
+- `utils/accountDates.js` now parses every account date with `parseApiDate` and shows it in the viewer's local time zone; the display formats are unchanged. Date-only values (bookings, test-drive days) stay calendar days.
+- Reserve modal "Hold expires": `formatAccountDayAtTime` → "Sat, Dec 12, 2026 at 5:38 PM" (no "GMT+5"), local time.
+- Verified by Vitest in TZ=Asia/Karachi and TZ=UTC: a stored 12:00 UTC value shows 5:00 PM in Karachi and 12:00 PM in UTC; 21:30 UTC is the next day in Karachi; offsets and microseconds kept. The local test database's own time zone may differ from Neon, so local DB times were not used to judge this.
+- Backend unchanged. Pages outside the account area and the Reserve modal (public car pages, staff dashboard) still use their old date code.
