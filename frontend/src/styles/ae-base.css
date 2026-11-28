@@ -262,6 +262,23 @@
   .ae-reveal { opacity: 1; transform: none; }
 }
 
+/* ── Car detail gallery: stacked slides cross-fade; zoom on hover only with a fine pointer on wide screens ── */
+.ae-gallery-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 450ms var(--ae-ease-out); }
+.ae-gallery-slide.is-active { opacity: 1; }
+.ae-gallery-slide img { transition: transform 900ms var(--ae-ease-out); }
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  .ae-gallery-main:hover .ae-gallery-slide.is-active img { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ae-gallery-slide, .ae-gallery-slide img { transition: none; }
+  .ae-gallery-main:hover .ae-gallery-slide.is-active img { transform: none; }
+}
+
+/* ── Mobile sticky action bar (car detail): slides in, hidden on wide screens ── */
+.ae-bottom-bar { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-bottom-bar.is-hidden { transform: translateY(110%); }
+@media (prefers-reduced-motion: reduce) { .ae-bottom-bar { transition: none; } }
+
 /* ── Card mount stagger (CarCard revealIndex): plays once when a result set mounts, never on re-render.
  * fill-mode "backwards" so the finished animation does not pin transform and block the .ae-lift hover. ── */
 @keyframes ae-card-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }

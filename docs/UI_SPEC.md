@@ -1,6 +1,6 @@
 # AutoEdge UI specification (Phase 0)
 
-Status: **approved; Phases 1–4 built** (foundation, storefront shell, Home, Cars list; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+Status: **approved; Phases 1–5 built** (foundation, storefront shell, Home, Cars list, Car detail; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
 
 Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
 
@@ -342,3 +342,24 @@ Reveal: `.ae-card-in` (base.css) fades and rises each card with a 60ms stagger (
 ### 14.6 Shell fix
 
 `RouteTransition` (RouteEffects.jsx) now reacts only to a real path or hash change. Before, the navigation type switching from POP to REPLACE on the first query-string update scrolled the page to the top and replayed the fade on the first filter or page change after a fresh load.
+
+## 15. Phase 5 as built (Car detail, `/cars/:id`)
+
+Audit before the restyle (all kept, same API calls): gallery (main image first, then `images`, photo credits, "Images are for illustration only."), title, stock badge, "N people waiting" (out of stock), price; Buy now (link to `/account/checkout/:id`, in stock); Reserve this car (CheckoutModal, login first); Book a test drive (TestDriveModal, login first); Send enquiry (NewEnquiryModal, "Enquiry about …", login first); out of stock: Request this car / Log in to request / Requesting… / Requested (409 = already requested; refreshes the waiting count) and Send enquiry; trade-in link ("Trade in your car towards this one", via login when logged out); wishlist toggle (login first, error message); compare toggle; spec table; description; EMI mini-calculator (down payment %, rate, term; EMI, down payment, loan, interest, total) with "Open full EMI calculator" and "Ask about finance" (Finance enquiry); reviews (average, count, list with name, Verified, rating, date via `formatDate`, title, body; Load more; ReviewForm for logged-in users, "Log in to write a review" otherwise); compare bar; not-found / error message. The public API has no reserved or sold state and no features list.
+
+### 15.1 Layout (`pages/public/CarDetailPage.jsx`, `components/cars/detail/*`)
+
+- Breadcrumb Home › Cars › Make Model, plus "Back to results" (to `/cars?<the list's query>`; the list restores its scroll) or "All cars" when the visitor did not come from the list.
+- Desktop grid: gallery and the detail sections (on-page nav, Overview, Specifications) on the left; the key-facts panel on the right spans both rows and is sticky (`top-24`). Below the grid, full width: Finance (EMI), Reviews, Similar cars. Phones: gallery, panel, details, then the rest.
+- Panel (`ActionPanel`): year · condition · body line, the single h1 (serif uppercase make and model), kit Badge (In stock / Only N left / Out of stock in the dark tone) with "N people waiting", big price, key-spec grid (year, mileage, fuel, transmission, body, colour; only present values), rating line (links to #reviews), then the actions: one split primary (Reserve this car, or Request this car / Log in to request / Requested when out of stock), outline Buy now, Book a test drive, Send enquiry, outline Add to wishlist / Compare (aria-pressed), the trade-in link.
+- `MobileActionBar` (below lg): price + the same primary action, fixed at the bottom, above the compare bar when it is open; pads the page bottom by its height; lifts the floating scroll-to-top (`--ae-float-offset`); slides away while the checkout, test-drive or enquiry modal or the lightbox is open.
+- Sections use `Reveal` and `SectionTitle` (h2). Spec table: two columns from md. EMI: kit fields, big EMI value (accent), result rows, split "Ask about finance", link to the full calculator. Reviews: average with stars, count, ReviewForm or log-in link, list, outline "Load more reviews". Similar cars: shared CarCard, up to 4, from `GET /public/vehicles` with the same body type (or the same make), excluding this car.
+- States: `DetailSkeleton` (same boxes), `DetailProblem` not found (shield, "Car not found", Browse all cars) and error (alert icon, "Something went wrong", outline Try again with refresh icon).
+
+### 15.2 Gallery (`DetailGallery`) and lightbox
+
+4:3 main photo; all photos are stacked `ae-gallery-slide`s that cross-fade (450ms); zoom on hover only with a fine pointer at 1024px+. Each photo is a kit `CarImage` (night gradient + shield underneath, fallback on error). Cloudinary sizes: main 640–1600w, thumbnails 160/320w, lightbox 1200–2400w (`cloudImage`/`cloudSrcSet`). First photo eager with fetchpriority high, the rest lazy. Arrows, counter, swipe. Clicking the main photo opens the kit Lightbox (now with swipe and `onClose(index)`): arrows and Left/Right keys, Esc, focus trap, counter; on close focus goes to the thumbnail of the photo being viewed. Out of stock: greyscale photos and an "Out of stock" overlay. No photos: the placeholder and "No photos of this car yet." Credits and the illustration note are kept.
+
+### 15.3 Removed
+
+`components/cars/ImageGallery.jsx` and `components/cars/SpecTable.jsx` (used only by this page). `StockBadge` stays for the compare and wishlist pages.

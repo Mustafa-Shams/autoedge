@@ -219,7 +219,10 @@ export default function InventoryPage() {
 
   return (
     <div className="bg-paper text-ink" onClickCapture={e => {
-      if (e.target.closest('a[href]')) sessionStorage.setItem('catalog-scroll:' + location.search, String(window.scrollY));
+      if (!e.target.closest('a[href]')) return;
+      // One saved list position at a time (the car detail page reads it for "Back to results").
+      Object.keys(sessionStorage).filter((k) => k.startsWith('catalog-scroll:')).forEach((k) => sessionStorage.removeItem(k));
+      sessionStorage.setItem('catalog-scroll:' + location.search, String(window.scrollY));
     }}>
       {/* Page title band */}
       <section className="border-b border-line bg-paper">

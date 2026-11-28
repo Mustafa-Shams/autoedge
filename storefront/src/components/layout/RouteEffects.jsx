@@ -71,7 +71,8 @@ export function ScrollTopButton() {
   if (!scrolled || footerInView) return null;
   const lifted = count > 0 && COMPARE_BAR_PAGES.test(pathname);
   return (
-    <span className={`ae-fade-in fixed right-5 z-30 sm:right-7 ${lifted ? 'bottom-32' : 'bottom-6'}`}>
+    <span className={`ae-fade-in fixed right-5 z-30 sm:right-7 ${lifted ? 'bottom-32' : 'bottom-6'}`}
+      style={{ marginBottom: 'var(--ae-float-offset, 0px)' }}>
       <SlantButton icon={<Icons.ArrowUp className="h-5 w-5" />} label="Scroll to the top" className="drop-shadow-lg"
         onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })} />
     </span>
