@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import {
+  Alert, PasswordInput, RadioGroup, StarRatingInput, Toast,
   Badge, Button, Card, Carousel, Checkbox, Drawer, IconButton, Icons, Input, Lightbox, MenuSquare, Modal,
   Pagination, Reveal, SectionTitle, Select, ShowMore, Skeleton, SkeletonCard, SlantButton, Spinner, StageTracker,
   Tag, TextLink, Textarea, Logo, LogoLoader, CarCard,
@@ -67,6 +68,11 @@ function Row({ label, children }) {
 
 export default function UiGallery() {
   const [modal, setModal] = useState(false);
+  const [toast, setToast] = useState(false);
+  const [hold, setHold] = useState(14);
+  const [stars, setStars] = useState(4);
+  const [note, setNote] = useState('Great car, smooth test drive.');
+  const [formError, setFormError] = useState('');
   const [drawer, setDrawer] = useState(false);
   const [light, setLight] = useState(null);
   const [menu, setMenu] = useState(false);
@@ -237,6 +243,32 @@ export default function UiGallery() {
         </div>
       </Block>
 
+      <Block title="Phase 6 fields: password, counter, radio group, star rating">
+        <div className="grid gap-8 md:grid-cols-2">
+          <PasswordInput label="Password" defaultValue="Demo@1234" hint="The eye button shows or hides it (44px, keyboard reachable)." />
+          <PasswordInput label="Confirm password" error="Passwords do not match" defaultValue="Demo" />
+          <Textarea label="Review" showCount maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} hint="Counter on the right." />
+          <Textarea label="Review (error)" error="Review must be at least 10 characters." defaultValue="Too short" />
+          <RadioGroup label="Hold period" value={hold} onChange={(v) => setHold(Number(v))}
+            options={[7, 14, 21, 30].map((d) => ({ value: d, label: `${d} days` }))} />
+          <RadioGroup label="Hold period (error)" value="" error="Choose a hold period." options={[{ value: 7, label: '7 days' }, { value: 14, label: '14 days' }]} columns={2} />
+          <StarRatingInput label="Rating" required value={stars} onChange={setStars} />
+          <StarRatingInput label="Rating (error)" value={0} error="Please select a rating (1-5 stars)." />
+        </div>
+      </Block>
+
+      <Block title="Alerts and toast">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Alert tone="info">Demo project — no real money is being charged. This is a simulated bank transaction.</Alert>
+          <Alert tone="success" title="Review submitted">Thanks, your review is now visible.</Alert>
+          <Alert tone="warning">Your hold expires in 2 days.</Alert>
+          <Alert tone="error" actions={<a href="#top" className="ae-link font-semibold">Top up demo balance</a>}>
+            Insufficient funds — you need $2,650.00 but have $500.00
+          </Alert>
+        </div>
+        <Row label="toast"><SlantButton variant="outline" arrow={false} onClick={() => setToast(true)}>Show toast</SlantButton></Row>
+      </Block>
+
       <Block title="Form fields (boxed: staff portal)">
         <div className="grid gap-6 md:grid-cols-3">
           <Input variant="boxed" label="VIN" placeholder="17 characters" />
@@ -325,13 +357,19 @@ export default function UiGallery() {
       </Block>
 
       <Modal open={modal} onClose={() => setModal(false)} title="Send enquiry" eyebrow="Contact"
-        footer={<><Button variant="ghost" onClick={() => setModal(false)}>Cancel</Button><SlantButton onClick={() => setModal(false)}>Send</SlantButton></>}>
+        description="Full-height sheet on phones, centred panel from 640px. Esc, Close or Cancel close it."
+        onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get('subject'); if (!v || String(v).trim().length < 3) setFormError('Subject must be at least 3 characters.'); else { setFormError(''); setModal(false); } }}
+        footer={<><SlantButton variant="outline" arrow={false} onClick={() => setModal(false)}>Cancel</SlantButton><SlantButton type="submit">Send</SlantButton></>}>
         <div className="space-y-6">
-          <Input label="Subject" />
-          <Textarea label="Message" />
+          <Input name="subject" label="Subject" error={formError || undefined} />
+          <Textarea label="Message" showCount maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           <Checkbox label="I accept the privacy policy" />
+          <Alert tone="info">Demo project — nothing is sent from the gallery.</Alert>
         </div>
       </Modal>
+      <Toast open={toast} tone="success" title="Booking cancelled" onClose={() => setToast(false)}>
+        Your booking fee was refunded to your demo wallet.
+      </Toast>
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="Filters"
         footer={<Button block onClick={() => setDrawer(false)}>Show results</Button>}>
         <div className="space-y-6">

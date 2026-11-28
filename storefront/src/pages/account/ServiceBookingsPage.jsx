@@ -7,6 +7,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { formatPrice, formatDate } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
+import { Toast } from '../../ui/kit';
 
 const STATUS_FILTERS = ['All', 'Booked', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'];
 
@@ -87,15 +88,11 @@ export default function ServiceBookingsPage() {
 
       {car && <Link className="block mb-4 text-accent-blue" to="/account/service-bookings">View all service bookings</Link>}
       {error && <p role="alert">Could not load your bookings. <button onClick={fetchBookings} className="underline">Retry</button></p>}
-      {/* Cancel result toast */}
-      {cancelResult && (
-        <div className={`mb-4 p-3 rounded-lg text-sm border ${cancelResult.refunded ? 'bg-status-available/10 border-status-available/20 text-status-available' : 'bg-status-reserved/10 border-status-reserved/20 text-status-reserved'}`}>
-          <div className="flex items-center justify-between">
-            <p>{cancelResult.message}</p>
-            <button onClick={() => setCancelResult(null)} className="text-xs opacity-60 hover:opacity-100">✕</button>
-          </div>
-        </div>
-      )}
+      {/* Cancel result toast (kit Toast; stays until dismissed, as before) */}
+      <Toast open={Boolean(cancelResult)} tone={cancelResult?.refunded ? 'success' : 'warning'} duration={0}
+        onClose={() => setCancelResult(null)}>
+        {cancelResult?.message}
+      </Toast>
 
       {/* Status filter tabs */}
       <div className="flex items-center gap-1 mb-4 overflow-x-auto pb-1">

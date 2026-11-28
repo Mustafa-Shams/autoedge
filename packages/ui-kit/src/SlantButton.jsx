@@ -19,7 +19,7 @@ const VARIANT = {
 };
 
 export default function SlantButton({
-  as: Component = 'button', variant = 'primary', icon, label, loading = false, disabled = false, arrow, state,
+  as: Component = 'button', variant = 'primary', icon, label, loading = false, loadingLabel = 'Loading…', disabled = false, arrow, state,
   className = '', children, type, onClick, ...props
 }) {
   const inactive = disabled || loading;
@@ -32,7 +32,7 @@ export default function SlantButton({
   const content = (
     <>
       {loading && <Spinner />}
-      {icon && !loading ? icon : (loading ? 'Loading…' : children)}
+      {icon && !loading ? icon : (loading ? loadingLabel : children)}
       {showArrow && <ChevronRight className={cx(split ? 'ae-split-arrow' : 'ae-slant-arrow', 'h-4 w-4')} />}
     </>
   );

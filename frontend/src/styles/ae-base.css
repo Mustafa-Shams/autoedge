@@ -274,6 +274,21 @@
   .ae-gallery-main:hover .ae-gallery-slide.is-active img { transform: none; }
 }
 
+/* ── Modal (kit Modal): panel fades and rises in, reverses on exit; the backdrop fades. None with reduced motion. ── */
+@keyframes ae-modal-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ae-modal-sink { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px); } }
+.ae-modal-panel { animation: ae-modal-rise 240ms var(--ae-ease-out) both; }
+.ae-modal-panel.is-leaving { animation: ae-modal-sink 180ms var(--ae-ease-out) both; }
+.ae-modal-backdrop.is-leaving::backdrop { opacity: 0; transition: opacity 180ms var(--ae-ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .ae-modal-panel, .ae-modal-panel.is-leaving { animation: none; }
+}
+
+/* ── Toast (kit Toast) ── */
+@keyframes ae-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.ae-toast { animation: ae-toast-in 240ms var(--ae-ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .ae-toast { animation: none; } }
+
 /* ── Scroll containers without a visible scrollbar (still scrollable by touch, wheel and keyboard focus) ── */
 .ae-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .ae-no-scrollbar::-webkit-scrollbar { display: none; }

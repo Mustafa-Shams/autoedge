@@ -1,17 +1,40 @@
 /**
  * SignupPage — full spec 7.1 and 11.4:
  * - Full name, phone, email (live availability check, debounced),
- *   password + confirm password (both with PasswordField eye toggle)
+ *   password + confirm password (both with the eye toggle)
  * - Trim values on submit, inline validation messages
+ * Phase 6: AuthLayout split layout and kit fields; the password rules are listed and tick off as they are met
+ * (same rules and messages as utils/validators). Same validation, API calls and redirect.
  */
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import useDebounce from '../../hooks/useDebounce';
-import PasswordField from '../../components/forms/PasswordField';
 import { checkEmail } from '../../api/storeApi';
 import { isValidEmail, isValidPhone, isValidName, validatePassword, passwordsMatch } from '../../utils/validators';
-import BackButton from '../../components/common/BackButton';
+import AuthLayout from '../../components/auth/AuthLayout';
+import { Alert, Icons, Input, PasswordInput, SlantButton, Spinner, cx } from '../../ui/kit';
+
+// The rules validatePassword checks, in its order (its messages are the rule names).
+const PASSWORD_RULES = ['At least 8 characters', 'At least one uppercase letter', 'At least one lowercase letter',
+  'At least one digit', 'At least one special character'];
+
+function PasswordRules({ password }) {
+  const result = validatePassword(password);
+  return (
+    <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2" aria-label="Password rules">
+      {PASSWORD_RULES.map((rule) => {
+        const met = Boolean(password) && !result.errors.includes(rule);
+        return (
+          <li key={rule} className={cx('flex items-center gap-2', met ? 'text-success' : 'text-ink-muted')}>
+            {met ? <Icons.Check className="h-4 w-4 shrink-0" /> : <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
+            <span>{rule}<span className="sr-only">{met ? ' (met)' : ' (not met yet)'}</span></span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default function SignupPage() {
   const navigate = useNavigate();
@@ -87,6 +110,8 @@ export default function SignupPage() {
     }
 
     setErrors(errs);
+    const first = ['full_name', 'phone', 'email', 'password', 'confirm_password'].find((k) => errs[k]);
+    if (first) setTimeout(() => document.getElementById(first)?.focus(), 0);
     return Object.keys(errs).length === 0;
   };
 
@@ -121,163 +146,52 @@ export default function SignupPage() {
     }
   };
 
-  const inputClasses = (field) =>
-    `w-full px-4 py-2.5 bg-bg-elevated border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-focus focus:border-transparent transition-colors ${
-      errors[field] ? 'border-status-cancelled' : 'border-bg-border'
-    }`;
+  const loginHref = `/login${nextUrl !== '/account' ? `?next=${encodeURIComponent(nextUrl)}` : ''}`;
+  const emailError = emailStatus === 'taken' ? 'This email is already registered' : errors.email;
+  const emailIcon = emailStatus === 'checking' ? <span className="px-2" role="status" aria-label="Checking email"><Spinner /></span>
+    : emailStatus === 'available' ? <Icons.Check className="mx-2 h-5 w-5 text-success" aria-hidden="true" />
+      : emailStatus === 'taken' ? <Icons.Alert className="mx-2 h-5 w-5 text-danger" aria-hidden="true" /> : null;
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-      <div className="bg-bg-card border border-bg-border rounded-xl p-8 max-w-md w-full">
-        <BackButton fallback="/" label="Back" className="mb-4" />
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-text-primary mb-1">Create Account</h1>
-          <p className="text-sm text-text-secondary">
-            Already have an account?{' '}
-            <Link to={`/login${nextUrl !== '/account' ? `?next=${encodeURIComponent(nextUrl)}` : ''}`} className="text-accent-blue hover:text-accent-blue-hover">
-              Log in
-            </Link>
-          </p>
+    <AuthLayout eyebrow="Customer account" title="Create account"
+      intro={<>Already have an account? <Link to={loginHref} className="ae-link font-semibold">Log in</Link></>}
+      aside="Create a free demo account: every account comes with a demo wallet, so no real money is ever used.">
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+        {submitError && <Alert tone="error">{submitError}</Alert>}
+
+        <Input id="full_name" name="full_name" label="Full name" required value={form.full_name} onChange={handleChange}
+          placeholder="John Doe" autoComplete="name" error={errors.full_name} />
+
+        <Input id="phone" name="phone" type="tel" label="Phone" required value={form.phone} onChange={handleChange}
+          placeholder="(555) 123-4567" autoComplete="tel" error={errors.phone} />
+
+        <div>
+          <Input id="email" name="email" type="email" label="Email" required value={form.email} onChange={handleChange}
+            placeholder="you@example.com" autoComplete="email" error={emailError} trailing={emailIcon} />
+          {emailStatus === 'available' && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-success" role="status">
+              <Icons.Check className="h-4 w-4" />Email is available
+            </p>
+          )}
         </div>
 
-        {/* Submit error */}
-        {submitError && (
-          <div className="bg-status-cancelled/10 border border-status-cancelled/20 rounded-lg p-3 mb-6">
-            <p className="text-sm text-status-cancelled">{submitError}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {/* Full Name */}
-          <div>
-            <label htmlFor="full_name" className="block text-sm font-medium text-text-secondary mb-1.5">
-              Full Name <span className="text-status-cancelled">*</span>
-            </label>
-            <input
-              id="full_name"
-              name="full_name"
-              type="text"
-              value={form.full_name}
-              onChange={handleChange}
-              placeholder="John Doe"
-              required
-              autoComplete="name"
-              className={inputClasses('full_name')}
-            />
-            {errors.full_name && <p className="mt-1 text-xs text-status-cancelled">{errors.full_name}</p>}
-          </div>
-
-          {/* Phone */}
-          <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-text-secondary mb-1.5">
-              Phone <span className="text-status-cancelled">*</span>
-            </label>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              value={form.phone}
-              onChange={handleChange}
-              placeholder="(555) 123-4567"
-              required
-              autoComplete="tel"
-              className={inputClasses('phone')}
-            />
-            {errors.phone && <p className="mt-1 text-xs text-status-cancelled">{errors.phone}</p>}
-          </div>
-
-          {/* Email with live check */}
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-text-secondary mb-1.5">
-              Email <span className="text-status-cancelled">*</span>
-            </label>
-            <div className="relative">
-              <input
-                id="email"
-                name="email"
-                type="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="you@example.com"
-                required
-                autoComplete="email"
-                className={`${inputClasses('email')} pr-10`}
-              />
-              {/* Status indicator */}
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                {emailStatus === 'checking' && (
-                  <div className="w-4 h-4 border-2 border-text-muted border-t-accent-blue rounded-full animate-spin" />
-                )}
-                {emailStatus === 'available' && (
-                  <svg className="w-4 h-4 text-status-available" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                  </svg>
-                )}
-                {emailStatus === 'taken' && (
-                  <svg className="w-4 h-4 text-status-cancelled" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                )}
-              </div>
-            </div>
-            {emailStatus === 'taken' && (
-              <p className="mt-1 text-xs text-status-cancelled">This email is already registered</p>
-            )}
-            {emailStatus === 'available' && (
-              <p className="mt-1 text-xs text-status-available">Email is available</p>
-            )}
-            {errors.email && emailStatus !== 'taken' && (
-              <p className="mt-1 text-xs text-status-cancelled">{errors.email}</p>
-            )}
-          </div>
-
-          {/* Password */}
-          <PasswordField
-            id="password"
-            name="password"
-            label="Password"
-            value={form.password}
-            onChange={handleChange}
-            placeholder="At least 8 characters"
-            error={errors.password}
-            required
-            autoComplete="new-password"
-          />
-
-          {/* Confirm Password */}
-          <PasswordField
-            id="confirm_password"
-            name="confirm_password"
-            label="Confirm Password"
-            value={form.confirm_password}
-            onChange={handleChange}
-            placeholder="Re-enter your password"
-            error={errors.confirm_password}
-            required
-            autoComplete="new-password"
-          />
-
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={submitting || emailStatus === 'taken'}
-            className="w-full py-3 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            {submitting && (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            )}
-            {submitting ? 'Creating account…' : 'Create Account'}
-          </button>
-        </form>
-
-        {/* Demo note */}
-        <div className="mt-6 bg-bg-elevated border border-bg-border rounded-lg p-3">
-          <p className="text-[10px] text-text-muted text-center">
-            Demo project — you can also log in with demo1@example.com / Demo@1234
-          </p>
+        <div>
+          <PasswordInput id="password" name="password" label="Password" required value={form.password} onChange={handleChange}
+            placeholder="At least 8 characters" autoComplete="new-password" error={errors.password} />
+          <PasswordRules password={form.password} />
         </div>
-      </div>
-    </div>
+
+        <PasswordInput id="confirm_password" name="confirm_password" label="Confirm password" required
+          value={form.confirm_password} onChange={handleChange} placeholder="Re-enter your password"
+          autoComplete="new-password" error={errors.confirm_password} />
+
+        <SlantButton type="submit" loading={submitting} loadingLabel="Creating account…" disabled={submitting || emailStatus === 'taken'}>
+          Create Account
+        </SlantButton>
+      </form>
+
+      {/* Demo note */}
+      <Alert tone="info" className="mt-8">Demo project — you can also log in with demo1@example.com / Demo@1234</Alert>
+    </AuthLayout>
   );
 }

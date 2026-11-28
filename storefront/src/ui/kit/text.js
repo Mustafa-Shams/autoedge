@@ -15,3 +15,17 @@ export function stageStates(steps, current) {
     return { step, status: 'upcoming' };
   });
 }
+
+/** Character counter text, e.g. "12/150". Counts trimmed length when `trim` (the form validates trimmed text). */
+export function countText(value, max, { trim = false } = {}) {
+  const text = value ?? '';
+  const length = (trim ? text.trim() : text).length;
+  return max ? `${length}/${max}` : String(length);
+}
+
+/** Accessible name for a star rating value, e.g. "4 out of 5 stars", "No rating selected". */
+export function ratingText(value, max = 5) {
+  const n = Number(value) || 0;
+  if (n < 1) return 'No rating selected';
+  return `${n} out of ${max} star${max === 1 ? '' : 's'}`;
+}

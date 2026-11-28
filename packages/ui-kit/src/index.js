@@ -1,16 +1,18 @@
 // AutoEdge UI kit (source: packages/ui-kit; copied into each app by packages/sync.mjs).
 export { default as cx } from './cx';
 export { usePrefersReducedMotion, useScrollLock } from './hooks';
-export { showingText, stageStates } from './text';
+export { countText, ratingText, showingText, stageStates } from './text';
 export { cloudImage, cloudSrcSet } from './image';
 export { default as Button } from './Button';
 export { default as SlantButton } from './SlantButton';
 export { default as IconButton } from './IconButton';
 export { default as TextLink } from './TextLink';
 export { default as Spinner } from './Spinner';
-export { Input, Select, Textarea, Checkbox } from './Field';
+export { Input, PasswordInput, Select, Textarea, Checkbox, RadioGroup, StarRatingInput, ErrorText } from './Field';
 export { default as Dialog } from './Dialog';
 export { default as Modal } from './Modal';
+export { default as Alert } from './Alert';
+export { default as Toast } from './Toast';
 export { default as Drawer } from './Drawer';
 export { default as Card } from './Card';
 export { default as Badge } from './Badge';

@@ -1,6 +1,6 @@
 # AutoEdge UI specification (Phase 0)
 
-Status: **approved; Phases 1–5 built** (foundation, storefront shell, Home, Cars list, Car detail; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+Status: **approved; Phases 1–6 built** (foundation, storefront shell, Home, Cars list, Car detail, forms/modals/auth; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
 
 Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
 
@@ -367,3 +367,43 @@ Display prices use `formatDisplayPrice` (whole dollars when .00); money flows ke
 ### 15.4 Removed
 
 `components/cars/ImageGallery.jsx` and `components/cars/SpecTable.jsx` (used only by this page). `StockBadge` stays for the compare and wishlist pages.
+
+## 16. Phase 6 as built (forms, modals, auth)
+
+### 16.1 Audit (all kept: fields, rules, message meanings, API calls)
+
+| Item | Fields | Validation / messages | API |
+|---|---|---|---|
+| Reserve (CheckoutModal) | hold period 7/14/21/30 days, account password | "Please enter your account password to confirm."; 401 "Incorrect password…"; 402 detail or "Payment declined — insufficient funds." (+ Top up); 409 detail or "This car was just reserved or sold out." (+ Request this car); 422 details; "Something went wrong…"; inline "Insufficient funds — you need X but have Y"; "Could not load hold terms." (Retry); "Unable to load bank account…"; demo-money note | GET hold quote, GET bank summary, POST reservation (idempotency key, quote token) |
+| Test drive (TestDriveModal) | date (next 14 bookable days, Mon–Sat), slot (available/taken), notes | submit disabled until date + slot; server detail or "Failed to request test drive."; success view "Test Drive Requested!" | GET slots, POST test drive |
+| Enquiry and finance enquiry (NewEnquiryModal) | category, subject (max 150, counter), message | "Choose what your enquiry is about.", "Subject must be at least 3 characters.", "Message must be at least 5 characters."; server detail or "Failed to create enquiry…" | POST enquiry |
+| Request this car | (button) | Requesting… / Requested; login first | POST restock request |
+| Review (ReviewForm) | rating 1–5, title (optional, max 120), review (min 10) | "Please select a rating (1-5 stars).", "Review must be at least 10 characters.", 409 "You have already reviewed this vehicle.", server details; success "Review submitted/updated successfully!", "Review deleted.", "Failed to delete review." | GET my reviews, POST/PUT/DELETE review |
+| ConfirmDialog (8 account pages) | — | title, message, confirm/cancel labels, variant, loading lock | (caller's) |
+| Compare bar | — | "N car(s) selected", "Select N more…", Compare now (2+), Clear | — |
+| Login | email, password | "Please enter your email and password", "Invalid email or password"; ?next= redirect | POST login |
+| Sign up | full name, phone, email (live check), password, confirm | name/phone/email/password/match messages; "This email is already registered" / "Email is available"; submit errors | GET email check, POST register |
+| Toast | service bookings cancel result | message, refunded/not | — |
+
+No forgot/reset password pages exist. Account-page modals (bank top-up, garage) keep their own panels until their phase; they now run on the kit Dialog through `ModalOverlay`.
+
+### 16.2 Kit Dialog and Modal
+
+`Dialog` (base): native modal dialog, `aria-modal`, labelled title, focus trap, focus return, scroll lock. Esc is handled by a window-level listener and closes only the topmost dialog (`dialogStack`, Vitest), every time, wherever focus is; `escClose={false}` only while a payment is in flight. `backdropClose` and extra props pass through.
+`Modal`: light surface; serif uppercase title (h2, never h1) with optional eyebrow and description; 44px close; scrolling body; footer for actions; `onSubmit` makes body + footer one form; `dismissible={false}` ignores backdrop clicks (dirty or submitting forms). Full-height sheet below 640px, centred panel with max width from 640px. Enter: fade + 16px rise (240ms); exit plays before unmount (180ms). None with reduced motion.
+
+### 16.3 Field components
+
+`Input` (+ `trailing` slot), `PasswordInput` (44px show/hide toggle, aria-pressed), `Textarea` (+ `showCount` counter), `Select`, `Checkbox`, `RadioGroup` (native radios, one tab stop, selected = dot + 2px ink border), `StarRatingInput` (five labelled radios, arrow keys, value written out "4 out of 5 stars"), `ErrorText`. All: visible label (optional/required marks), hint, error with alert icon + text in danger red announced with role="alert", aria-describedby, aria-invalid, 44px targets, focus ring (2px focus colour) plus the accent underline. No file upload in Phase 6 forms (the only upload is the account trade-in page).
+
+### 16.4 Alert and Toast
+
+`Alert`: info (i), success (check), warning (triangle), error (alert, role="alert"); others role="status"; optional title, actions, dismiss. `Toast`: an Alert on a white card fixed at the bottom (centred on phones, bottom-right from 640px), optional auto-hide paused on hover/focus, always dismissible.
+
+### 16.5 Restyled
+
+Reserve modal, test drive (date and slot choices as pressed buttons, taken slots struck through + "(taken)"), enquiry / finance enquiry (errors on their fields, focus moves there), review form + "Your review" card + delete confirmation, ConfirmDialog, compare bar (light, split "Compare now"), login and sign up (`AuthLayout`: form left, night panel with the logo right on desktop; single column below lg; password rules checklist), service-bookings cancel toast. Forms use the split primary for submit and outline for cancel; `SlantButton` gained `loadingLabel` so loading keeps the shape and the old wording ("Processing…", "Sending…").
+
+### 16.6 Dates and times shown on the storefront (apiDate.js still not wired)
+
+Car detail review dates (`formatDate`); reserve modal "Hold expires …" (`toLocaleString`, full date and long time); test-drive modal day buttons and success date (`toLocaleDateString`, local dates); account pages: bank transactions, deals, enquiries list and thread, new service booking, notifications, purchases, reservations (incl. countdown), my reviews, service bookings, test drives, trade-ins (incl. countdown); receipts. All unchanged.
