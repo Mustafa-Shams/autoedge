@@ -5,7 +5,8 @@
  * (see `.ae-print-*` rules in index.css). Same fields and conditions as before.
  */
 import { formatPrice } from '../../utils/formatters';
-import { formatAccountDate, formatAccountDateTime } from '../../utils/accountDates';
+import { formatAccountDate, formatAccountDateTime, formatAccountTime } from '../../utils/accountDates';
+import StatusBadge from '../common/StatusBadge';
 import { CarImage, Icons, LogoMark, SlantButton } from '../../ui/kit';
 
 function Row({ label, children, strong = false }) {
@@ -58,9 +59,7 @@ export default function Receipt({
         </div>
         <div className="flex flex-col items-end gap-2">
           <span className="ae-print-only hidden"><LogoMark height={36} /></span>
-          <span className="inline-flex items-center gap-1.5 rounded-ae-sm border border-success/30 bg-success/10 px-2 py-1 text-xs font-semibold text-success">
-            <Icons.Check className="h-4 w-4" />{receiptData.status}
-          </span>
+          <StatusBadge status={receiptData.status} />
         </div>
       </header>
 
@@ -97,7 +96,7 @@ export default function Receipt({
             {receiptData.reference_code && <Row label="Transaction Reference">{receiptData.reference_code}</Row>}
             {isReservation && receiptData.hold_days && <Row label="Hold Period">{receiptData.hold_days} days</Row>}
             {isReservation && receiptData.expires_at && <Row label="Hold Until">{formatAccountDateTime(receiptData.expires_at)}</Row>}
-            <Row label="Date">{isReservation ? formatAccountDateTime(createdAt) : `${formatAccountDate(receiptData.booking_date)} · ${receiptData.time_slot}`}</Row>
+            <Row label="Date">{isReservation ? formatAccountDateTime(createdAt) : `${formatAccountDate(receiptData.booking_date)} · ${formatAccountTime(receiptData.time_slot)}`}</Row>
             <Row label="Status">{receiptData.status}</Row>
             {!isReservation && receiptData.technician_name && <Row label="Technician">{receiptData.technician_name}</Row>}
           </tbody>

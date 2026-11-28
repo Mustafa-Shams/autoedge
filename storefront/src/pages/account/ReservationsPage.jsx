@@ -137,7 +137,7 @@ export default function ReservationsPage() {
             const details = [
               ['Deposit', formatPrice(res.deposit_amount)],
               res.vehicle?.price && ['Car price', formatDisplayPrice(res.vehicle.price)],
-              ['Reserved', formatAccountDate(res.created_at)],
+              ['Reserved', formatAccountDate(res.reserved_at ?? res.created_at)],
               res.hold_days && ['Hold', `${res.hold_days} days`],
               res.expires_at && ['Expires', formatAccountDate(res.expires_at)],
             ].filter(Boolean);

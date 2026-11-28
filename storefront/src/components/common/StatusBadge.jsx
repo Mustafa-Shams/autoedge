@@ -16,7 +16,7 @@ const T = {
 
 const STATUS = {
   // Reservations
-  Active: T.wait, Expired: T.bad, Cancelled: T.bad, Converted: T.star,
+  Active: T.wait, Expired: T.bad, Cancelled: T.bad, Converted: T.good,
   // Test drives
   Requested: T.wait, Confirmed: T.info, Scheduled: T.info, Completed: T.good, Declined: T.bad, 'No-show': T.stop,
   // Enquiries

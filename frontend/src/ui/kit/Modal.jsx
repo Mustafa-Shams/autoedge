@@ -43,11 +43,12 @@ export default function Modal({
   return (
     <Dialog onClose={close} labelledBy={titleId} escClose={escClose} backdropClose={false}
       className={cx('ae-modal-backdrop', leaving && 'is-leaving')}>
-      <div className="flex min-h-full items-stretch justify-center sm:items-center sm:p-6"
+      <div className="flex min-h-full items-end justify-center sm:items-center sm:p-6"
         onMouseDown={(e) => { if (dismissible && e.target === e.currentTarget) close(); }}>
         <Body onSubmit={onSubmit} noValidate={onSubmit ? true : undefined}
           className={cx('ae-modal-panel relative flex w-full flex-col bg-surface text-ink shadow-ae-lift sm:max-h-[calc(100dvh-3rem)] sm:rounded-ae',
-            'h-dvh sm:h-auto', WIDTHS[size] || WIDTHS.md, leaving && 'is-leaving', className)}>
+            // Phones: a bottom sheet only as tall as its content (scrolls inside when taller than the screen).
+            'max-h-dvh rounded-t-ae', WIDTHS[size] || WIDTHS.md, leaving && 'is-leaving', className)}>
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
             <div className="min-w-0">
               {eyebrow && <p className="ae-label mb-1 text-ink-muted">{eyebrow}</p>}

@@ -18,7 +18,7 @@ import PinHint from '../../components/payment/PinHint';
 import ProcessingSteps from '../../components/payment/ProcessingSteps';
 import BackButton from '../../components/common/BackButton';
 import { formatPrice } from '../../utils/formatters';
-import { formatAccountDate, formatAccountDay } from '../../utils/accountDates';
+import { formatAccountDate, formatAccountDay, formatAccountTime } from '../../utils/accountDates';
 import EmptyState from '../../components/common/EmptyState';
 import { Alert, CarImage, Icons, PasswordInput, SlantButton, Textarea, cx } from '../../ui/kit';
 
@@ -315,7 +315,7 @@ export default function NewServiceBookingPage() {
             <h2 id="step3-title" className="ae-display text-2xl uppercase">3. Choose a technician</h2>
             <p className="mt-1 text-sm text-ink-muted">
               {selectedServiceType?.name}
-              {selectedServiceType?.required_specialty && ` — ${selectedServiceType.required_specialty} specialist`}
+              {selectedServiceType?.required_specialty && ` — ${/specialist$/i.test(selectedServiceType.required_specialty.trim()) ? selectedServiceType.required_specialty : `${selectedServiceType.required_specialty} specialist`}`}
             </p>
           </div>
           {loadingTechs ? (
@@ -424,7 +424,7 @@ export default function NewServiceBookingPage() {
           {/* Booking summary */}
           <dl className="mb-5 divide-y divide-line rounded-ae border border-line">
             {[['Vehicle', `${selectedCar?.year} ${selectedCar?.make} ${selectedCar?.model}`], ['Service', selectedServiceType?.name],
-              ['Technician', selectedTech ? selectedTech.full_name : 'No Preference'], ['Date', formatAccountDate(selectedDate)], ['Time', selectedSlot]].map(([k, v]) => (
+              ['Technician', selectedTech ? selectedTech.full_name : 'No Preference'], ['Date', formatAccountDate(selectedDate)], ['Time', formatAccountTime(selectedSlot)]].map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-2.5 text-sm"><dt className="text-ink-muted">{k}</dt><dd className="text-right font-medium">{v}</dd></div>
             ))}
             {notes && <div className="px-4 py-2.5 text-sm text-ink-muted">{notes}</div>}
@@ -522,7 +522,7 @@ export default function NewServiceBookingPage() {
               ['Booking #', `SVC-${String(bookingResult.booking_id).padStart(6, '0')}`],
               bookingResult.reference_code && ['Transaction Ref', bookingResult.reference_code],
               ['Service', bookingResult.service_type_name],
-              ['Date & Time', `${formatAccountDate(bookingResult.booking_date)} at ${bookingResult.time_slot}`],
+              ['Date & Time', `${formatAccountDate(bookingResult.booking_date)} at ${formatAccountTime(bookingResult.time_slot)}`],
               ['Amount', formatPrice(bookingResult.fee_amount)],
               bookingResult.balance_after != null && ['New Balance', formatPrice(bookingResult.balance_after)],
             ].filter(Boolean).map(([k, v]) => (

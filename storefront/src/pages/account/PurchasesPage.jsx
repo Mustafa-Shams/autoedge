@@ -12,8 +12,8 @@ import { formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
 import EmptyState from '../../components/common/EmptyState';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { formatAccountDate, formatAccountDateTime } from '../../utils/accountDates';
-import { Alert, Badge, SlantButton, cx } from '../../ui/kit';
+import { formatAccountDateTime, formatPurchaseDate } from '../../utils/accountDates';
+import { Alert, Badge, Icons, SlantButton, cx } from '../../ui/kit';
 
 const stageTone = (s) => (s.stage === 'Collected' || s.stage === 'Completed' ? 'success' : s.refund_requested ? 'warning' : 'info');
 
@@ -72,7 +72,7 @@ export default function PurchasesPage() {
             <header className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="ae-display text-2xl uppercase">{s.vehicle}</h2>
-                <p className="mt-1 text-sm text-ink-muted">{formatAccountDate(s.date)} · Receipt <span className="ae-tabular">{s.reference}</span></p>
+                <p className="mt-1 text-sm text-ink-muted">{formatPurchaseDate(s)} · Receipt <span className="ae-tabular">{s.reference}</span></p>
               </div>
               <Badge tone={stageTone(s)}>{stage}</Badge>
             </header>
@@ -100,13 +100,21 @@ export default function PurchasesPage() {
             </div>
 
             {s.stage === 'Awaiting pickup' && s.refund_if_cancelled != null && !s.refund_requested && (
-              <details className="mt-4 rounded-ae border border-line p-4">
-                <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">Cancellation and refund terms</summary>
+              <details className="ae-disclosure mt-4 rounded-ae border border-line">
+                <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                  <span>Cancellation and refund terms</span>
+                  <span className="flex items-center gap-2 text-sm font-normal text-ink-muted">
+                    <span className="ae-disclosure-closed">Show</span><span className="ae-disclosure-open">Hide</span>
+                    <Icons.ChevronDown className="ae-disclosure-chevron h-5 w-5 transition-transform" />
+                  </span>
+                </summary>
+                <div className="border-t border-line px-4 pb-4 pt-3">
                 <p className="my-2 text-sm">Manager approval returns <span className="ae-tabular font-semibold">{formatPrice(s.refund_if_cancelled)}</span> to your demo wallet, 20% of cash and wallet payments including the deposit.</p>
                 {s.trade_in_id && <p className="text-sm">Your original trade-in #{s.trade_in_id} must be returned before either vehicle is released.</p>}
                 <SlantButton variant="outline" arrow={false} className="mt-3" disabled={pending === s.sale_id} onClick={() => act(s, 'cancel')}>
                   {s.trade_in_id ? 'Agree to trade-in return and request cancellation' : 'Request cancellation'}
                 </SlantButton>
+                </div>
               </details>
             )}
 

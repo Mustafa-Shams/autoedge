@@ -26,5 +26,19 @@ export function formatAccountDay(date, opts) {
   return d ? d.toLocaleDateString('en-US', opts) : '—';
 }
 
+/** Clock times the API sends as "HH:MM" (test-drive and service slots): "09:00" -> "9:00 AM". Other text unchanged. */
+export function formatAccountTime(value) {
+  const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value ?? '').trim());
+  if (!m) return value ?? '';
+  const h = Number(m[1]);
+  return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h >= 12 ? 'PM' : 'AM'}`;
+}
+
+/**
+ * Purchase card date: `date` from the purchases API is the sale's `sale_date` (the same instant as the wallet
+ * payment and the receipt reference). Shown in the one account format so it matches the wallet statement.
+ */
+export const formatPurchaseDate = (sale) => formatLocalDateTime(sale?.date);
+
 /** "Sat, Dec 12, 2026 at 5:38 PM" in the viewer's time zone (Reserve modal and deal hold expiry). No zone name. */
 export const formatAccountDayAtTime = formatLocalDayAtTime;

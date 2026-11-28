@@ -8,11 +8,11 @@ import { getWishlist, removeFromWishlist } from '../../api/storeApi';
 import ImageWithFallback from '../../components/common/ImageWithFallback';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
-import StockBadge from '../../components/cars/StockBadge';
+import { stockStatus } from '../../components/cars/detail/specs';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { formatDisplayPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
-import { Alert, CarImage } from '../../ui/kit';
+import { Alert, Badge, CarImage } from '../../ui/kit';
 
 export default function WishlistPage() {
   const [items, setItems] = useState([]);
@@ -100,7 +100,7 @@ export default function WishlistPage() {
                 </Link>
                 <div className="flex items-center gap-2 mt-1">
                   <p className="text-sm font-bold text-accent-blue">{formatDisplayPrice(item.price)}</p>
-                  <StockBadge stock={item.stock_quantity} />
+                  <Badge tone={stockStatus(item.stock_quantity).tone}>{stockStatus(item.stock_quantity).label}</Badge>
                 </div>
                 <div className="mt-2">
                   <Link className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold" to={item.stock_quantity > 0 ? `/account/checkout/${item.vehicle_id}` : `/cars/${item.vehicle_id}`}>{item.stock_quantity > 0 ? 'Buy now' : 'View restock options'}</Link>

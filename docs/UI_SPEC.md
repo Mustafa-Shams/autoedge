@@ -485,3 +485,7 @@ No terms or privacy pages exist. None of these pages shows a date or time.
 ### 18.4 Phase 8 fixes
 
 Kit dialog footer sizes buttons to their labels (stack below 480px). Shared `.ae-page-head` / `.ae-select` for account page headers. Lining numerals on the serif font. One account date format ("Nov 28, 2026, 4:53 PM"). Wallet statement: cards below 1280px, table with reference-under-date above; only car names and "Deal #N" are links. Service booking steps 2–4 and success on kit chips, option cards and Alerts. Trade-in thumbnails preview from the chosen files with a shield fallback. New kit icons: Car, Calendar, User, Message, Bell, Receipt, Tag. Details in DECISIONS.md.
+
+### 18.5 Phase 8c
+
+Confirm dialogs at medium width (buttons side by side from 480px); phone dialogs are content-height bottom sheets. Lining numerals on the whole document. `formatAccountTime` for API clock strings; `formatPurchaseDate` for purchase cards. Converted badge = success; receipts use StatusBadge. Purchase terms in an `.ae-disclosure` (chevron, Show/Hide). Wishlist stock badge from the kit. See DECISIONS.md.

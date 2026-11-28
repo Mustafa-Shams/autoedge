@@ -225,7 +225,7 @@ export default function ImageUploader({ images = [], onChange, disabled = false 
               <Icons.Close className="mb-2 h-7 w-7 rotate-45 text-accent" />
               <span className="text-sm font-semibold text-ink">Drop photos here or click to choose</span>
               <span className="mt-1 text-xs text-ink-muted">
-                JPG, PNG, WebP • Max 5MB each • {images.length}/{MIN_PHOTOS} min, {images.length}/{MAX_PHOTOS} max
+                JPG, PNG, WebP • Max 5MB each • {images.length} of {MIN_PHOTOS} minimum, up to {MAX_PHOTOS}
               </span>
             </>
           )}
@@ -242,7 +242,7 @@ export default function ImageUploader({ images = [], onChange, disabled = false 
       {/* Error (names the file when one file is the problem) */}
       {error && <Alert tone="error">{error}</Alert>}
 
-      {!CLOUD_NAME && (
+      {import.meta.env.DEV && !CLOUD_NAME && (
         <p className="text-xs italic text-ink-muted">
           Cloudinary not configured — using placeholder URLs for development
         </p>

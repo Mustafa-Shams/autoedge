@@ -55,3 +55,30 @@ describe('shared localDates helper (car page review dates)', () => {
     expect(formatLocalDayAtTime(NOON_UTC)).not.toMatch(/GMT|UTC|PKT/);
   });
 });
+
+describe('Phase 8c: clock times and purchase dates', () => {
+  it('formats API clock times on a 12-hour clock', async () => {
+    const { formatAccountTime } = await import('./accountDates');
+    expect(formatAccountTime('09:00')).toBe('9:00 AM');
+    expect(formatAccountTime('12:00')).toBe('12:00 PM');
+    expect(formatAccountTime('17:30:00')).toBe('5:30 PM');
+    expect(formatAccountTime('00:15')).toBe('12:15 AM');
+    expect(formatAccountTime('soon')).toBe('soon');
+  });
+
+  it('shows days without a leading zero', () => {
+    expect(formatAccountDate('2026-12-05')).toBe('Dec 5, 2026');
+  });
+
+  it('the purchase card shows the same event time as the wallet statement', async () => {
+    const { formatPurchaseDate } = await import('./accountDates');
+    // sale_date and the wallet payment's created_at for one purchase (same UTC instant, as stored on Neon).
+    const sale = { date: '2026-11-28T17:02:59.337451' };
+    const walletTxnCreatedAt = '2026-11-28T17:02:59.777517';
+    expect(formatPurchaseDate(sale)).toBe(formatAccountDateTime(walletTxnCreatedAt));
+    expect(formatPurchaseDate(sale)).toBe(KARACHI ? 'Nov 28, 2026, 10:02 PM' : 'Nov 28, 2026, 5:02 PM');
+    // An evening purchase in Karachi (19:30 UTC) is the next local day there, like the statement.
+    expect(formatPurchaseDate({ date: '2026-11-28T19:30:00' })).toBe(KARACHI ? 'Nov 29, 2026, 12:30 AM' : 'Nov 28, 2026, 7:30 PM');
+    expect(formatPurchaseDate({})).toBe('—');
+  });
+});

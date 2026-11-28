@@ -8,7 +8,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
 import { Alert, SlantButton, Toast } from '../../ui/kit';
-import { formatAccountDate } from '../../utils/accountDates';
+import { formatAccountDate, formatAccountTime } from '../../utils/accountDates';
 
 const STATUS_FILTERS = ['All', 'Booked', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'];
 
@@ -146,7 +146,7 @@ export default function ServiceBookingsPage() {
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        {b.time_slot}
+                        {formatAccountTime(b.time_slot)}
                       </span>
                       {b.technician_name && (
                         <span className="text-xs text-text-secondary flex items-center gap-1">
@@ -228,7 +228,7 @@ export default function ServiceBookingsPage() {
         title="Cancel Service Booking"
         message={
           cancelTarget
-            ? `Cancel your booking for "${cancelTarget.service_type_name}" on ${formatAccountDate(cancelTarget.booking_date)} at ${cancelTarget.time_slot}?\n\nIf cancellation is ≥24 hours before the slot, you'll receive a full refund. Otherwise, no refund will be issued.`
+            ? `Cancel your booking for "${cancelTarget.service_type_name}" on ${formatAccountDate(cancelTarget.booking_date)} at ${formatAccountTime(cancelTarget.time_slot)}?\n\nIf cancellation is ≥24 hours before the slot, you'll receive a full refund. Otherwise, no refund will be issued.`
             : ''
         }
         confirmLabel="Cancel Booking"

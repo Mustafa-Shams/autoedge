@@ -11,7 +11,7 @@ import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BackButton from '../../components/common/BackButton';
-import { formatAccountDate, formatAccountRelative } from '../../utils/accountDates';
+import { formatAccountDate, formatAccountRelative, formatAccountTime } from '../../utils/accountDates';
 import { VehicleName, VehicleThumb } from '../../components/account/VehicleSummary';
 import { Alert, Badge, Icons, SlantButton } from '../../ui/kit';
 
@@ -129,7 +129,7 @@ export default function TestDrivesPage() {
             const declined = td.notes && td.notes.includes('[Declined]');
             const details = [
               ['Date', formatAccountDate(td.scheduled_date)],
-              td.scheduled_time && ['Time', td.scheduled_time],
+              td.scheduled_time && ['Time', formatAccountTime(td.scheduled_time)],
               ['Requested', td.booking_date ? formatAccountRelative(td.booking_date) : '—'],
             ].filter(Boolean);
 
@@ -199,7 +199,7 @@ export default function TestDrivesPage() {
                 <VehicleName vehicleId={cancelTarget.vehicle_id} vehicle={cancelTarget.vehicle} />
               </strong>{' '}
               on <strong>{formatAccountDate(cancelTarget.scheduled_date)}</strong>
-              {cancelTarget.scheduled_time ? ` at ${cancelTarget.scheduled_time}` : ''}?
+              {cancelTarget.scheduled_time ? ` at ${formatAccountTime(cancelTarget.scheduled_time)}` : ''}?
             </>
           ) : ''
         }

@@ -36,7 +36,17 @@
   line-height: 1.3;
   text-transform: uppercase;
 }
-.ae-tabular { font-variant-numeric: tabular-nums; }
+.ae-tabular { font-variant-numeric: lining-nums tabular-nums; }
+/* Lining numerals everywhere: Playfair's default old-style figures make "0" look like "o" and "5" descend. */
+html { font-variant-numeric: lining-nums; }
+
+/* Disclosure (<details>): chevron turns and the Show/Hide label switches with the open state. */
+.ae-disclosure > summary::-webkit-details-marker { display: none; }
+.ae-disclosure .ae-disclosure-open { display: none; }
+.ae-disclosure[open] .ae-disclosure-open { display: inline; }
+.ae-disclosure[open] .ae-disclosure-closed { display: none; }
+.ae-disclosure[open] .ae-disclosure-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .ae-disclosure-chevron { transition: none !important; } }
 
 /* ── Layout helpers ── */
 .ae-container {

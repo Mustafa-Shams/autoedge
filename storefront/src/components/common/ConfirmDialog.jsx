@@ -26,7 +26,7 @@ export default function ConfirmDialog({
   const v = ICONS[variant] || ICONS.danger;
   const Icon = v.icon;
   return (
-    <Modal open={isOpen} onClose={isLoading ? undefined : onClose} title={title} size="sm"
+    <Modal open={isOpen} onClose={isLoading ? undefined : onClose} title={title} size="md"
       dismissible={!isLoading} escClose={!isLoading}
       footer={(
         <>
