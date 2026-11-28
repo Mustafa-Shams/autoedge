@@ -293,3 +293,14 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - Reserve modal "Hold expires": `formatAccountDayAtTime` → "Sat, Dec 12, 2026 at 5:38 PM" (no "GMT+5"), local time.
 - Verified by Vitest in TZ=Asia/Karachi and TZ=UTC: a stored 12:00 UTC value shows 5:00 PM in Karachi and 12:00 PM in UTC; 21:30 UTC is the next day in Karachi; offsets and microseconds kept. The local test database's own time zone may differ from Neon, so local DB times were not used to judge this.
 - Backend unchanged. Pages outside the account area and the Reserve modal (public car pages, staff dashboard) still use their old date code.
+
+## November 28 — Phase 8b (finish the account area)
+
+- **Purchase detail = the purchase card.** There is no separate purchase-detail route; `/account/purchases#sale-N` (used after checkout and from enquiries) scrolls to the card and now outlines it. No route added.
+- **Checkout wrong password:** the purchase API returns 403 "Incorrect password" (not 401). The page maps 401/403 with that text to "Incorrect password. Please try again." on the password field; the call is already a password check, so the customer stays signed in. Submit rules unchanged (browser `required`, disabled while busy, refetching or short of funds).
+- **Receipt printing:** Print still calls `window.print()`. New print rules make only the receipt visible (white, no site chrome); before, the whole page printed including header, sidebar and footer.
+- **One primary action per card:** reservation → Complete purchase (active) / My purchases (converted) / View Receipt; test drive → View Car; Cancel is an outline button everywhere.
+- **Shared local-time helper:** `utils/localDates.js` for public pages; car review dates now show in local time (naive API values are UTC). Staff portal dates are untouched (Phase 9).
+- **Zone names removed:** the deal page hold expiry ("… GMT+5") now reads "Sat, Dec 12, 2026 at 5:38 PM". A search of the storefront found no other user-visible zone name.
+- **Reservation receipt fields (pre-existing display bug, fixed in the display only):** the receipt API sends `reserved_at`, `vehicle_label`, `vehicle_price` and `balance_due_at_showroom`, but the old receipt read `created_at` and a `vehicle` object, so the date showed "—" and the car, vehicle price and balance due never appeared. The receipt now reads the API's field names (old names kept as fallbacks) and shows a refund line when the API sends one. Backend unchanged.
+- **Print fix found while testing:** the first print rule hid the receipt too (CSS specificity) and left a blank second page; the final rule removes everything that is not the receipt or its ancestor from print layout. Checked with a real Chrome print-to-PDF: one A4 page.

@@ -1,10 +1,21 @@
 /**
- * Receipt — printable receipt component with receipt number, transaction ref,
- * amount, balance, hold-until, print-to-PDF button.
- * Per spec 8.5-8.6.
+ * Receipt — printable receipt with receipt number, transaction ref, amount, balance, hold-until,
+ * print-to-PDF button (window.print, as before). Per spec 8.5-8.6.
+ * Phase 8b: light kit card, details table, totals block; prints on white with the site chrome hidden
+ * (see `.ae-print-*` rules in index.css). Same fields and conditions as before.
  */
 import { formatPrice } from '../../utils/formatters';
 import { formatAccountDate, formatAccountDateTime } from '../../utils/accountDates';
+import { CarImage, Icons, LogoMark, SlantButton } from '../../ui/kit';
+
+function Row({ label, children, strong = false }) {
+  return (
+    <tr className="border-b border-line last:border-0">
+      <th scope="row" className="py-2.5 pr-4 text-left text-sm font-normal text-ink-muted">{label}</th>
+      <td className={`ae-tabular py-2.5 text-right text-sm ${strong ? 'font-semibold' : ''}`}>{children}</td>
+    </tr>
+  );
+}
 
 export default function Receipt({
   type = 'reservation', // 'reservation' | 'service'
@@ -24,179 +35,116 @@ export default function Receipt({
     window.print();
   };
 
+  const v = receiptData.vehicle;
+  // The reservation receipt API sends vehicle_label / vehicle_price / reserved_at / balance_due_at_showroom;
+  // the older names (vehicle object, created_at) are kept as fallbacks.
+  const vehicleName = v ? `${v.year} ${v.make} ${v.model}` : receiptData.vehicle_label;
+  const vehiclePrice = v?.price ?? receiptData.vehicle_price;
+  const createdAt = receiptData.created_at ?? receiptData.reserved_at;
+  const balanceDue = vehiclePrice && receiptData.deposit_amount
+    ? parseFloat(vehiclePrice) - parseFloat(receiptData.deposit_amount)
+    : receiptData.balance_due_at_showroom;
+  const paid = receiptData.deposit_amount || receiptData.fee_amount || 0;
+  const balanceAfter = receiptData.balance_after ?? receiptData.balance_after_charge;
+
   return (
-    <div className={`bg-bg-card border border-bg-border rounded-xl overflow-hidden ${className}`}>
+    <article className={`ae-print-receipt overflow-hidden rounded-ae border border-line bg-paper text-ink ${className}`}>
       {/* Header */}
-      <div className="bg-gradient-to-r from-accent-blue/10 to-status-sold/10 p-6 border-b border-bg-border">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-xl font-bold text-text-primary">
-              {isReservation ? 'Reservation Receipt' : 'Service Booking Receipt'}
-            </h2>
-            <p className="text-sm text-text-secondary mt-1">
-              {receiptNumber}
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-full bg-status-available/20 flex items-center justify-center">
-            <svg className="w-6 h-6 text-status-available" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-            </svg>
-          </div>
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line p-6">
+        <div>
+          <p className="ae-label text-ink-muted">AutoEdge Demo Bank</p>
+          <h2 className="ae-display mt-2 text-2xl uppercase">{isReservation ? 'Reservation Receipt' : 'Service Booking Receipt'}</h2>
+          <p className="ae-tabular mt-1 text-sm text-ink-muted">{receiptNumber}</p>
         </div>
+        <div className="flex flex-col items-end gap-2">
+          <span className="ae-print-only hidden"><LogoMark height={36} /></span>
+          <span className="inline-flex items-center gap-1.5 rounded-ae-sm border border-success/30 bg-success/10 px-2 py-1 text-xs font-semibold text-success">
+            <Icons.Check className="h-4 w-4" />{receiptData.status}
+          </span>
+        </div>
+      </header>
 
-        <p className="text-[11px] text-text-muted">
-          ⚠️ Demo project — no real money was charged
-        </p>
-      </div>
+      <div className="space-y-6 p-6">
+        <p className="flex items-center gap-2 text-xs text-ink-muted"><Icons.Info className="h-4 w-4 shrink-0" />Demo project — no real money was charged</p>
 
-      {/* Receipt details */}
-      <div className="p-6 space-y-4">
         {/* Vehicle / Service info */}
-        {isReservation && receiptData.vehicle && (
-          <div className="flex items-start gap-4 pb-4 border-b border-bg-border">
-            {receiptData.vehicle.main_image_url ? (
-              <img
-                src={receiptData.vehicle.main_image_url}
-                alt={`${receiptData.vehicle.year} ${receiptData.vehicle.make} ${receiptData.vehicle.model}`}
-                className="w-24 h-16 object-cover rounded-lg flex-shrink-0"
-              />
-            ) : (
-              <div className="w-24 h-16 bg-bg-elevated rounded-lg flex items-center justify-center flex-shrink-0">
-                <svg className="w-8 h-8 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125M3.375 14.25h10.5" />
-                </svg>
-              </div>
-            )}
+        {isReservation && (v || vehicleName) && (
+          <div className="flex items-start gap-4">
+            <CarImage src={v?.main_image_url} alt={vehicleName} width={240} sizes="96px" markHeight={28}
+              className="aspect-[4/3] w-24 shrink-0 rounded-ae-sm" />
             <div>
-              <h3 className="text-sm font-semibold text-text-primary">
-                {receiptData.vehicle
-                  ? `${receiptData.vehicle.year} ${receiptData.vehicle.make} ${receiptData.vehicle.model}`
-                  : 'Vehicle'}
-              </h3>
-              <p className="text-xs text-text-secondary mt-0.5">
-                {receiptData.vehicle?.color && `${receiptData.vehicle.color} · `}
-                {receiptData.vehicle?.fuel_type && `${receiptData.vehicle.fuel_type} · `}
-                {receiptData.vehicle?.transmission}
-              </p>
+              <h3 className="font-semibold">{vehicleName}</h3>
+              {v && (
+                <p className="mt-0.5 text-sm text-ink-muted">
+                  {v.color && `${v.color} · `}{v.fuel_type && `${v.fuel_type} · `}{v.transmission}
+                </p>
+              )}
             </div>
           </div>
         )}
-
         {!isReservation && receiptData.service_type_name && (
-          <div className="pb-4 border-b border-bg-border">
-            <h3 className="text-sm font-semibold text-text-primary">
-              {receiptData.service_type_name}
-            </h3>
-            {receiptData.vehicle_label && (
-              <p className="text-xs text-text-secondary mt-0.5">
-                Vehicle: {receiptData.vehicle_label}
-              </p>
-            )}
+          <div>
+            <h3 className="font-semibold">{receiptData.service_type_name}</h3>
+            {receiptData.vehicle_label && <p className="mt-0.5 text-sm text-ink-muted">Vehicle: {receiptData.vehicle_label}</p>}
           </div>
         )}
 
-        {/* Details grid */}
-        <div className="grid grid-cols-2 gap-y-3 gap-x-6 text-sm">
-          <div>
-            <p className="text-text-muted text-xs">Receipt Number</p>
-            <p className="text-text-primary font-medium">{receiptNumber}</p>
-          </div>
+        {/* Details */}
+        <table className="w-full">
+          <caption className="ae-label pb-2 text-left text-ink-muted">Details</caption>
+          <tbody>
+            <Row label="Receipt Number">{receiptNumber}</Row>
+            {receiptData.reference_code && <Row label="Transaction Reference">{receiptData.reference_code}</Row>}
+            {isReservation && receiptData.hold_days && <Row label="Hold Period">{receiptData.hold_days} days</Row>}
+            {isReservation && receiptData.expires_at && <Row label="Hold Until">{formatAccountDateTime(receiptData.expires_at)}</Row>}
+            <Row label="Date">{isReservation ? formatAccountDateTime(createdAt) : `${formatAccountDate(receiptData.booking_date)} · ${receiptData.time_slot}`}</Row>
+            <Row label="Status">{receiptData.status}</Row>
+            {!isReservation && receiptData.technician_name && <Row label="Technician">{receiptData.technician_name}</Row>}
+          </tbody>
+        </table>
 
-          {receiptData.reference_code && (
-            <div>
-              <p className="text-text-muted text-xs">Transaction Reference</p>
-              <p className="text-text-primary font-mono text-xs">{receiptData.reference_code}</p>
-            </div>
-          )}
+        {/* Service workshop lines */}
+        {!isReservation && (receiptData.estimated_cost != null || receiptData.final_cost != null || receiptData.parts?.length > 0 || receiptData.status === 'Cancelled') && (
+          <table className="w-full">
+            <caption className="ae-label pb-2 text-left text-ink-muted">Workshop</caption>
+            <tbody>
+              {receiptData.estimated_cost != null && <Row label="Workshop estimate">{formatPrice(receiptData.estimated_cost)}</Row>}
+              {receiptData.final_cost != null && <Row label="Final workshop cost">{formatPrice(receiptData.final_cost)}</Row>}
+              {receiptData.parts?.map((p) => <Row key={p.part_id} label={`${p.quantity} × ${p.part_name}`}>{formatPrice(p.total_cost)}</Row>)}
+              {receiptData.status === 'Cancelled' && <Row label={`Wallet refund ${receiptData.refund_reference || ''}`}>{formatPrice(receiptData.refund_amount || 0)}</Row>}
+            </tbody>
+          </table>
+        )}
 
-          <div>
-            <p className="text-text-muted text-xs">Amount Paid</p>
-            <p className="text-text-primary font-semibold text-accent-blue">{formatPrice(receiptData.deposit_amount || receiptData.fee_amount || 0)}</p>
-          </div>
+        {/* Totals */}
+        <table className="w-full border-t-2 border-ink">
+          <caption className="sr-only">Totals</caption>
+          <tbody>
+            {isReservation && vehiclePrice && <Row label="Vehicle Price">{formatPrice(vehiclePrice)}</Row>}
+            <Row label="Amount Paid" strong>{formatPrice(paid)}</Row>
+            {isReservation && balanceDue != null && <Row label="Balance Due at Showroom" strong>{formatPrice(balanceDue)}</Row>}
+            {isReservation && receiptData.refund_amount != null && (
+              <Row label={`Refund ${receiptData.refund_reference || ''}`}>{formatPrice(receiptData.refund_amount)}</Row>
+            )}
+            {balanceAfter != null && <Row label="Balance After">{formatPrice(balanceAfter)}</Row>}
+          </tbody>
+        </table>
 
-          {(receiptData.balance_after ?? receiptData.balance_after_charge) != null && (
-            <div>
-              <p className="text-text-muted text-xs">Balance After</p>
-              <p className="text-text-primary">{formatPrice(receiptData.balance_after ?? receiptData.balance_after_charge)}</p>
-            </div>
-          )}
-
-          {isReservation && receiptData.vehicle?.price && (
-            <div>
-              <p className="text-text-muted text-xs">Vehicle Price</p>
-              <p className="text-text-primary">{formatPrice(receiptData.vehicle.price)}</p>
-            </div>
-          )}
-
-          {isReservation && receiptData.vehicle?.price && receiptData.deposit_amount && (
-            <div>
-              <p className="text-text-muted text-xs">Balance Due at Showroom</p>
-              <p className="text-text-primary font-semibold">
-                {formatPrice(parseFloat(receiptData.vehicle.price) - parseFloat(receiptData.deposit_amount))}
-              </p>
-            </div>
-          )}
-
-          {isReservation && receiptData.hold_days && (
-            <div>
-              <p className="text-text-muted text-xs">Hold Period</p>
-              <p className="text-text-primary">{receiptData.hold_days} days</p>
-            </div>
-          )}
-
-          {isReservation && receiptData.expires_at && (
-            <div>
-              <p className="text-text-muted text-xs">Hold Until</p>
-              <p className="text-text-primary">{formatAccountDateTime(receiptData.expires_at)}</p>
-            </div>
-          )}
-
-          <div>
-            <p className="text-text-muted text-xs">Date</p>
-            <p className="text-text-primary">{isReservation ? formatAccountDateTime(receiptData.created_at) : `${formatAccountDate(receiptData.booking_date)} · ${receiptData.time_slot}`}</p>
-          </div>
-
-          <div>
-            <p className="text-text-muted text-xs">Status</p>
-            <p className="text-text-primary">{receiptData.status}</p>
-          </div>
-        </div>
-
-        {!isReservation && <div className="space-y-2 border-t border-bg-border pt-4 text-sm">
-          {receiptData.technician_name && <p>Technician · {receiptData.technician_name}</p>}
-          {receiptData.estimated_cost != null && <p>Workshop estimate · {formatPrice(receiptData.estimated_cost)}</p>}
-          {receiptData.final_cost != null && <p>Final workshop cost · {formatPrice(receiptData.final_cost)}</p>}
-          {receiptData.parts?.length > 0 && <div><h3 className="font-semibold">Parts used</h3>
-            <ul>{receiptData.parts.map(p => <li key={p.part_id}>{p.quantity} × {p.part_name} · {formatPrice(p.total_cost)}</li>)}</ul></div>}
-          {receiptData.status === 'Cancelled' && <p>Wallet refund · {formatPrice(receiptData.refund_amount || 0)} {receiptData.refund_reference}</p>}
-        </div>}
         {/* Cancellation policy */}
         {isReservation && receiptData.status === 'Active' && (
-          <div className="mt-4 p-3 bg-bg-elevated rounded-lg">
-            <p className="text-xs text-text-secondary">
-              <span className="font-medium text-text-primary">Cancellation Policy:</span>{' '}
-              A 10% cancellation fee applies. You'll receive 90% of your deposit back to your
-              AutoEdge Demo Bank account instantly.
-            </p>
-          </div>
+          <p className="rounded-ae border border-line p-4 text-sm text-ink-muted">
+            <span className="font-semibold text-ink">Cancellation Policy:</span>{' '}
+            A 10% cancellation fee applies. You&apos;ll receive 90% of your deposit back to your
+            AutoEdge Demo Bank account instantly.
+          </p>
         )}
       </div>
 
       {/* Footer with print button */}
-      <div className="px-6 py-4 border-t border-bg-border bg-bg-elevated/50 flex items-center justify-between print:hidden">
-        <p className="text-[10px] text-text-muted">
-          AutoEdge Demo Bank • This is a simulated transaction for a demo project
-        </p>
-        <button
-          onClick={handlePrint}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-text-primary bg-bg-card hover:bg-bg-border border border-bg-border rounded-lg transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18.75 12h.008v.008h-.008V12z" />
-          </svg>
-          Print Receipt
-        </button>
-      </div>
-    </div>
+      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line px-6 py-4">
+        <p className="text-xs text-ink-muted">AutoEdge Demo Bank • This is a simulated transaction for a demo project</p>
+        <div className="ae-print-hide"><SlantButton variant="outline" arrow={false} onClick={handlePrint}>Print Receipt</SlantButton></div>
+      </footer>
+    </article>
   );
 }

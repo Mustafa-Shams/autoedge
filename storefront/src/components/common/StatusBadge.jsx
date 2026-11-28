@@ -20,7 +20,7 @@ const STATUS = {
   // Test drives
   Requested: T.wait, Confirmed: T.info, Scheduled: T.info, Completed: T.good, Declined: T.bad, 'No-show': T.stop,
   // Enquiries
-  Open: T.wait, Replied: T.info, Closed: T.stop,
+  Open: T.wait, Replied: T.info, Answered: T.info, Closed: T.stop,
   // Trade-ins
   Submitted: T.wait, 'Under Review': T.info, 'Offer Made': T.star, Accepted: T.good, Rejected: T.bad, Used: T.good,
   // Service bookings

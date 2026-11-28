@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Badge, CarCard, Icons, Input, LogoMark, Select, Skeleton, SlantButton, cx } from '../../../ui/kit';
 import ReviewForm from '../../reviews/ReviewForm';
-import { formatDate, formatDisplayPrice, formatPrice } from '../../../utils/formatters';
+import { formatDisplayPrice, formatPrice } from '../../../utils/formatters';
+import { formatLocalDate } from '../../../utils/localDates';
 import { fullSpecs, keySpecs, stockStatus } from './specs';
 import { TERM_OPTIONS } from '../../../utils/emi';
 
@@ -123,7 +124,7 @@ export function EmiSection({ inputs, setInputs, result, fullHref, onAskFinance }
   );
 }
 
-/** Reviews: summary, write-a-review (logged in) or log-in link, list and "Load more". Dates use formatDate as before. */
+/** Reviews: summary, write-a-review (logged in) or log-in link, list and "Load more". Dates via utils/localDates (local time). */
 export function ReviewsSection({ vehicleId, loggedIn, reviews, stats, total, onLoadMore, onRefresh }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -165,7 +166,7 @@ export function ReviewsSection({ vehicleId, loggedIn, reviews, stats, total, onL
                     <p className="flex items-center gap-2 text-xs text-ink-muted">
                       <span className="flex items-center gap-1"><Icons.Star className="h-3.5 w-3.5 fill-current text-warning" />
                         <span className="font-semibold text-ink">{review.rating}</span><span className="sr-only">out of 5</span></span>
-                      <span>{formatDate(review.created_at)}</span>
+                      <span><time dateTime={review.created_at}>{formatLocalDate(review.created_at)}</time></span>
                     </p>
                   </div>
                 </div>

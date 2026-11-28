@@ -1,3 +1,9 @@
+/**
+ * PurchaseCheckout — buy a car from the demo wallet (Phase 8b: kit layout; money with two decimals).
+ * Same quote/bank queries, trade-in choice, idempotency key and buyVehicle call as before.
+ * A wrong password (API 403/401 "Incorrect password") shows on the password field and keeps the customer
+ * signed in (the call is a password check, see api/sessionExpiry.js).
+ */
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -6,6 +12,10 @@ import { getCustomer } from '../../store/authStore';
 import { formatPrice } from '../../utils/formatters';
 import PinHint from '../../components/payment/PinHint';
 import BackButton from '../../components/common/BackButton';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { Alert, PasswordInput, Select, SlantButton } from '../../ui/kit';
+
+const WRONG_PASSWORD = 'Incorrect password. Please try again.';
 
 export default function PurchaseCheckout() {
   const { id } = useParams();
@@ -40,35 +50,106 @@ export default function PurchaseCheckout() {
       sessionStorage.removeItem(keyName);
       navigate(`/account/purchases#sale-${data.sale_id}`, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.detail || 'Payment result unavailable. Check My purchases before retrying.');
-      if (err.response?.status === 409) quote.refetch();
+      const status = err.response?.status;
+      const detail = err.response?.data?.detail;
+      const wrongPassword = (status === 401 || status === 403) && /incorrect password/i.test(String(detail || ''));
+      setError(wrongPassword ? WRONG_PASSWORD : (detail || 'Payment result unavailable. Check My purchases before retrying.'));
+      if (status === 409) quote.refetch();
     } finally {
       setBusy(false);
     }
   }
-  return <section className="max-w-xl space-y-5">
-    <BackButton fallback={`/cars/${id}`} label="Back to car" />
-    <Link to="/account/purchases" className="text-accent-blue">My purchases</Link>
-    <h1 className="text-2xl font-bold">Review purchase</h1>
-    {quote.isPending && <p role="status">Loading the current price and wallet balance…</p>}
-    {quote.isError && <p role="alert">{quote.error.response?.data?.detail || 'Checkout could not load.'} <button onClick={() => quote.refetch()} className="underline">Retry</button></p>}
-    {quote.isError && trade && <button onClick={() => setTrade('')} className="underline">Remove trade-in</button>}
-    {offer && !quote.isError && <form onSubmit={pay} className="space-y-4 rounded-ae border border-bg-border bg-bg-card p-5">
-      <h2 className="text-xl font-semibold">{offer.vehicle}</h2>
-      {offer.pending_trades?.map(t => <p key={t.id}>Trade-in #{t.id} · pending credit {formatPrice(t.value)}. Your balance updates after verified intake and selection.</p>)}
-      {offer.trade_ins?.length > 0 && <label className="block">Trade-in<select className="block w-full rounded-lg bg-bg-elevated p-2" value={trade} onChange={e => setTrade(e.target.value)}>
-        <option value="">Continue without trade-in</option>{offer.trade_ins.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>}
-      <dl className="space-y-2">{[['Vehicle price', offer.price], ['Paid deposit', offer.deposit], ['Verified trade-in credit', offer.trade_in_credit], ['Pay now', offer.charge], ['Demo wallet balance', offer.balance]].map(([label, amount]) =>
-        <div className="flex justify-between" key={label}><dt>{label}</dt><dd>{formatPrice(amount)}</dd></div>)}</dl>
-      <p>Collect at the showroom. Staff will verify the car’s VIN at handover.</p>
-      <p>Cancellation before pickup requires manager approval. Your demo wallet receives 20% of the total paid, including your deposit.</p>
-      {offer.trade_in_id && <p>Both parties must agree to return your trade-in. Its value is excluded from the cash and wallet refund.</p>}
-      {Number(offer.excess_at_pickup) > 0 && <p>Separately agreed payment to you at pickup · {formatPrice(offer.excess_at_pickup)}</p>}
-      {Number(offer.balance) < Number(offer.charge) && <Link className="block text-accent-blue" to="/account/bank">Add funds to your demo wallet</Link>}
-      <label className="block">Confirm your account password<input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} className="mt-1 block w-full rounded-lg border border-bg-border bg-bg-elevated p-2" /></label>
-      <PinHint />
-      <button disabled={busy || quote.isFetching || Number(offer.balance) < Number(offer.charge)} className="rounded-ae bg-accent-blue-strong px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? 'Processing…' : `Pay ${formatPrice(offer.charge)} and reserve pickup`}</button>
-    </form>}
-    {error && <p role="alert">{error}</p>}
-  </section>;
+
+  const short = offer && Number(offer.balance) < Number(offer.charge);
+  const rows = offer ? [['Vehicle price', offer.price], ['Paid deposit', offer.deposit], ['Verified trade-in credit', offer.trade_in_credit]] : [];
+
+  return (
+    <section className="max-w-2xl space-y-6">
+      <div className="flex flex-wrap items-center gap-x-6">
+        <BackButton fallback={`/cars/${id}`} label="Back to car" />
+        <Link to="/account/purchases" className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold">My purchases</Link>
+      </div>
+      <header>
+        <p className="ae-label text-ink-muted">Checkout</p>
+        <h1 className="mt-2">Review purchase</h1>
+      </header>
+
+      {quote.isPending && <LoadingSpinner size="sm" text="Loading the current price and wallet balance…" />}
+      {quote.isError && (
+        <Alert tone="error" actions={(
+          <span className="flex flex-wrap gap-4">
+            <button type="button" className="ae-link font-semibold" onClick={() => quote.refetch()}>Retry</button>
+            {trade && <button type="button" className="ae-link font-semibold" onClick={() => setTrade('')}>Remove trade-in</button>}
+          </span>
+        )}>
+          {quote.error.response?.data?.detail || 'Checkout could not load.'}
+        </Alert>
+      )}
+
+      {offer && !quote.isError && (
+        <form onSubmit={pay} className="space-y-6 rounded-ae border border-line p-5 sm:p-8">
+          <h2 className="ae-display text-2xl uppercase">{offer.vehicle}</h2>
+
+          {offer.pending_trades?.map((t) => (
+            <Alert key={t.id} tone="info">Trade-in #{t.id} · pending credit {formatPrice(t.value)}. Your balance updates after verified intake and selection.</Alert>
+          ))}
+          {offer.trade_ins?.length > 0 && (
+            <Select id="checkout-trade" label="Trade-in" value={trade} onChange={(e) => setTrade(e.target.value)}>
+              <option value="">Continue without trade-in</option>
+              {offer.trade_ins.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </Select>
+          )}
+
+          {/* Totals */}
+          <dl className="divide-y divide-line rounded-ae border border-line">
+            {rows.map(([label, amount]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 px-4 py-3 text-sm">
+                <dt className="text-ink-muted">{label}</dt><dd className="ae-tabular font-medium">{formatPrice(amount)}</dd>
+              </div>
+            ))}
+            <div className="flex items-baseline justify-between gap-4 bg-ink/[0.03] px-4 py-3">
+              <dt className="font-semibold">Pay now</dt><dd className="ae-tabular text-lg font-semibold">{formatPrice(offer.charge)}</dd>
+            </div>
+          </dl>
+
+          {/* Pay from */}
+          <div>
+            <p className="ae-label text-ink-muted">Pay from</p>
+            <div className="mt-2 flex items-center justify-between gap-4 rounded-ae bg-night p-4 text-white">
+              <span>
+                <span className="block text-sm font-semibold">AutoEdge Demo Bank · Demo wallet</span>
+                <span className="block text-xs text-night-muted">Available balance</span>
+              </span>
+              <span className="ae-tabular text-xl font-semibold">{formatPrice(offer.balance)}</span>
+            </div>
+            {short && (
+              <Alert tone="error" className="mt-3" actions={<Link className="ae-link font-semibold" to="/account/bank">Add funds to your demo wallet</Link>}>
+                Not enough in your demo wallet: you need {formatPrice(offer.charge)}.
+              </Alert>
+            )}
+          </div>
+
+          <div className="space-y-2 text-sm text-ink-muted">
+            <p>Collect at the showroom. Staff will verify the car’s VIN at handover.</p>
+            <p>Cancellation before pickup requires manager approval. Your demo wallet receives 20% of the total paid, including your deposit.</p>
+            {offer.trade_in_id && <p>Both parties must agree to return your trade-in. Its value is excluded from the cash and wallet refund.</p>}
+            {Number(offer.excess_at_pickup) > 0 && <p>Separately agreed payment to you at pickup · <span className="ae-tabular">{formatPrice(offer.excess_at_pickup)}</span></p>}
+          </div>
+
+          <div>
+            <PasswordInput id="checkout-purchase-password" label="Confirm your account password" required autoComplete="current-password"
+              value={password} onChange={(e) => { setPassword(e.target.value); if (error === WRONG_PASSWORD) setError(''); }}
+              error={error === WRONG_PASSWORD ? error : undefined} />
+            <PinHint />
+          </div>
+
+          {error && error !== WRONG_PASSWORD && <Alert tone="error">{error}</Alert>}
+
+          <SlantButton type="submit" loading={busy} loadingLabel="Processing…" disabled={busy || quote.isFetching || short}>
+            {`Pay ${formatPrice(offer.charge)} and reserve pickup`}
+          </SlantButton>
+        </form>
+      )}
+    </section>
+  );
 }

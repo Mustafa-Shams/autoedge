@@ -10,7 +10,7 @@ import useAuth from '../../hooks/useAuth';
 import BackButton from '../../components/common/BackButton';
 import EmptyState from '../../components/common/EmptyState';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { formatAccountLocale } from '../../utils/accountDates';
+import { formatAccountDayAtTime, formatAccountLocale } from '../../utils/accountDates';
 import { Alert, Badge, Icons, Select, SlantButton } from '../../ui/kit';
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -93,7 +93,7 @@ export default function DealsPage() {
             </div>
           ))}
         </dl>
-        {data.expires_at && <p className="text-sm text-ink-muted">Hold expires {formatAccountLocale(data.expires_at, { dateStyle: 'medium', timeStyle: 'long' })}</p>}
+        {data.expires_at && <p className="text-sm text-ink-muted">Hold expires {formatAccountDayAtTime(data.expires_at)}</p>}
         {data.credits.map((t) => <p key={t.id} className="text-sm">Trade-in #{t.id} · {t.status} · <span className="ae-tabular">{money.format(t.value)}</span></p>)}
         {data.links.length > 0 && (
           <nav className="flex flex-wrap gap-3 pt-2" aria-label="Deal actions">

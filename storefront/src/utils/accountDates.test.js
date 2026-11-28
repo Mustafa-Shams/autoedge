@@ -47,3 +47,11 @@ describe('account dates read API timestamps as UTC and show local time', () => {
     expect(formatAccountLocale(null)).toBe('—');
   });
 });
+
+describe('shared localDates helper (car page review dates)', () => {
+  it('shows review dates in local time without a zone name', async () => {
+    const { formatLocalDate, formatLocalDayAtTime } = await import('./localDates');
+    expect(formatLocalDate('2026-12-12T21:30:00')).toBe(KARACHI ? 'Dec 13, 2026' : 'Dec 12, 2026');
+    expect(formatLocalDayAtTime(NOON_UTC)).not.toMatch(/GMT|UTC|PKT/);
+  });
+});

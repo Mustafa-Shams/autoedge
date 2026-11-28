@@ -61,3 +61,19 @@ body {
 /* Focus ring and reduced motion: see styles/ae-base.css */
 
 :where(dialog) { background-color: transparent; }
+
+/* Printing a receipt (Phase 8b): only the receipt prints, on white, without the site header, menus and footer.
+ * Everything that neither is nor contains the receipt is removed from the layout (no blank extra pages); the
+ * receipt's ancestors lose their padding and minimum heights. */
+@media print {
+  body:has(.ae-print-receipt) { background: #fff !important; }
+  body:has(.ae-print-receipt) *:not(.ae-print-receipt):not(:has(.ae-print-receipt)):not(.ae-print-receipt *) { display: none !important; }
+  body:has(.ae-print-receipt) *:has(.ae-print-receipt) {
+    display: block !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important;
+    max-width: none !important; border: 0 !important; background: #fff !important; position: static !important;
+  }
+  body:has(.ae-print-receipt) .ae-print-receipt { max-width: none !important; border: 0 !important; }
+  body:has(.ae-print-receipt) .ae-print-only { display: block !important; }
+  body:has(.ae-print-receipt) .ae-print-hide { display: none !important; }
+  .ae-print-receipt * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

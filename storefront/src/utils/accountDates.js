@@ -1,20 +1,16 @@
 /**
  * accountDates — the ONE place the account area (and the Reserve modal) formats API dates and times.
- * Every account page goes through these functions.
- *
- * Production (Neon) runs in UTC, so naive API timestamps are UTC instants. `parse` uses the central
- * apiDate.parseApiDate: naive strings are read as UTC, strings with an offset keep it, date-only strings
- * ("2026-12-03") stay calendar days. The result is shown in the viewer's local time zone.
- * The display formats are unchanged (same formatters as before).
+ * Every account page goes through these functions. They build on utils/localDates.js:
+ * naive API timestamps are UTC (production runs in UTC) and are shown in the viewer's local time;
+ * date-only values stay calendar days; no time-zone names are shown. Display formats are unchanged.
  */
-import { parseApiDate } from './apiDate';
-import { formatCountdown, formatDate, formatDateTime, formatRelativeTime } from './formatters';
+import { formatCountdown, formatRelativeTime } from './formatters';
+import { formatLocalDate, formatLocalDateTime, formatLocalDayAtTime, parseLocal } from './localDates';
 
-/** How an API date value becomes a Date (null when missing or invalid). */
-const parse = (value) => parseApiDate(value);
+const parse = parseLocal;
 
-export const formatAccountDate = (value, opts) => formatDate(parse(value), opts);
-export const formatAccountDateTime = (value) => formatDateTime(parse(value));
+export const formatAccountDate = formatLocalDate;
+export const formatAccountDateTime = formatLocalDateTime;
 export const formatAccountRelative = (value) => formatRelativeTime(parse(value));
 export const formatAccountCountdown = (value) => formatCountdown(parse(value));
 
@@ -30,11 +26,5 @@ export function formatAccountDay(date, opts) {
   return d ? d.toLocaleDateString('en-US', opts) : '—';
 }
 
-/** "Sat, Dec 12, 2026 at 5:38 PM" in the viewer's time zone (Reserve modal hold expiry). No zone name. */
-export function formatAccountDayAtTime(value) {
-  const date = parse(value);
-  if (!date) return '—';
-  const day = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(date);
-  const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).format(date);
-  return `${day} at ${time}`;
-}
+/** "Sat, Dec 12, 2026 at 5:38 PM" in the viewer's time zone (Reserve modal and deal hold expiry). No zone name. */
+export const formatAccountDayAtTime = formatLocalDayAtTime;
