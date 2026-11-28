@@ -245,3 +245,7 @@ dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
 .ae-nav-link { position: relative; }
 .ae-nav-link::after { content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.35rem; height: 2px; background: var(--ae-accent); transform: scaleX(0); transform-origin: left; transition: transform var(--ae-dur-base) var(--ae-ease-out); }
 .ae-nav-link:hover::after, .ae-nav-link[aria-current="page"]::after { transform: scaleX(1); }
+
+/* ── Logo loader pulse ── */
+@keyframes ae-logo-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.96); } }
+.ae-logo-pulse { display: inline-flex; animation: ae-logo-pulse 1.4s var(--ae-ease-out) infinite; }

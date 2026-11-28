@@ -34,8 +34,13 @@
   --ae-danger-rgb: 198 40 40;
   --ae-info: #1F5FAD;
   --ae-info-rgb: 31 95 173;
+  --ae-logo-silver: #868D95;
+  --ae-logo-silver-rgb: 134 141 149;
+  --ae-logo-ink: #111418;
+  --ae-logo-ink-rgb: 17 20 24;
   --ae-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
   --ae-font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ae-font-brand: "Cinzel", "Playfair Display", Georgia, serif;
   --ae-radius-sm: 2px;
   --ae-radius: 4px;
   --ae-shadow-card: 0 1px 2px rgb(17 20 24 / 0.06), 0 1px 1px rgb(17 20 24 / 0.04);

@@ -1,7 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import { useNotifications } from '../../contexts/NotificationContext';
-import { Dialog, MenuSquare, Wordmark } from '../../ui/kit';
+import { Dialog, Logo, MenuSquare } from '../../ui/kit';
 import { SHOWROOM } from '../../config/showroom';
 
 /**
@@ -49,7 +49,7 @@ export default function SiteMenu({ open, onClose, wishlistCount = 0, compareCoun
     <Dialog onClose={onClose} label="Site menu">
       <div id="site-menu" className="ae-fade-in flex min-h-full flex-col bg-paper">
         <div className="flex h-16 items-center justify-between border-b border-line bg-surface pl-4 sm:pl-6 lg:pl-8">
-          <Link to="/" onClick={onClose} className="text-ink" aria-label="AutoEdge home"><Wordmark /></Link>
+          <Link to="/" onClick={onClose} aria-label="AutoEdge home"><Logo variant="lockup" size="sm" decorative /></Link>
           <MenuSquare open onClick={onClose} controls="site-menu" />
         </div>
 

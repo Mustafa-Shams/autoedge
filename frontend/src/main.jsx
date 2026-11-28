@@ -5,6 +5,8 @@ import App from "./App.jsx";
 import "@fontsource-variable/inter";
 import "@fontsource/playfair-display/400.css";
 import "@fontsource/playfair-display/500.css";
+import "@fontsource/cinzel/latin-400.css";
+import "@fontsource/cinzel/latin-600.css";
 import "./index.css";
 
 const queryClient = new QueryClient({

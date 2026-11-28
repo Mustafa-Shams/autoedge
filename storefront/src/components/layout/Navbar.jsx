@@ -4,7 +4,7 @@ import useAuth from '../../hooks/useAuth';
 import useCompare from '../../hooks/useCompare';
 import useWishlistCount from '../../hooks/useWishlistCount';
 import { useNotifications } from '../../contexts/NotificationContext';
-import { Button, MenuSquare, Wordmark } from '../../ui/kit';
+import { Button, Logo, MenuSquare } from '../../ui/kit';
 import SiteMenu from './SiteMenu';
 
 /**
@@ -49,9 +49,10 @@ export default function Navbar() {
             : <NavLink to="/login" className={navClass}>Log in</NavLink>}
         </nav>
 
-        {/* Wordmark: left on mobile, centred on desktop */}
-        <Link to="/" className="text-ink lg:absolute lg:left-1/2 lg:-translate-x-1/2" aria-label="AutoEdge home">
-          <Wordmark />
+        {/* Logo lockup: left on mobile, centred on desktop */}
+        <Link to="/" className="lg:absolute lg:left-1/2 lg:-translate-x-1/2" aria-label="AutoEdge home">
+          <span className="sm:hidden"><Logo variant="lockup" size="sm" decorative /></span>
+          <span className="hidden sm:block"><Logo variant="lockup" size="md" decorative /></span>
         </Link>
 
         <div className="ml-auto flex items-center gap-3 lg:ml-0">

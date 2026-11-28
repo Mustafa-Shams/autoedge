@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Icons, Monogram } from '../../ui/kit';
+import { Icons, Logo } from '../../ui/kit';
 import { SHOWROOM } from '../../config/showroom';
 
 /**
@@ -23,9 +23,8 @@ export default function Footer() {
   return (
     <footer className="ae-tiles mt-auto text-white">
       <div className="ae-container py-14 sm:py-16">
-        <Link to="/" className="mx-auto flex w-fit flex-col items-center gap-3 text-white" aria-label="AutoEdge home">
-          <Monogram className="h-12 w-12" />
-          <span className="font-display text-lg uppercase tracking-[0.32em]">AutoEdge</span>
+        <Link to="/" className="mx-auto flex w-fit" aria-label="AutoEdge home">
+          <Logo variant="lockup" size="lg" tone="dark" decorative />
         </Link>
 
         <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">

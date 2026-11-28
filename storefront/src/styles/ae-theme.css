@@ -17,8 +17,11 @@
   --color-warning: var(--ae-warning);
   --color-danger: var(--ae-danger);
   --color-info: var(--ae-info);
+  --color-logo-silver: var(--ae-logo-silver);
+  --color-logo-ink: var(--ae-logo-ink);
   --font-display: var(--ae-font-display);
   --font-sans: var(--ae-font-sans);
+  --font-brand: var(--ae-font-brand);
   --radius-ae-sm: var(--ae-radius-sm);
   --radius-ae: var(--ae-radius);
   --shadow-ae-card: var(--ae-shadow-card);

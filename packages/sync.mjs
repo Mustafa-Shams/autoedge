@@ -11,7 +11,8 @@
  *   packages/ui-kit/src/**          → src/ui/kit/** (components, helpers, their tests)
  *   packages/ui-kit/utils/**        → src/utils/** (central API date util + tests)
  *   packages/ui-kit/dev/**          → src/dev/** (dev-only /__ui gallery)
- *   packages/ui-kit/tooling/**      → scripts/** (Vitest runner for several time zones)
+ *   packages/ui-kit/tooling/**      → scripts/** (Vitest runner, Vite font-preload plugin)
+ *   packages/ui-kit/brand/**        → public/** (favicons, apple-touch-icon, og:image), copied byte for byte
  *
  * Vercel builds each app folder on its own, so apps never import from packages/.
  */
@@ -48,7 +49,7 @@ function cssVariables() {
 function tailwindV4Theme() {
   const lines = ['@theme {'];
   for (const name of Object.keys(tokens.color)) lines.push(`  --color-${name}: var(--ae-${name});`);
-  lines.push('  --font-display: var(--ae-font-display);', '  --font-sans: var(--ae-font-sans);');
+  lines.push('  --font-display: var(--ae-font-display);', '  --font-sans: var(--ae-font-sans);', '  --font-brand: var(--ae-font-brand);');
   for (const name of Object.keys(tokens.radius)) lines.push(`  --radius-${name}: var(${radiusVar(name)});`);
   for (const name of Object.keys(tokens.shadow)) lines.push(`  --shadow-${name}: var(${shadowVar(name)});`);
   lines.push('  --ease-ae-out: var(--ae-ease-out);');
@@ -68,7 +69,7 @@ function tailwindV3Module() {
   }
   const theme = {
     colors,
-    fontFamily: { display: ['var(--ae-font-display)'], sans: ['var(--ae-font-sans)'] },
+    fontFamily: { display: ['var(--ae-font-display)'], sans: ['var(--ae-font-sans)'], brand: ['var(--ae-font-brand)'] },
     borderRadius: Object.fromEntries(Object.keys(tokens.radius).map((k) => [k, `var(${radiusVar(k)})`])),
     boxShadow: Object.fromEntries(Object.keys(tokens.shadow).map((k) => [k, `var(${shadowVar(k)})`])),
     transitionTimingFunction: { 'ae-out': 'var(--ae-ease-out)' },
@@ -113,6 +114,14 @@ for (const app of APPS) {
     if (managed) managedDirs.push(`${app}/${dest}`);
   }
 }
+// Brand assets (favicons, touch icon, og:image) are copied byte for byte into each app's public folder.
+const binaries = new Map();
+for (const app of APPS) {
+  for (const file of listFiles(join(here, 'ui-kit', 'brand'))) {
+    if (app === 'frontend' && file === 'og-image.png') continue; // social sharing image: storefront only
+    binaries.set(`${app}/public/${file.replace(/\\/g, '/')}`, join(here, 'ui-kit', 'brand', file));
+  }
+}
 outputs.set('storefront/src/styles/ae-theme.css', CSS_HEADER + tailwindV4Theme());
 outputs.set('frontend/tailwind.ae-tokens.js', tailwindV3Module());
 
@@ -129,6 +138,17 @@ for (const [rel, content] of outputs) {
     console.log('wrote', rel);
   }
 }
+for (const [rel, source] of binaries) {
+  const target = join(root, rel);
+  const want = readFileSync(source);
+  if (existsSync(target) && readFileSync(target).equals(want)) continue;
+  if (check) drift.push(rel);
+  else {
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, want);
+    console.log('wrote', rel);
+  }
+}
 // Files left in managed folders that no longer have a source.
 for (const dir of managedDirs) {
   for (const file of listFiles(join(root, dir))) {
@@ -141,5 +161,5 @@ if (drift.length) {
     + '\nRun: node packages/sync.mjs');
   process.exit(1);
 }
-if (check) console.log(`Shared UI copies match packages/ (${outputs.size} files).`);
-else console.log(`Shared UI copies up to date (${outputs.size} files). Source: ${relative(root, here)}`);
+if (check) console.log(`Shared UI copies match packages/ (${outputs.size + binaries.size} files).`);
+else console.log(`Shared UI copies up to date (${outputs.size + binaries.size} files). Source: ${relative(root, here)}`);

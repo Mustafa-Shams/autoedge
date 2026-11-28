@@ -8,7 +8,7 @@ import { useState } from 'react';
 import {
   Badge, Button, Card, Carousel, Checkbox, Drawer, IconButton, Icons, Input, Lightbox, MenuSquare, Modal,
   Pagination, Reveal, SectionTitle, Select, ShowMore, Skeleton, SkeletonCard, SlantButton, Spinner, StageTracker,
-  Tag, TextLink, Textarea, Wordmark, Monogram,
+  Tag, TextLink, Textarea, Logo, LogoLoader,
 } from '../ui/kit';
 import { formatApiDateTime } from '../utils/apiDate';
 
@@ -64,7 +64,7 @@ export default function UiGallery() {
   return (
     <div className="min-h-screen bg-paper font-sans text-ink" data-gallery={AE_UI_GALLERY_MARKER}>
       <header className="flex items-center justify-between border-b border-line bg-surface pl-4 sm:pl-8">
-        <Wordmark />
+        <Logo variant="lockup" size="md" />
         <div className="flex items-center gap-3">
           <span className="hidden sm:block"><Button variant="line" size="sm">Book test drive</Button></span>
           <MenuSquare open={menu} onClick={() => setMenu((o) => !o)} />
@@ -78,6 +78,24 @@ export default function UiGallery() {
           development builds.
         </p>
       </div>
+
+      <Block title="Logo (supplied shield, inlined; wordmark in Cinzel)">
+        <Row label="mark">
+          {['xs', 'sm', 'md', 'lg', 'xl'].map((s) => <Logo key={s} size={s} label={`AutoEdge ${s}`} />)}
+        </Row>
+        <Row label="lockup">
+          <Logo variant="lockup" size="sm" /><Logo variant="lockup" size="md" /><Logo variant="lockup" size="lg" />
+        </Row>
+        <Row label="loader"><LogoLoader compact /></Row>
+        <Row label="favicons">
+          {[16, 32, 64, 160].map((px) => (
+            <span key={px} className="inline-flex items-end gap-2">
+              <span className="inline-flex items-center justify-center bg-surface p-2 ring-1 ring-line"><img src={px >= 64 ? '/favicon-large.svg' : '/favicon.svg'} width={px} height={px} alt={`Favicon ${px}px on white`} /></span>
+              <span className="inline-flex items-center justify-center bg-night p-2"><img src={px >= 64 ? '/favicon-large.svg' : '/favicon.svg'} width={px} height={px} alt={`Favicon ${px}px on dark`} /></span>
+            </span>
+          ))}
+        </Row>
+      </Block>
 
       <Block title="Colour tokens">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
@@ -223,7 +241,7 @@ export default function UiGallery() {
       </Block>
 
       <Block title="On dark (night)" dark>
-        <Row><span className="text-white"><Wordmark /></span><Monogram className="h-12 w-12 text-white" /></Row>
+        <Row><Logo variant="lockup" size="lg" tone="dark" /><Logo size="lg" /></Row>
         <Row><SlantButton>Contact</SlantButton><SlantButton state="hover">Hover</SlantButton><SlantButton disabled>Disabled</SlantButton><SlantButton loading>Show more</SlantButton><Button variant="onDark">Outline on dark</Button></Row>
         <Row><Tag tone="onDark">Label on dark (accent-on-dark)</Tag><a href="#top" className="text-sm text-accent-on-dark underline">Link on dark</a></Row>
         <SectionTitle tone="dark" eyebrow="Dark section">Why AutoEdge</SectionTitle>

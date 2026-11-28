@@ -23,7 +23,11 @@ export const aeTheme = {
     "success": "rgb(var(--ae-success-rgb) / <alpha-value>)",
     "warning": "rgb(var(--ae-warning-rgb) / <alpha-value>)",
     "danger": "rgb(var(--ae-danger-rgb) / <alpha-value>)",
-    "info": "rgb(var(--ae-info-rgb) / <alpha-value>)"
+    "info": "rgb(var(--ae-info-rgb) / <alpha-value>)",
+    "logo": {
+      "silver": "rgb(var(--ae-logo-silver-rgb) / <alpha-value>)",
+      "ink": "rgb(var(--ae-logo-ink-rgb) / <alpha-value>)"
+    }
   },
   "fontFamily": {
     "display": [
@@ -31,6 +35,9 @@ export const aeTheme = {
     ],
     "sans": [
       "var(--ae-font-sans)"
+    ],
+    "brand": [
+      "var(--ae-font-brand)"
     ]
   },
   "borderRadius": {
