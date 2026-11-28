@@ -39,10 +39,11 @@ body {
 }
 
 /* Scrollbar styling for dark theme */
-::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: #0D0F17; }
-::-webkit-scrollbar-thumb { background: #2A2D3E; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #4A4F6A; }
+/* Light scrollbars (Phase 6 fixes): the old navy/black ones showed as dark bands inside light dialogs. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #EFEFEF; }
+::-webkit-scrollbar-thumb { background: #B3B8BF; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #868D95; }
 
 /* Focus ring and reduced motion: see styles/ae-base.css */
 

@@ -166,7 +166,7 @@ export function RadioGroup({ label, hint, error, name, value, onChange, options 
   const errorId = error ? `${groupName}-error` : undefined;
   const cols = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4' }[columns] || 'grid-cols-2 sm:grid-cols-4';
   return (
-    <fieldset className={cx('space-y-2', className)} aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+    <fieldset className={cx('min-w-0 space-y-2', className)} aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
       aria-invalid={error ? true : undefined} disabled={disabled}>
       {label && <legend className="ae-label mb-2 text-ink-muted">{label}</legend>}
       <div className={cx('grid gap-2', cols)}>
@@ -204,7 +204,7 @@ export function StarRatingInput({ label = 'Rating', value = 0, onChange, error, 
   const errorId = error ? `s${auto}-error` : undefined;
   const hintId = hint ? `s${auto}-hint` : undefined;
   return (
-    <fieldset className={cx('space-y-1.5', className)} aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+    <fieldset className={cx('min-w-0 space-y-1.5', className)} aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
       aria-invalid={error ? true : undefined}>
       <legend className="ae-label mb-1 text-ink-muted"><LabelText label={label} required={required} /></legend>
       <div className="flex flex-wrap items-center gap-1" onMouseLeave={() => setHover(0)}>

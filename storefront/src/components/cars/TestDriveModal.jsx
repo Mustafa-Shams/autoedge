@@ -30,17 +30,6 @@ function formatDateStr(d) {
   return d.toISOString().split('T')[0];
 }
 
-function formatDateLabel(d) {
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  if (formatDateStr(d) === formatDateStr(today)) return 'Today';
-  if (formatDateStr(d) === formatDateStr(tomorrow)) return 'Tomorrow';
-
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-}
-
 const CHOICE = 'inline-flex min-h-[44px] items-center justify-center rounded-ae-sm border text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 export default function TestDriveModal({ isOpen, onClose, vehicle }) {
@@ -129,7 +118,7 @@ export default function TestDriveModal({ isOpen, onClose, vehicle }) {
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-ae-sm border border-line p-4">
             <div><dt className="ae-label text-ink-muted">Vehicle</dt><dd className="mt-0.5 font-medium text-ink">{vehicleName}</dd></div>
             <div><dt className="ae-label text-ink-muted">Date</dt>
-              <dd className="mt-0.5 font-medium text-ink">{selectedDate ? formatDateLabel(selectedDate) + ', ' + formatDateStr(selectedDate) : '—'}</dd></div>
+              <dd className="mt-0.5 font-medium text-ink">{selectedDate ? selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</dd></div>
             <div><dt className="ae-label text-ink-muted">Time</dt><dd className="ae-tabular mt-0.5 font-medium text-ink">{selectedTime || '—'}</dd></div>
             <div><dt className="ae-label text-ink-muted">Status</dt><dd className="mt-0.5 font-medium text-warning">Awaiting Confirmation</dd></div>
           </dl>
@@ -150,8 +139,8 @@ export default function TestDriveModal({ isOpen, onClose, vehicle }) {
         </>
       )}>
       <div className="space-y-6">
-        {/* Date picker — horizontal scroll */}
-        <fieldset>
+        {/* Date picker — horizontal scroll (min-w-0: a fieldset must not widen the modal body) */}
+        <fieldset className="min-w-0">
           <legend className="ae-label mb-2 text-ink-muted">Select date</legend>
           <div className="ae-no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
             {validDates.slice(0, 14).map((d) => {
@@ -169,7 +158,7 @@ export default function TestDriveModal({ isOpen, onClose, vehicle }) {
         </fieldset>
 
         {/* Time slots */}
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="ae-label mb-2 text-ink-muted">Select time slot</legend>
           {loadingSlots ? (
             <p className="flex items-center gap-2 py-4 text-sm text-ink-muted" role="status"><Spinner /> Loading available slots…</p>

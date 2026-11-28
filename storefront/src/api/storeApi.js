@@ -1,4 +1,5 @@
 import api from './axiosInstance';
+import { PASSWORD_CHECK } from './sessionExpiry';
 
 // ── Auth (no token needed) ──────────────────────────────────────────
 
@@ -10,7 +11,7 @@ export const checkEmail = (email) => api.get('/store/auth/check-email', { params
 
 export const getProfile = () => api.get('/store/me');
 export const updateProfile = (data) => api.put('/store/me', data);
-export const changePassword = (data) => api.post('/store/me/change-password', data);
+export const changePassword = (data) => api.post('/store/me/change-password', data, PASSWORD_CHECK);
 
 // ── Bank ────────────────────────────────────────────────────────────
 
@@ -21,12 +22,12 @@ export const getSensitiveBankDetails = () => api.get('/store/bank/sensitive');
 
 // ── Reservations ────────────────────────────────────────────────────
 
-export const createReservation = (data) => api.post('/store/reservations', data);
+export const createReservation = (data) => api.post('/store/reservations', data, PASSWORD_CHECK);
 export const getPurchaseQuote = (vehicleId, reservationId, tradeId) =>
   api.get(`/store/purchases/quote/${vehicleId}`, { params: { reservation_id: reservationId, trade_in_id: tradeId || undefined } });
 export const respondToInspection = (id, version, accept) =>
   api.post(`/store/trade-ins/${id}/inspection-response`, { version, accept });
-export const buyVehicle = (data) => api.post('/store/purchases', data);
+export const buyVehicle = (data) => api.post('/store/purchases', data, PASSWORD_CHECK);
 export const getPurchases = () => api.get('/store/purchases');
 export const requestPurchaseCancellation = (id, agreeTradeReturn) =>
   api.post(`/store/purchases/${id}/cancel`, { agree_trade_return: agreeTradeReturn });
@@ -68,7 +69,7 @@ export const deleteGarageCar = (id) => api.delete(`/store/garage/${id}`);
 
 // ── Service Bookings ────────────────────────────────────────────────
 
-export const createServiceBooking = (data) => api.post('/store/service-bookings', data);
+export const createServiceBooking = (data) => api.post('/store/service-bookings', data, PASSWORD_CHECK);
 export const getServiceBookings = (params) => api.get('/store/service-bookings', { params });
 export const getServiceBookingReceipt = (id) => api.get(`/store/service-bookings/${id}/receipt`);
 export const cancelServiceBooking = (id) => api.post(`/store/service-bookings/${id}/cancel`);

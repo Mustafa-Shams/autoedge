@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { isExpiredSession } from './sessionExpiry';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -16,19 +17,17 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 → redirect to login
+// Handle 401 → redirect to login (expired session). A 401 from a password-confirmation call (passwordCheck)
+// is a wrong password: the form shows its own message and the customer stays signed in (sessionExpiry.js).
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error.response?.status === 401) {
-      const isStoreRoute = error.config?.url?.startsWith('/store/');
-      if (isStoreRoute) {
-        sessionStorage.removeItem('customer_token');
-        sessionStorage.removeItem('customer');
-        const currentPath = window.location.pathname;
-        if (currentPath !== '/login' && currentPath !== '/signup') {
-          window.location.href = `/login?next=${encodeURIComponent(currentPath)}`;
-        }
+    if (isExpiredSession(error)) {
+      sessionStorage.removeItem('customer_token');
+      sessionStorage.removeItem('customer');
+      const currentPath = window.location.pathname;
+      if (currentPath !== '/login' && currentPath !== '/signup') {
+        window.location.href = `/login?next=${encodeURIComponent(currentPath)}`;
       }
     }
     return Promise.reject(error);
