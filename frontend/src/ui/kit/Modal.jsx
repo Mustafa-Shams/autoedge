@@ -14,6 +14,8 @@ const EXIT_MS = 180;
  * Phones: full-height sheet (the body scrolls, the footer actions stay in view). From 640px: centred panel with a max width. Serif uppercase title (labels the dialog;
  * never an h1), optional eyebrow and description, 44px close button, scrolling body and a footer for the actions.
  * Pass `onSubmit` to make body + footer one <form> (submit buttons in the footer work).
+ * Footer rule (every dialog): list Cancel first and the primary last. Phones: both full width, stacked, primary on
+ * top. From 640px: two equal columns side by side, primary on the right.
  * `dismissible={false}` (dirty or submitting form) ignores backdrop clicks; Esc and Close still work unless
  * `escClose={false}` (a payment in flight). Enter: fade + short rise; exit plays before unmount. None with reduced motion.
  * Render with `open`.
@@ -56,7 +58,7 @@ export default function Modal({
           </div>
           <div className={cx('flex-1 overflow-y-auto px-5 py-5 sm:px-6', bodyClassName)}>{children}</div>
           {footer && (
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface px-5 py-4 sm:px-6">{footer}</div>
+            <div className="ae-modal-footer border-t border-line bg-surface px-5 py-4 sm:px-6">{footer}</div>
           )}
         </Body>
       </div>

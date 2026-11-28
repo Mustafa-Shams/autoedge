@@ -58,7 +58,10 @@ export default function ServiceInfoPage() {
                   <h3 className="ae-display mt-4 text-xl uppercase leading-tight">{svc.name}</h3>
                   <p className="ae-tabular mt-2 text-lg font-semibold">{formatDisplayPrice(svc.base_price)}</p>
                   <ul className="mt-3 space-y-1.5 text-sm text-ink-muted">
-                    <li className="flex items-center gap-2"><Icons.Clock className="h-4 w-4 shrink-0" />~{svc.estimated_minutes} minutes</li>
+                    {/* The API field is duration_minutes; the row is hidden when it is missing. */}
+                    {svc.duration_minutes != null && (
+                      <li className="flex items-center gap-2"><Icons.Clock className="h-4 w-4 shrink-0" />~{svc.duration_minutes} minutes</li>
+                    )}
                     <li className="flex items-center gap-2"><Icons.Wallet className="h-4 w-4 shrink-0" />Booking fee: {formatPrice(svc.booking_fee)}</li>
                     {svc.required_specialty && (
                       <li className="flex items-center gap-2"><Icons.Key className="h-4 w-4 shrink-0" />Requires: {svc.required_specialty}</li>
@@ -102,13 +105,13 @@ export default function ServiceInfoPage() {
       {/* CTA */}
       <section aria-labelledby="book-title" className="bg-night py-16 text-white sm:py-20">
         <Reveal className="ae-container flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-xl">
+          <div className="max-w-xl lg:max-w-md lg:shrink">
             <h2 id="book-title" className="ae-display text-3xl uppercase sm:text-4xl">Ready to book?</h2>
             <p className="mt-3 text-night-muted">
               Create an account to schedule service appointments, track your bookings, and manage your garage.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center justify-start gap-4 lg:shrink-0 lg:flex-nowrap">
             {loggedIn ? (
               <SlantButton as={Link} to={BOOK_PATH}>Book a service</SlantButton>
             ) : (

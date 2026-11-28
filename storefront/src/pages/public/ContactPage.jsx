@@ -81,7 +81,7 @@ export default function ContactPage() {
               Messages go to the right team: sales for cars and finance, service reception for repairs, reception for
               everything else. You can follow the reply in your account.
             </p>
-            <SlantButton onClick={startEnquiry} className="mt-6">{loggedIn ? 'Write a message' : 'Log in to send a message'}</SlantButton>
+            <SlantButton onClick={startEnquiry} className="mt-6">{loggedIn ? 'Write a message' : 'Log in to message'}</SlantButton>
           </div>
           <Alert tone="warning" title="Demo project">
             This is not a real dealership. For vehicle-related questions in this demo, use the in-app enquiry system.

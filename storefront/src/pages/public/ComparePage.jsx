@@ -28,7 +28,7 @@ const SPEC_ROWS = [
   { key: 'drivetrain', label: 'Drivetrain' },
   { key: 'seats', label: 'Seats' },
   { key: 'mileage_km', label: 'Mileage', format: (v) => v != null ? `${formatNumber(v)} km` : '—' },
-  { key: 'stock_quantity', label: 'Stock' },
+  { key: 'stock_quantity', label: 'Units in stock' },
 ];
 
 const display = (spec, v) => (spec.format ? spec.format(v[spec.key]) : (v[spec.key] ?? '—'));
@@ -45,7 +45,7 @@ function CarHead({ v, onRemove }) {
           className="aspect-[4/3] w-full rounded-ae-sm" />
       </Link>
       <p className="ae-label mt-4 text-ink-muted">{v.make}</p>
-      <h2 className="ae-display mt-1 text-xl uppercase leading-tight">
+      <h2 className="ae-display mt-1 line-clamp-2 min-h-[2.5em] text-xl uppercase leading-tight">
         <Link to={`/cars/${v.vehicle_id}`} className="hover:text-accent">{v.model} <span className="text-ink-muted">{v.year}</span></Link>
       </h2>
       <p className="ae-tabular mt-2 text-lg font-semibold">{formatDisplayPrice(v.price)}</p>
@@ -183,15 +183,18 @@ export default function ComparePage() {
                 <Icons.ChevronRight className="h-4 w-4" />Scroll sideways to see every car
               </p>
             )}
-            <div ref={scroller} className="overflow-x-auto" tabIndex={scrollable ? 0 : undefined}
+            {/* Phones: each car column is (screen − labels) wide and snaps in beside the sticky labels, so a car is never
+                hidden under them. From 640px all columns share the width equally (table-fixed), so photos, names,
+                prices and rows line up. */}
+            <div ref={scroller} className="snap-x snap-mandatory scroll-pl-28 overflow-x-auto sm:scroll-pl-44" tabIndex={scrollable ? 0 : undefined}
               role={scrollable ? 'region' : undefined} aria-label={scrollable ? 'Comparison table, scrolls sideways' : undefined}>
-              <table className="w-full min-w-[640px] border-collapse text-left">
+              <table className="ae-compare-table table-fixed border-collapse text-left" style={{ '--cars': count }}>
                 <caption className="sr-only">Comparison of {vehicles.map((v) => `${v.year} ${v.make} ${v.model}`).join(', ')}</caption>
                 <thead>
                   <tr>
-                    <td className="sticky left-0 z-10 w-32 bg-paper sm:w-44" />
+                    <td className="sticky left-0 z-10 w-28 bg-paper sm:w-44" />
                     {vehicles.map((v) => (
-                      <th key={v.vehicle_id} scope="col" className="min-w-[220px] px-3 pb-6 align-top font-normal">
+                      <th key={v.vehicle_id} scope="col" className="snap-start px-3 pb-6 align-top font-normal">
                         <CarHead v={v} onRemove={handleRemove} />
                       </th>
                     ))}
@@ -204,7 +207,7 @@ export default function ComparePage() {
                     return (
                       <tr key={spec.key} className={cx('border-t border-line', differs && 'bg-accent/[0.04]')}>
                         <th scope="row" className={cx('sticky left-0 z-10 py-3 pr-4 text-sm font-normal text-ink-muted', differs ? 'bg-[#FDF7F7]' : 'bg-paper')}>
-                          <span className="flex items-center gap-2">
+                          <span className="flex flex-col items-start gap-1 break-words sm:flex-row sm:items-center sm:gap-2">
                             {spec.label}
                             {differs && <span className="ae-label rounded-ae-sm bg-accent px-1.5 text-[10px] text-white">Differs</span>}
                           </span>

@@ -257,3 +257,12 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **EMI custom price:** the page had no validation messages; a custom price of 0 or less now shows "Enter a vehicle price above $0 to see the monthly payment." (icon + text). The maths and results are unchanged ($0.00 as before). "Ask about finance" keeps its existing behaviour (login when logged out; no action when logged in, existing TODO).
 - **Dates:** none of the Phase 7 pages shows a date or time.
 - **Measured contrast (new pairings):** page text ink on white 17.4; subtitles, labels and spec labels ink-muted 6.0; "Differs" tag white on accent 7.15; differing row tint #FDF7F7 with ink 16.8 and ink-muted 5.8; EMI summary white on night 19.7 and night-muted 9.0; legend text ink 17.4 (bar colours are decorative, amounts are in the legend); range sliders accent 7.15 (boundary at least 3:1); service and trade-in night cards white 19.7 / night-muted 9.0; step numbers accent 7.15 (decorative, step text also in the heading); map placeholder night-muted on night 9.0 and accent-on-dark 6.24. Automated audits of compare, EMI, service, trade-in, about, contact and 404: 0 failures (split-button text excluded as the known false positive).
+
+## November 28 — Phase 7 fixes
+
+- **Dialog footer rule (kit Modal, every dialog):** footers list Cancel first and the primary last. Phones: both buttons full width, stacked, primary on top. From 640px: two equal columns side by side, primary on the right. Labels stay on one line (tighter split-button padding in footers).
+- **Compare columns:** table-fixed with equal car columns, so photos, names (two lines reserved), prices and rows line up; on phones each car column is exactly the width beside the 7rem label column and snaps into place, so the sticky labels never cover a car. The stock row reads "Units in stock". On phones the "Differs" tag sits under the label.
+- **Service minutes:** the API field is `duration_minutes` (the old page read `estimated_minutes`, which does not exist, so it showed "~ minutes"). The row is hidden when the value is missing.
+- **Service CTA band:** the text column narrows from 1024px and the buttons stay on one row; below that they wrap left-aligned with equal gaps.
+- **Contact:** the logged-out button reads "Log in to message" (fits one line at 390).
+- **EMI "Ask about finance" when logged in:** checked on `main`; it does nothing there either (same handler with the `// TODO: prefilled enquiry in P40` comment). Not changed.
