@@ -4,15 +4,15 @@ import Spinner from './Spinner';
 import { ChevronRight } from './icons';
 
 /*
- * Slanted button (styles in ae-base.css). The container is skewed -12deg; the label and arrow stay upright.
- *   variant: primary (red body with green/white tricolour edge) | outline | onDark | ghost | white | split
- *   icon:    icon-only square (pass `label` for its accessible name)
- * Hover widens the green band, darkens the red and nudges the arrow; outline/onDark gain the tricolour edge on hover.
- * `split` keeps the owner's earlier image-reference style (separate green bar that rises on hover).
- * Works as <button>, <a> or a router <Link> via `as`. `state` forces hover/focus for the /__ui gallery.
+ * Slanted button (styles in ae-base.css).
+ *   variant: primary (default) = the owner's SPLIT style: red parallelogram with a separate green bar that rises on hover
+ *            ('split' is an alias) | tricolour (skewed -12deg, green/white/red flag edge) | outline | onDark | ghost | white
+ *   icon:    icon-only (pass `label` for its accessible name); works with every variant
+ *   arrow:   split shows an arrow only when `arrow` is passed; the skewed variants show one unless `arrow={false}`
+ * Text is never skewed. Works as <button>, <a> or a router <Link> via `as`. `state` forces hover/focus for the /__ui gallery.
  */
 const VARIANT = {
-  primary: '',
+  tricolour: '',
   outline: 'ae-slant--outline',
   onDark: 'ae-slant--on-dark',
   ghost: 'ae-slant--ghost',
@@ -20,18 +20,21 @@ const VARIANT = {
 };
 
 export default function SlantButton({
-  as: Component = 'button', variant = 'primary', icon, label, loading = false, disabled = false, arrow = true, state,
+  as: Component = 'button', variant = 'primary', icon, label, loading = false, disabled = false, arrow, state,
   className = '', children, type, onClick, ...props
 }) {
   const inactive = disabled || loading;
   const isButton = Component === 'button';
-  const split = variant === 'split';
-  const base = split ? 'ae-split' : cx('ae-slant', VARIANT[variant] ?? '', icon && 'ae-slant--icon');
+  const split = variant === 'primary' || variant === 'split';
+  const showArrow = !icon && !loading && (split ? arrow === true : arrow !== false);
+  const base = split
+    ? cx('ae-split', icon && 'ae-split--icon')
+    : cx('ae-slant', VARIANT[variant] ?? '', icon && 'ae-slant--icon');
   const content = (
     <>
       {loading && <Spinner />}
       {icon && !loading ? icon : (loading ? 'Loading…' : children)}
-      {arrow && !icon && !loading && !split && <ChevronRight className="ae-slant-arrow h-4 w-4" />}
+      {showArrow && <ChevronRight className={cx(split ? 'ae-split-arrow' : 'ae-slant-arrow', 'h-4 w-4')} />}
     </>
   );
   return (

@@ -283,16 +283,17 @@ Interim: pages are still the old dark design inside the new light shell; this is
 
 paper/surface #FFFFFF, ink #1A1A1A, line #E6E6E6, accent #B0101E, accent-hover #8A0C18, accent-on-dark #F0626B, stripe #008C45, night #0B0B0D, night-2 #18181E, focus #1F6FEB, danger #C62828, logo-silver #868D95, logo-ink #111418. Storefront legacy aliases in `index.css` were remapped so no blue remains outside the focus ring: `accent-blue` #F5828A (hover #F9AAB0), `accent-blue-strong` = accent, `status-scheduled` #D1D5DB, bank card #8A0C18 to #3A050B; all `focus:` rings use the focus token. Measured ratios are in DECISIONS.md (Phase 3) and in the gallery's "Measured contrast" grid.
 
-### 13.2 Slanted button (`SlantButton`, `.ae-slant` in base.css)
+### 13.2 Slanted button (`SlantButton`, styles in base.css)
 
-- Container `skewX(-12deg)`; `.ae-slant-inner` counter-skews so the label and arrow are upright.
-- Edge drawn by one gradient: green `--ae-slant-green` 4px, white 2px, then the body (`--ae-slant-fill`). Hover: green 7px, body accent-hover, arrow +4px; 240ms ease-ae-out. Active: scale .97. Focus: 2px focus-colour outline, 3px offset, always visible.
-- Variants: `primary`, `outline` (ink line; flag edge and a light fill only on hover), `ghost`, `onDark` (white line), `white` (white body, red text, for the red band), `split` (the earlier owner reference, kept as a variant), and icon-only (`icon` + `label` → square 44px with aria-label).
-- Disabled and loading keep the shape (desaturated); loading shows a spinner. `state="hover|focus"` is for the gallery only.
+**Default primary = split** (the owner's own choice; it overrides the Phase 3 brief). `variant="primary"` (or the alias `"split"`, class `.ae-split`): a red parallelogram leaning like "\" (skewX 30deg) with a separate 8px green bar 10px to its left. At rest the green bar sits 12px lower; on hover or keyboard focus it rises, the red drops 2px and darkens to accent-hover, so they line up. The text is never skewed. No arrow unless `arrow` is passed (then it moves 4px on hover). Focus: 2px focus-colour outline 3px outside. Disabled and loading keep the shapes, desaturated, with no movement. Reduced motion removes the transition. Icon-only (`icon` + `label`): a 44px red body plus the green bar (used by the floating scroll-to-top, with a shape-following drop shadow).
+
+**Optional `variant="tricolour"`** (Phase 3 brief, class `.ae-slant`): container `skewX(-12deg)` with an upright label; edge green 4px, white 2px, then the red body; hover widens green to 7px, darkens the red and moves the arrow 4px (240ms); active scale .97; arrow unless `arrow={false}`.
+
+**Other variants** use the skewed `.ae-slant` shape: `outline` (ink line; flag edge and a light fill only on hover), `ghost`, `onDark` (white line), `white` (white body, red text, for the red band), and icon-only (square 44px). `state="hover|focus"` is for the gallery only.
 
 ### 13.3 Car card (`CarCard`, packages/ui-kit)
 
-4:3 photo on a night gradient (shield at 30% when there is no photo); status badge; optional compare toggle; make label, serif model + year, price, spec list; slanted "View" or a custom `footer`. Out of stock: grayscale photo, night overlay and a "Request this car" footer. `SkeletonCard` matches its box. Used on Home now, on the Cars list in Phase 4.
+4:3 photo on a night gradient (shield at 30% when there is no photo); status badge; optional compare toggle; make label, serif model + year, price, spec list; slanted "View" (split primary) or a custom `footer`. Out of stock: grayscale photo, night overlay and a "Request this car" footer. `SkeletonCard` matches its box. Used on Home now, on the Cars list in Phase 4.
 
 ### 13.4 Home structure (`pages/public/HomePage.jsx`)
 

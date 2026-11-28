@@ -176,3 +176,10 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **Body-type counts** are shown only when the loaded list covers the whole catalogue (no extra endpoint, D4).
 - **Danger vs accent:** still close (lightness ratio 1.27); errors always carry an icon. Open for the owner.
 - **Measured contrast (Phase 3):** accent-on-dark #F0626B 6.24 on night, 5.61 on night-2, 5.07 on bg-elevated; white on accent 7.15, on accent-hover 9.78; bank card text 9.78 / 17.41; scheduled status 12.0; logo silver 3.36 on white and 5.86 on night (graphic, not text); logo tagline 6.0 on paper and 8.95 on night; hero text over the scrim at least 7:1 (scrim must be at least 62% night; 55% measured 4.35 and was rejected); white 85% on red 5.44; night-muted on night-2 8.05; white on tile scrim 7.56. Contrast audit of Home's non-photo sections, header and footer: 0 failures.
+
+## November 28 — button correction (before Phase 4)
+
+- **Owner chose the SPLIT style as the default primary button, overriding the Phase 3 brief.** `SlantButton` `variant="primary"` (alias `"split"`) now renders the split style everywhere it is used as primary (hero, hero fallback, car card "View", floating scroll-to-top, gallery). The three-band flag-edge button stays available as the optional `variant="tricolour"`. Outline, ghost, onDark, white and icon variants are unchanged.
+- Split keeps the owner's original details: no arrow by default (`arrow` adds one), green bar drops 12px at rest.
+- New: icon-only split (44px red body plus green bar) for the floating scroll-to-top; its rectangular box shadow was replaced by a drop shadow that follows the shapes.
+- The header "Browse cars", footer "Scroll to the top", menu and CTA-band buttons use the outline/onDark/white variants (not primary), so they are unchanged. Forms use the rectangular `Button`, not `SlantButton`.

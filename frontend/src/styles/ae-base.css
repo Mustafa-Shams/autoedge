@@ -55,7 +55,7 @@
   .ae-section { padding-block: 128px; }
 }
 
-/* ── Slanted button (Phase 3 spec) ──
+/* ── Tricolour slanted button (Phase 3 brief; optional variant="tricolour", plus outline/onDark/ghost/white/icon) ──
  * The container is skewed (-12deg); .ae-slant-inner counter-skews the label and arrow so text stays upright.
  * Primary: one gradient paints the tricolour edge (green 4px, white 2px) and the red body. The white band always
  * sits between green and red, so it is visible on white pages and on night sections alike.
@@ -155,7 +155,7 @@
   .ae-slant, .ae-slant-arrow { transition: none; }
 }
 
-/* ── Split slanted button (owner image reference of 2026-11-28, kept as variant="split") ──
+/* ── Split slanted button: the DEFAULT primary (owner's own choice, 2026-11-28; variant="primary" or "split") ──
  * A red parallelogram leaning like "\" (skewX 30deg) with a separate thin green bar to its left.
  * At rest the green bar sits lower than the red; on hover/focus it rises and the red drops ~2px so both line up.
  * Both shapes are pseudo-elements inside the button box (the box reserves room for the slant), so nothing spills
@@ -217,6 +217,9 @@
 .ae-split .ae-split-arrow { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
 .ae-split:hover .ae-split-arrow, .ae-split.is-hover .ae-split-arrow { transform: translateX(4px); }
 .ae-split:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
+/* Icon-only: the red body is a 44px parallelogram, the green bar keeps its place on the left. */
+.ae-split--icon { padding: 0 var(--ae-split-k) 0 calc(var(--ae-split-k) + var(--ae-split-green) + var(--ae-split-gap)); }
+.ae-split--icon > span { width: var(--ae-touch); justify-content: center; }
 /* Disabled and loading: same shapes, desaturated, no movement. */
 .ae-split[aria-disabled="true"], .ae-split:disabled { cursor: not-allowed; color: rgb(255 255 255 / 0.9); }
 .ae-split[aria-disabled="true"]::before, .ae-split:disabled::before,

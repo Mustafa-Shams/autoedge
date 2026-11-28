@@ -32,7 +32,7 @@ const CONTRAST = [
   ['success on paper', 'var(--ae-success)', 'var(--ae-paper)', '5.3'],
 ];
 const VARIANTS = [
-  ['primary', 'Primary'], ['outline', 'Outline'], ['ghost', 'Ghost'],
+  ['primary', 'Primary (split, default)'], ['tricolour', 'Tricolour (optional)'], ['outline', 'Outline'], ['ghost', 'Ghost'],
 ];
 const NOW = 'Book test drive';
 const sampleCar = { make: 'Toyota', model: 'Camry', year: 2023, priceLabel: '$28,500', specs: ['2023', '12,400 km', 'Petrol'] };
@@ -146,7 +146,7 @@ export default function UiGallery() {
         <div className="mt-4 flex flex-wrap gap-6"><Tag>Small label</Tag><Tag tone="accent">Accent label</Tag></div>
       </Block>
 
-      <Block title="Slanted buttons on white (tricolour edge; hover widens the green band)">
+      <Block title="Slanted buttons on white (default primary is split: green bar rises on hover)">
         {VARIANTS.map(([variant, name]) => (
           <Row key={variant} label={name}>
             {STATES.map((st) => <SlantButton key={st || 'd'} variant={variant} state={st}>{st || NOW}</SlantButton>)}
@@ -156,15 +156,15 @@ export default function UiGallery() {
         ))}
         <Row label="Icon">
           {STATES.map((st) => <SlantButton key={st || 'd'} state={st} icon={<Icons.ChevronRight className="h-5 w-5" />} label={`Next (${st || 'default'})`} />)}
+          <SlantButton variant="tricolour" icon={<Icons.ChevronRight className="h-5 w-5" />} label="Next (tricolour)" />
           <SlantButton variant="outline" icon={<Icons.ArrowUp className="h-5 w-5" />} label="Scroll to the top" />
           <SlantButton icon={<Icons.Pause className="h-4 w-4" />} label="Pause" disabled />
         </Row>
-        <Row label="Link"><SlantButton as="a" href="#top">Go to cars</SlantButton><SlantButton as="a" href="#top" variant="outline" arrow={false}>Browse cars</SlantButton></Row>
-        <Row label="Split (earlier owner reference)"><SlantButton variant="split">Go to showroom</SlantButton><SlantButton variant="split" state="hover">Hover</SlantButton></Row>
+        <Row label="Link"><SlantButton as="a" href="#top">Go to cars</SlantButton><SlantButton as="a" href="#top" arrow>With arrow</SlantButton><SlantButton as="a" href="#top" variant="outline" arrow={false}>Browse cars</SlantButton></Row>
       </Block>
 
       <Block title="Slanted buttons on night" dark>
-        {[['primary', 'Primary'], ['onDark', 'On dark']].map(([variant, name]) => (
+        {[['primary', 'Primary (split)'], ['tricolour', 'Tricolour'], ['onDark', 'On dark']].map(([variant, name]) => (
           <Row key={variant} label={name}>
             {STATES.map((st) => <SlantButton key={st || 'd'} variant={variant} state={st}>{st || NOW}</SlantButton>)}
             <SlantButton variant={variant} disabled>Disabled</SlantButton>
