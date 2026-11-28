@@ -289,6 +289,10 @@
 .ae-toast { animation: ae-toast-in 240ms var(--ae-ease-out) both; }
 @media (prefers-reduced-motion: reduce) { .ae-toast { animation: none; } }
 
+/* ── Range slider (EMI page): accent fill, 44px touch height, visible focus ring ── */
+.ae-range { accent-color: var(--ae-accent); min-height: 44px; cursor: pointer; background: transparent; }
+.ae-range:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; border-radius: 4px; }
+
 /* ── Scroll containers without a visible scrollbar (still scrollable by touch, wheel and keyboard focus) ── */
 .ae-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .ae-no-scrollbar::-webkit-scrollbar { display: none; }

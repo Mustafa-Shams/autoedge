@@ -2,17 +2,18 @@
  * ComparePage — side-by-side 2-3 vehicles, all specs.
  * Spec 11.2, 11.4 — IDs from query string, synced with localStorage compare.
  * Remove/Clear buttons update URL + localStorage + counter in Navbar.
+ * Phase 7: page-title band, one column per car (photo, serif title, display price, rating, stock badge, Buy now /
+ * restock link, remove), spec rows in the detail-page table style with rows that differ marked, labels sticky on the
+ * left while the cars scroll sideways on small screens (with a hint). Same API call, URL and compare storage.
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { compareVehicles } from '../../api/publicApi';
-import ImageWithFallback from '../../components/common/ImageWithFallback';
-import StarRating from '../../components/common/StarRating';
-import StockBadge from '../../components/cars/StockBadge';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
-import BackButton from '../../components/common/BackButton';
 import useCompare from '../../hooks/useCompare';
+import PageHeader from '../../components/layout/PageHeader';
+import { stockStatus } from '../../components/cars/detail/specs';
 import { formatDisplayPrice, formatNumber } from '../../utils/formatters';
+import { Alert, Badge, CarImage, Icons, LogoMark, Reveal, Skeleton, SlantButton, cx } from '../../ui/kit';
 
 const SPEC_ROWS = [
   { key: 'price', label: 'Price', format: (v) => formatDisplayPrice(v) },
@@ -30,6 +31,43 @@ const SPEC_ROWS = [
   { key: 'stock_quantity', label: 'Stock' },
 ];
 
+const display = (spec, v) => (spec.format ? spec.format(v[spec.key]) : (v[spec.key] ?? '—'));
+
+function CarHead({ v, onRemove }) {
+  const name = `${v.year} ${v.make} ${v.model}`;
+  const status = stockStatus(v.stock_quantity);
+  const rating = parseFloat(v.avg_rating) || 0;
+  return (
+    <div className="flex h-full flex-col">
+      <Link to={`/cars/${v.vehicle_id}`} tabIndex={-1} aria-hidden="true" className="block">
+        {/* Always show main_image_url as the compare card cover (Decision #23) */}
+        <CarImage src={v.main_image_url} width={600} sizes="(min-width: 1024px) 25vw, 60vw" markHeight={48}
+          className="aspect-[4/3] w-full rounded-ae-sm" />
+      </Link>
+      <p className="ae-label mt-4 text-ink-muted">{v.make}</p>
+      <h2 className="ae-display mt-1 text-xl uppercase leading-tight">
+        <Link to={`/cars/${v.vehicle_id}`} className="hover:text-accent">{v.model} <span className="text-ink-muted">{v.year}</span></Link>
+      </h2>
+      <p className="ae-tabular mt-2 text-lg font-semibold">{formatDisplayPrice(v.price)}</p>
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+        <Icons.Star className="h-4 w-4 fill-current text-warning" />
+        <span className="font-semibold text-ink">{rating.toFixed(1)}</span> ({v.review_count})
+      </p>
+      <div className="mt-2"><Badge tone={status.tone}>{status.label}</Badge></div>
+      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4">
+        <Link className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold"
+          to={v.stock_quantity > 0 ? `/account/checkout/${v.vehicle_id}` : `/cars/${v.vehicle_id}`}>
+          {v.stock_quantity > 0 ? 'Buy now' : 'View restock options'}
+        </Link>
+        <button type="button" onClick={() => onRemove(v.vehicle_id)} aria-label={`Remove ${name} from the comparison`}
+          className="ae-label inline-flex min-h-[44px] items-center gap-1.5 text-ink-muted hover:text-accent">
+          <Icons.Close className="h-4 w-4" />Remove
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function ComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { compareIds, clear, toggle } = useCompare();
@@ -37,6 +75,8 @@ export default function ComparePage() {
   const [loading, setLoading] = useState(false);
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState(null);
+  const [scrollable, setScrollable] = useState(false);
+  const scroller = useRef(null);
 
   // Get IDs from query string or from compare hook
   const idsParam = searchParams.get('ids');
@@ -85,129 +125,111 @@ export default function ComparePage() {
     };
     fetchData();
     return () => { active = false; };
-  }, [ids.join(','), retry]);
+  }, [ids.join(','), retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading) return <LoadingSpinner fullPage text="Loading comparison…" />;
+  // Show the "scroll sideways" hint only when the table is wider than the screen.
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return undefined;
+    const measure = () => setScrollable(node.scrollWidth > node.clientWidth + 2);
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(node);
+    return () => observer?.disconnect();
+  }, [vehicles.length, loading]);
+
+  const count = vehicles.length;
+  const subtitle = ids.length >= 2
+    ? `Side-by-side comparison of ${ids.length} selected cars. Rows where the cars differ are marked.`
+    : 'Side-by-side comparison of selected vehicles';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <BackButton fallback="/cars" label="Back to Cars" className="mb-4" />
+    <div className="bg-paper text-ink">
+      <PageHeader crumbs={[{ label: 'Cars', to: '/cars' }, { label: 'Compare' }]} eyebrow="Compare" title="Compare cars"
+        subtitle={subtitle}
+        actions={ids.length > 0 && (
+          <SlantButton variant="outline" arrow={false} onClick={handleClear}><Icons.Close className="h-4 w-4" />Clear selection</SlantButton>
+        )} />
 
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-text-primary mb-1">Compare Cars</h1>
-          <p className="text-text-secondary">Side-by-side comparison of selected vehicles</p>
-        </div>
-        {ids.length > 0 && (
-          <button
-            onClick={handleClear}
-            className="text-sm text-accent-blue hover:text-accent-blue-hover transition-colors"
-          >
-            Clear selection
-          </button>
+      <div className="ae-container pb-20 pt-8">
+        {error && (
+          <Alert tone="error" className="mb-6"
+            actions={<button type="button" className="ae-link font-semibold" onClick={() => setRetry((n) => n + 1)}>Retry</button>}>
+            {error}
+          </Alert>
         )}
-      </div>
 
-      {error && (
-        <div className="bg-status-cancelled/10 border border-status-cancelled/20 rounded-xl p-4 mb-6">
-          <p className="text-sm text-status-cancelled">{error} <button className="underline" onClick={() => setRetry(n => n + 1)}>Retry</button></p>
-        </div>
-      )}
-
-      {ids.length < 2 ? (
-        <div className="text-center py-16">
-          <svg className="w-16 h-16 text-text-muted mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-          </svg>
-          <h2 className="text-xl font-semibold text-text-primary mb-2">Pick at least 2 cars to compare</h2>
-          <p className="text-text-secondary mb-6">
-            Go to the inventory page and select 2–3 cars using the compare checkbox on each card.
-          </p>
-          <Link
-            to="/cars"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white font-semibold rounded-xl transition-colors"
-          >
-            Browse Cars
-          </Link>
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            {/* Vehicle headers */}
-            <thead>
-              <tr>
-                <th className="w-40 p-3" />
-                {vehicles.map((v) => (
-                  <th key={v.vehicle_id} className="p-3 text-center min-w-[220px]">
-                    <div className="bg-bg-card border border-bg-border rounded-xl overflow-hidden">
-                      <Link to={`/cars/${v.vehicle_id}`}>
-                        {/* Always show main_image_url as the compare card cover (Decision #23) */}
-                        <ImageWithFallback
-                          src={v.main_image_url}
-                          alt={`${v.year} ${v.make} ${v.model}`}
-                          className="w-full h-36 object-cover"
-                          fallbackClassName="w-full h-36"
-                        />
-                      </Link>
-                      <div className="p-3">
-                        <Link to={`/cars/${v.vehicle_id}`} className="text-sm font-semibold text-text-primary hover:text-accent-blue transition-colors">
-                          {v.year} {v.make} {v.model}
-                        </Link>
-                        <div className="flex items-center justify-center gap-1 mt-1">
-                          <StarRating rating={parseFloat(v.avg_rating) || 0} size="xs" />
-                          <span className="text-[10px] text-text-muted">({v.review_count})</span>
-                        </div>
-                        <div className="mt-2">
-                          <StockBadge stock={v.stock_quantity} />
-                          <Link className="block mt-2 text-sm text-accent-blue underline" to={v.stock_quantity > 0 ? `/account/checkout/${v.vehicle_id}` : `/cars/${v.vehicle_id}`}>{v.stock_quantity > 0 ? 'Buy now' : 'View restock options'}</Link>
-                        </div>
-                        <button
-                          onClick={() => handleRemove(v.vehicle_id)}
-                          className="mt-2 text-xs text-status-cancelled hover:text-status-cancelled/80 transition-colors"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            {/* Spec rows */}
-            <tbody>
-              {SPEC_ROWS.map((spec, i) => (
-                <tr key={spec.key} className={i % 2 === 0 ? 'bg-bg-card/30' : ''}>
-                  <td className="p-3 text-sm font-medium text-text-secondary border-r border-bg-border">
-                    {spec.label}
-                  </td>
-                  {vehicles.map((v) => {
-                    const val = v[spec.key];
-                    const display = spec.format ? spec.format(val) : (val ?? '—');
+        {ids.length < 2 ? (
+          <Reveal className="flex flex-col items-center px-4 py-16 text-center">
+            <div className="opacity-25"><LogoMark height={88} /></div>
+            <h2 className="ae-display mt-6 text-2xl uppercase">
+              {ids.length === 1 ? 'Pick one more car to compare' : 'Pick 2 or 3 cars to compare'}
+            </h2>
+            <p className="mt-3 max-w-md text-ink-muted">
+              {ids.length === 1
+                ? 'One car is selected. Choose another with the compare button on any car card; you can compare up to 3.'
+                : 'Go to the inventory page and select 2–3 cars using the compare checkbox on each card.'}
+            </p>
+            <SlantButton as={Link} to="/cars" className="mt-8">Browse cars</SlantButton>
+          </Reveal>
+        ) : loading ? (
+          <div className="grid gap-6 sm:grid-cols-3" aria-busy="true" aria-label="Loading comparison">
+            {ids.map((id) => <div key={id} className="space-y-3"><Skeleton aspect="4 / 3" /><Skeleton lines={3} /></div>)}
+          </div>
+        ) : count > 0 && (
+          <>
+            {scrollable && (
+              <p className="mb-3 flex items-center gap-2 text-sm text-ink-muted" aria-hidden="true">
+                <Icons.ChevronRight className="h-4 w-4" />Scroll sideways to see every car
+              </p>
+            )}
+            <div ref={scroller} className="overflow-x-auto" tabIndex={scrollable ? 0 : undefined}
+              role={scrollable ? 'region' : undefined} aria-label={scrollable ? 'Comparison table, scrolls sideways' : undefined}>
+              <table className="w-full min-w-[640px] border-collapse text-left">
+                <caption className="sr-only">Comparison of {vehicles.map((v) => `${v.year} ${v.make} ${v.model}`).join(', ')}</caption>
+                <thead>
+                  <tr>
+                    <td className="sticky left-0 z-10 w-32 bg-paper sm:w-44" />
+                    {vehicles.map((v) => (
+                      <th key={v.vehicle_id} scope="col" className="min-w-[220px] px-3 pb-6 align-top font-normal">
+                        <CarHead v={v} onRemove={handleRemove} />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {SPEC_ROWS.map((spec) => {
+                    const values = vehicles.map((v) => String(display(spec, v)));
+                    const differs = new Set(values).size > 1;
                     return (
-                      <td key={v.vehicle_id} className="p-3 text-sm text-text-primary text-center">
-                        {display}
-                      </td>
+                      <tr key={spec.key} className={cx('border-t border-line', differs && 'bg-accent/[0.04]')}>
+                        <th scope="row" className={cx('sticky left-0 z-10 py-3 pr-4 text-sm font-normal text-ink-muted', differs ? 'bg-[#FDF7F7]' : 'bg-paper')}>
+                          <span className="flex items-center gap-2">
+                            {spec.label}
+                            {differs && <span className="ae-label rounded-ae-sm bg-accent px-1.5 text-[10px] text-white">Differs</span>}
+                          </span>
+                        </th>
+                        {vehicles.map((v, i) => (
+                          <td key={v.vehicle_id} className="ae-tabular px-3 py-3 text-sm font-medium text-ink">{values[i]}</td>
+                        ))}
+                      </tr>
                     );
                   })}
-                </tr>
-              ))}
-
-              {/* Description row */}
-              <tr className="bg-bg-card/30">
-                <td className="p-3 text-sm font-medium text-text-secondary border-r border-bg-border align-top">
-                  Description
-                </td>
-                {vehicles.map((v) => (
-                  <td key={v.vehicle_id} className="p-3 text-xs text-text-secondary text-left">
-                    {v.description ? (v.description.length > 200 ? v.description.slice(0, 200) + '…' : v.description) : '—'}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
+                  {/* Description row */}
+                  <tr className="border-y border-line">
+                    <th scope="row" className="sticky left-0 z-10 bg-paper py-3 pr-4 align-top text-sm font-normal text-ink-muted">Description</th>
+                    {vehicles.map((v) => (
+                      <td key={v.vehicle_id} className="px-3 py-3 align-top text-sm leading-relaxed text-ink-muted">
+                        {v.description ? (v.description.length > 200 ? v.description.slice(0, 200) + '…' : v.description) : '—'}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

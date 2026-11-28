@@ -5,7 +5,7 @@
  * debounce, wishlist/compare/restock behaviour and scroll restore are unchanged.
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getVehicles, getVehicleFilters } from '../../api/publicApi';
 import { requestRestock, getWishlist, addToWishlist, removeFromWishlist } from '../../api/storeApi';
 import { useQuery } from '@tanstack/react-query';
@@ -13,11 +13,12 @@ import CarGrid, { CarGridEmpty, CarGridSkeleton } from '../../components/cars/Ca
 import FilterBar from '../../components/cars/FilterBar';
 import { EMPTY_FILTERS, activeFilterKeys } from '../../components/cars/filters';
 import CompareBar from '../../components/cars/CompareBar';
+import PageHeader from '../../components/layout/PageHeader';
 import useCompare from '../../hooks/useCompare';
 import useDebounce from '../../hooks/useDebounce';
 import useAuth from '../../hooks/useAuth';
 import { errorMessage } from '../../utils/errors';
-import { Icons, SectionTitle, SlantButton, usePrefersReducedMotion } from '../../ui/kit';
+import { Icons, SlantButton, usePrefersReducedMotion } from '../../ui/kit';
 
 const PAGE_SIZE = 12;
 
@@ -224,20 +225,8 @@ export default function InventoryPage() {
       Object.keys(sessionStorage).filter((k) => k.startsWith('catalog-scroll:')).forEach((k) => sessionStorage.removeItem(k));
       sessionStorage.setItem('catalog-scroll:' + location.search, String(window.scrollY));
     }}>
-      {/* Page title band */}
-      <section className="border-b border-line bg-paper">
-        <div className="ae-container pb-8 pt-6 sm:pb-10 sm:pt-8">
-          <nav aria-label="Breadcrumb">
-            <ol className="flex items-center gap-2 text-sm text-ink-muted">
-              <li><Link to="/" className="inline-flex min-h-[44px] items-center hover:text-accent">Home</Link></li>
-              <li aria-hidden="true"><Icons.ChevronRight className="h-3.5 w-3.5" /></li>
-              <li aria-current="page" className="text-ink">Cars</li>
-            </ol>
-          </nav>
-          <SectionTitle level={1} size="page" eyebrow="AutoEdge showroom" className="mt-2">Cars in stock</SectionTitle>
-          <p className="mt-3 text-ink-muted" aria-live="polite">{countText}</p>
-        </div>
-      </section>
+      {/* Page title band (shared) */}
+      <PageHeader crumbs={[{ label: 'Cars' }]} eyebrow="AutoEdge showroom" title="Cars in stock" subtitle={countText} live />
 
       <FilterBar filters={filters} filterOptions={filterOptions} onFiltersChange={handleFiltersChange} />
 

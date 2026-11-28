@@ -1,6 +1,6 @@
 # AutoEdge UI specification (Phase 0)
 
-Status: **approved; Phases 1–6 built** (foundation, storefront shell, Home, Cars list, Car detail, forms/modals/auth; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+Status: **approved; Phases 1–7 built** (foundation, storefront shell, Home, Cars list, Car detail, forms/modals/auth, other public pages; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
 
 Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
 
@@ -407,3 +407,33 @@ Reserve modal, test drive (date and slot choices as pressed buttons, taken slots
 ### 16.6 Dates and times shown on the storefront (apiDate.js still not wired)
 
 Car detail review dates (`formatDate`); reserve modal "Hold expires …" (`toLocaleString`, full date and long time); test-drive modal day buttons and success date (`toLocaleDateString`, local dates); account pages: bank transactions, deals, enquiries list and thread, new service booking, notifications, purchases, reservations (incl. countdown), my reviews, service bookings, test drives, trade-ins (incl. countdown); receipts. All unchanged.
+
+## 17. Phase 7 as built (other public pages)
+
+### 17.1 Audit (all data, behaviour and API calls kept)
+
+| Route | Data and actions | API |
+|---|---|---|
+| /compare | ids from `?ids=` or the compare store; per car: photo, name, rating, stock, Buy now / View restock options, Remove; spec rows (price … stock) + description; Clear selection; empty state below 2 cars | `GET /public/vehicles/compare?ids=` |
+| /emi-calculator | car picker (all cars, search when more than 5, "Enter a custom price"), `?vehicle=` / `?price=`, down payment 0–80 %, rate 0–25 %, term 12–84 months; EMI, breakdown, composition bar; Ask about finance (logged out: login; logged in: no action, existing TODO); disclaimer | `GET /public/vehicles` (paged) |
+| /service | service types (name, base price, minutes, booking fee, specialty), technicians, CTA | `GET /public/service-types`, `GET /public/technicians` |
+| /trade-in | four steps, what you need, how the estimate works, Create account CTA, log-in hint, demo notice | — |
+| /about | story, figures, five points, demo notice | (now) `GET /public/vehicles`, service types, technicians for live counts |
+| /contact | phone, address, hours (config/showroom.js), enquiry hint, demo notice, quick links | (now) the existing enquiry modal (`POST /store/enquiries`) |
+| * (404) | message, Back, Go home, Browse cars | — |
+
+No terms or privacy pages exist. None of these pages shows a date or time.
+
+### 17.2 Shared page-title band
+
+`components/layout/PageHeader.jsx` (extracted from the Phase 4 Cars page, which now uses it): breadcrumb Home › … › current, eyebrow, the single serif uppercase h1 (`SectionTitle level={1}`), one-line subtitle (optional aria-live), optional actions. Used by Cars, Compare, EMI, Service, Trade-in, About, Contact and 404.
+
+### 17.3 Pages
+
+- **Compare:** one column per car (CarImage 4:3, make label, serif model + year, display price, rating, kit Badge, Buy now / View restock options, Remove with the car name in its label); spec rows in the detail-page table style; rows whose values differ get a red "Differs" tag and a light tint (text, not colour alone); labels stay sticky on the left while the cars scroll sideways, with a "Scroll sideways to see every car" hint when the table is wider than the screen; skeleton while loading; error alert with Retry; empty state "Pick 2 or 3 cars to compare" (or "Pick one more car" with one selected) with a split "Browse cars".
+- **EMI:** Loan details card (kit Select/Input, accent range sliders with values, term as a RadioGroup), a night summary card with the monthly EMI, breakdown list, composition bar with a text legend (amounts), split "Ask about finance", warning notice. Same maths (`utils/emi.js`).
+- **Service:** numbered sections with service cards (real prices only), technician cards, a night CTA band.
+- **Trade-in:** four numbered steps with large serif numbers, checklist, night "How we estimate value" card, split "Create account to start" (/signup, as before).
+- **About:** story, live counts, the five points, night showroom block ("(demo)" kept) with Contact us, demo notice, credit "Design inspiration: formulaauto.dk".
+- **Contact:** showroom details and hours, a map placeholder (no embed), "Send us a message" opening the existing enquiry modal (log in first when logged out), demo notice, quick links.
+- **404:** the page-title band with the same three actions.
