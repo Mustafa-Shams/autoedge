@@ -125,14 +125,14 @@ export default function ProfilePage() {
       <section aria-labelledby="password-title" className="rounded-ae border border-line p-6 sm:p-8">
         <h2 id="password-title" className="ae-display text-2xl uppercase">Change password</h2>
         {pwMsg.text && !pwMsg.field && <Alert tone={pwMsg.type === 'success' ? 'success' : 'error'} className="mt-5">{pwMsg.text}</Alert>}
-        <form onSubmit={handlePwSubmit} className="mt-6 grid max-w-xl gap-6">
+        <form onSubmit={handlePwSubmit} className="mt-6 grid gap-6 sm:grid-cols-2">
           <PasswordInput id="current_password" name="current_password" label="Current password" value={pwForm.current_password}
-            onChange={handlePwChange} required autoComplete="current-password" error={pwFieldError('current_password')} />
+            onChange={handlePwChange} required autoComplete="current-password" error={pwFieldError('current_password')} className="sm:col-span-2" />
           <PasswordInput id="new_password" name="new_password" label="New password" value={pwForm.new_password}
             onChange={handlePwChange} placeholder="At least 8 characters" required autoComplete="new-password" />
           <PasswordInput id="confirm_password" name="confirm_password" label="Confirm new password" value={pwForm.confirm_password}
             onChange={handlePwChange} required autoComplete="new-password" error={pwFieldError('confirm_password')} />
-          <div>
+          <div className="sm:col-span-2">
             <SlantButton type="submit" loading={savingPw} loadingLabel="Changing…">Change Password</SlantButton>
           </div>
         </form>

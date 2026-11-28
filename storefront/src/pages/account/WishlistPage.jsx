@@ -12,7 +12,7 @@ import StockBadge from '../../components/cars/StockBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { formatDisplayPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
-import { Alert } from '../../ui/kit';
+import { Alert, CarImage } from '../../ui/kit';
 
 export default function WishlistPage() {
   const [items, setItems] = useState([]);
@@ -91,12 +91,8 @@ export default function WishlistPage() {
           {items.map((item) => (
             <div key={item.vehicle_id} className="bg-bg-card border border-bg-border rounded-ae p-4 flex items-center gap-4">
               <Link to={`/cars/${item.vehicle_id}`} className="flex-shrink-0">
-                <ImageWithFallback
-                  src={item.main_image_url}
-                  alt={`${item.year} ${item.make} ${item.model}`}
-                  className="w-24 h-16 sm:w-32 sm:h-20 rounded-lg object-cover"
-                  fallbackClassName="w-24 h-16 sm:w-32 sm:h-20 rounded-lg"
-                />
+                <CarImage src={item.main_image_url} alt={`${item.year} ${item.make} ${item.model}`} width={320} sizes="128px" markHeight={28}
+                  className="aspect-[4/3] w-24 rounded-ae-sm sm:w-32" />
               </Link>
               <div className="flex-1 min-w-0">
                 <Link to={`/cars/${item.vehicle_id}`} className="text-sm font-semibold text-text-primary hover:text-accent-blue transition-colors">
@@ -107,7 +103,7 @@ export default function WishlistPage() {
                   <StockBadge stock={item.stock_quantity} />
                 </div>
                 <div className="mt-2">
-                  <Link className="text-sm text-accent-blue underline" to={item.stock_quantity > 0 ? `/account/checkout/${item.vehicle_id}` : `/cars/${item.vehicle_id}`}>{item.stock_quantity > 0 ? 'Buy now' : 'View restock options'}</Link>
+                  <Link className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold" to={item.stock_quantity > 0 ? `/account/checkout/${item.vehicle_id}` : `/cars/${item.vehicle_id}`}>{item.stock_quantity > 0 ? 'Buy now' : 'View restock options'}</Link>
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   {item.fuel_type && <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-elevated text-text-muted">{item.fuel_type}</span>}

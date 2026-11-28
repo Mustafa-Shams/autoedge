@@ -19,6 +19,7 @@
 
 /* ── Typography helpers ── */
 .ae-display {
+  font-variant-numeric: lining-nums;
   font-family: var(--ae-font-display);
   font-weight: 400;
   line-height: 1.05;
@@ -284,14 +285,14 @@
   .ae-modal-panel, .ae-modal-panel.is-leaving { animation: none; }
 }
 
-/* ── Modal footer: one rule for every dialog. Phones: stacked full width, primary (last child) on top.
- *    From 640px: equal columns side by side. ── */
+/* ── Modal footer: one rule for every dialog. Buttons size to their label (never clipped, no fixed width).
+ *    Below 480px: stacked, full width, primary (last child) on top. From 480px: one row, right-aligned,
+ *    wrapping onto a second row only if the labels do not fit. ── */
 .ae-modal-footer { display: flex; flex-direction: column-reverse; gap: 1.25rem 0.75rem; }
 .ae-modal-footer > * { width: 100%; justify-content: center; margin-bottom: 0; white-space: nowrap; }
-/* Split primary in a footer: tighter side padding so labels fit one line in a half-width column. */
-.ae-modal-footer > .ae-split { padding-left: calc(var(--ae-split-k) * 2 + var(--ae-split-green) + var(--ae-split-gap) + 0.5rem); padding-right: 1.75rem; }
-@media (min-width: 640px) {
-  .ae-modal-footer { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; }
+@media (min-width: 480px) {
+  .ae-modal-footer { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .ae-modal-footer > * { width: auto; flex: 0 0 auto; }
 }
 
 /* ── Toast (kit Toast) ── */
@@ -302,6 +303,15 @@
 /* ── Compare table: labels 7rem (11rem from 640px); phones size every car column to the space beside the labels. ── */
 .ae-compare-table { width: calc(7rem + var(--cars, 2) * (100vw - 2rem - 7rem)); }
 @media (min-width: 640px) { .ae-compare-table { width: 100%; } }
+
+/* ── Page header with an action (account pages): the title block takes the row first, so on phones the
+ *    action or filter wraps under it; action labels never wrap. ── */
+.ae-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 1.5rem; }
+.ae-page-head > :first-child { flex: 1 1 18rem; min-width: 0; }
+.ae-page-head > :not(:first-child) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.ae-page-head .ae-split, .ae-page-head .ae-slant { white-space: nowrap; }
+.ae-select { min-height: 44px; border-radius: var(--ae-radius-sm, 4px); border: 1px solid color-mix(in srgb, var(--ae-ink-muted) 50%, transparent); background: var(--ae-paper); color: var(--ae-ink); padding: 0 2rem 0 0.75rem; font-size: 0.875rem; }
+.ae-select:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; }
 
 /* ── Range slider (EMI page): accent fill, 44px touch height, visible focus ring ── */
 .ae-range { accent-color: var(--ae-accent); min-height: 44px; cursor: pointer; background: transparent; }

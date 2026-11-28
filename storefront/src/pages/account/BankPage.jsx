@@ -23,12 +23,24 @@ const TXN_TYPE_FILTERS = [
 
 const PAGE_SIZE = 15;
 
+// Only the car name inside the sentence is a link (to the receipt / purchase), plus "Deal #N".
+const CAR_IN_TEXT = /\b(?:19|20)\d{2} [^()·—,]+?(?=\s*(?:\(|·|—|,|$))/;
+
 function StatementDescription({ txn }) {
   const path = txn.sale_id ? `/account/purchases#sale-${txn.sale_id}`
     : txn.reservation_id ? `/account/receipts/reservation/${txn.reservation_id}`
     : txn.service_booking_id ? `/account/receipts/service/${txn.service_booking_id}` : null;
-  return <>{path ? <Link className="text-accent-blue underline" to={path}>{txn.description}</Link> : txn.description}
-    {txn.deal_id && <Link className="ml-2 underline" to={`/account/deals/${txn.deal_id}`}>Deal #{txn.deal_id}</Link>}</>;
+  const text = txn.description || '';
+  const m = path ? CAR_IN_TEXT.exec(text) : null;
+  return (
+    <>
+      {m ? (
+        <>{text.slice(0, m.index)}<Link className="ae-link font-semibold" to={path}>{m[0]}</Link>{text.slice(m.index + m[0].length)}</>
+      ) : text}
+      {path && !m && <> <Link className="ae-link font-semibold" to={path}>View</Link></>}
+      {txn.deal_id && <> · <Link className="ae-link font-semibold" to={`/account/deals/${txn.deal_id}`}>Deal #{txn.deal_id}</Link></>}
+    </>
+  );
 }
 
 export default function BankPage() {
@@ -221,7 +233,7 @@ export default function BankPage() {
             <select aria-label="Filter wallet transactions"
               value={txnFilter}
               onChange={(e) => setTxnFilter(e.target.value)}
-              className="px-3 py-1.5 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus"
+              className="ae-select"
             >
               {TXN_TYPE_FILTERS.map((f) => (
                 <option key={f.value} value={f.value}>{f.label}</option>
@@ -242,12 +254,12 @@ export default function BankPage() {
         ) : (
           <>
             {/* Desktop table */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="hidden overflow-x-auto xl:block">
+              <table className="w-full table-fixed text-sm">
+                <colgroup><col className="w-44" /><col /><col className="w-28" /><col className="w-28" /><col className="w-32" /></colgroup>
                 <thead>
                   <tr className="bg-bg-elevated text-text-muted text-xs uppercase tracking-wider">
-                    <th className="px-4 py-3 text-left font-medium">Date</th>
-                    <th className="px-4 py-3 text-left font-medium">Reference</th>
+                    <th className="px-4 py-3 text-left font-medium">Date · Reference</th>
                     <th className="px-4 py-3 text-left font-medium">Description</th>
                     <th className="px-4 py-3 text-right font-medium">Debit</th>
                     <th className="px-4 py-3 text-right font-medium">Credit</th>
@@ -259,13 +271,11 @@ export default function BankPage() {
                     const isDebit = txn.direction === 'Debit';
                     return (
                       <tr key={txn.transaction_id || idx} className="hover:bg-bg-elevated/50 transition-colors">
-                        <td className="px-4 py-3 text-text-secondary whitespace-nowrap">
-                          {formatAccountDateTime(txn.created_at)}
+                        <td className="px-4 py-3 align-top text-text-secondary">
+                          <span className="block whitespace-nowrap">{formatAccountDateTime(txn.created_at)}</span>
+                          <span className="mt-0.5 block truncate font-mono text-xs text-text-muted" title={txn.reference_code}>{txn.reference_code}</span>
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-text-muted whitespace-nowrap">
-                          {txn.reference_code}
-                        </td>
-                        <td className="px-4 py-3 text-text-primary">
+                        <td className="px-4 py-3 align-top text-text-primary">
                           <StatementDescription txn={txn} />
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -297,22 +307,22 @@ export default function BankPage() {
             </div>
 
             {/* Mobile cards */}
-            <div className="md:hidden divide-y divide-bg-border">
+            <div className="divide-y divide-bg-border xl:hidden">
               {transactions.map((txn, idx) => {
                 const isDebit = txn.direction === 'Debit';
                 return (
                   <div key={txn.transaction_id || idx} className="p-4">
-                    <div className="flex items-start justify-between mb-1">
-                      <p className="text-sm text-text-primary font-medium"><StatementDescription txn={txn} /></p>
-                      <span className={`text-sm font-semibold ${isDebit ? 'text-status-cancelled' : 'text-status-available'}`}>
+                    <div className="mb-1 flex items-start justify-between gap-4">
+                      <p className="min-w-0 text-sm text-text-primary"><StatementDescription txn={txn} /></p>
+                      <span className={`ae-tabular shrink-0 text-sm font-semibold ${isDebit ? 'text-status-cancelled' : 'text-status-available'}`}>
                         {isDebit ? '-' : '+'}{formatPrice(txn.amount)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                       <p className="text-xs text-text-muted">
-                        {formatAccountDateTime(txn.created_at)} · {txn.reference_code}
+                        {formatAccountDateTime(txn.created_at)} · <span className="font-mono">{txn.reference_code}</span>
                       </p>
-                      <p className="text-xs text-text-secondary">
+                      <p className="ae-tabular text-xs text-text-secondary">
                         Bal: {formatPrice(txn.balance_after)}
                       </p>
                     </div>

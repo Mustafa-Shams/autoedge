@@ -21,8 +21,8 @@ const SIDEBAR_LINKS = [
       </svg>
     ),
   },
-  { to: '/account/deals', label: 'My deals', icon: <Icons.Key className="h-5 w-5" /> },
-  { to: '/account/purchases', label: 'My purchases', icon: <Icons.Wallet className="h-5 w-5" /> },
+  { to: '/account/deals', label: 'My deals', icon: <Icons.Tag className="h-5 w-5" /> },
+  { to: '/account/purchases', label: 'My purchases', icon: <Icons.Receipt className="h-5 w-5" /> },
   {
     to: '/account/bank',
     label: 'Demo wallet',

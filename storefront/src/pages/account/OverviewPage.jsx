@@ -10,17 +10,16 @@ import useAuth from '../../hooks/useAuth';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { getNotifications } from '../../api/storeApi';
 import NotificationIcon from '../../components/account/NotificationIcon';
-import BackButton from '../../components/common/BackButton';
 import { formatAccountRelative } from '../../utils/accountDates';
 import { Alert, Icons, Skeleton, SlantButton } from '../../ui/kit';
 
 const SHORTCUTS = [
   { to: '/account/bank', label: 'Bank Account', icon: Icons.Wallet, desc: 'View balance and transactions' },
-  { to: '/account/reservations', label: 'Reservations', icon: Icons.Key, desc: 'Manage your reservations' },
+  { to: '/account/reservations', label: 'Reservations', icon: Icons.Calendar, desc: 'Manage your reservations' },
   { to: '/account/test-drives', label: 'Test Drives', icon: Icons.MapPin, desc: 'Upcoming test drives' },
-  { to: '/account/enquiries', label: 'Enquiries', icon: Icons.Info, desc: 'Your conversations' },
+  { to: '/account/enquiries', label: 'Enquiries', icon: Icons.Message, desc: 'Your conversations' },
   { to: '/account/trade-ins', label: 'Trade-Ins', icon: Icons.Refresh, desc: 'Vehicle trade-in requests' },
-  { to: '/account/garage', label: 'Garage', icon: Icons.Key, desc: 'Your vehicles' },
+  { to: '/account/garage', label: 'Garage', icon: Icons.Car, desc: 'Your vehicles' },
   { to: '/account/service-bookings', label: 'Service Bookings', icon: Icons.Wrench, desc: 'Scheduled services' },
   { to: '/account/wishlist', label: 'Wishlist', icon: Icons.Heart, desc: 'Saved vehicles' },
   { to: '/account/reviews', label: 'Reviews', icon: Icons.Star, desc: 'Your reviews' },
@@ -31,8 +30,8 @@ function Stat({ to, label, value, hint, icon: Icon }) {
     <Link to={to} className="group flex items-start justify-between gap-4 rounded-ae border border-line p-5 transition-colors hover:border-ink">
       <div className="min-w-0">
         <p className="ae-label text-ink-muted">{label}</p>
-        <p className="ae-display ae-tabular mt-2 truncate text-3xl text-ink">{value}</p>
-        {hint && <p className="mt-1 truncate text-sm text-ink-muted">{hint}</p>}
+        <p className="ae-display ae-tabular mt-2 break-words text-3xl text-ink">{value}</p>
+        {hint && <p className="mt-1 break-all text-sm text-ink-muted">{hint}</p>}
       </div>
       <Icon className="h-6 w-6 shrink-0 text-accent" />
     </Link>
@@ -49,7 +48,6 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-10">
-      <BackButton fallback="/" label="Back" className="-mb-4" />
       {/* Welcome */}
       <header>
         <p className="ae-label text-ink-muted">My account</p>
@@ -58,10 +56,10 @@ export default function OverviewPage() {
       </header>
 
       {/* Quick stats */}
-      <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-3">
-        <Stat to="/account/notifications" label="Unread notifications" value={unreadCount} icon={Icons.Info} />
-        <Stat to="/cars" label="Browse cars" value="Showroom" hint="Find your next vehicle" icon={Icons.ChevronRight} />
-        <Stat to="/account/profile" label="Profile" value={customer?.full_name?.split(' ')[0] || 'You'} hint={customer?.email || ''} icon={Icons.Key} />
+      <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Stat to="/account/notifications" label="Unread notifications" value={unreadCount} icon={Icons.Bell} />
+        <Stat to="/cars" label="Browse cars" value="Showroom" hint="Find your next vehicle" icon={Icons.Car} />
+        <Stat to="/account/profile" label="Profile" value={customer?.full_name?.split(' ')[0] || 'You'} hint={customer?.email || ''} icon={Icons.User} />
       </section>
 
       {/* Recent activity */}
@@ -113,7 +111,7 @@ export default function OverviewPage() {
                 <Icon className="h-5 w-5 shrink-0 text-accent" />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold">{label}</span>
-                  <span className="block truncate text-xs text-ink-muted">{desc}</span>
+                  <span className="block text-xs text-ink-muted">{desc}</span>
                 </span>
               </Link>
             </li>

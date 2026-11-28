@@ -17,6 +17,7 @@ export default function NewEnquiryModal({
   const [subject, setSubject] = useState(prefillSubject);
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const sendingRef = useRef(false);
   const [error, setError] = useState(null);
   const [errorField, setErrorField] = useState(null); // 'category' | 'subject' | 'message' | null (server error)
   const subjectRef = useRef(null);
@@ -29,6 +30,7 @@ export default function NewEnquiryModal({
       setMessage('');
       setError(null);
       setErrorField(null);
+      sendingRef.current = false;
       setSubmitting(false);
       setTimeout(() => subjectRef.current?.focus(), 100);
     }
@@ -42,6 +44,7 @@ export default function NewEnquiryModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (sendingRef.current) return; // a second click before React re-renders must not send again
     const trimmedSubject = subject.trim();
     const trimmedMessage = message.trim();
 
@@ -59,6 +62,7 @@ export default function NewEnquiryModal({
     }
 
     try {
+      sendingRef.current = true;
       setSubmitting(true);
       setError(null);
       setErrorField(null);
@@ -80,6 +84,7 @@ export default function NewEnquiryModal({
         setError('Failed to create enquiry. Please try again.');
       }
     } finally {
+      sendingRef.current = false;
       setSubmitting(false);
     }
   };

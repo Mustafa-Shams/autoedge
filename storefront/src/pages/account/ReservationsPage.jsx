@@ -96,22 +96,23 @@ export default function ReservationsPage() {
   return (
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
-      <div className="flex items-center justify-between mb-6">
+      <div className="ae-page-head">
         <div>
           <h1>My Reservations</h1>
           <p className="text-text-secondary text-sm mt-1">
             View and manage your vehicle reservations
           </p>
         </div>
-        <select
+        <div><select
+          aria-label="Filter reservations"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-1.5 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus"
+          className="ae-select"
         >
           {STATUS_FILTERS.map((f) => (
             <option key={f.value} value={f.value}>{f.label}</option>
           ))}
-        </select>
+        </select></div>
       </div>
 
       {reservations.length === 0 ? (

@@ -10,7 +10,7 @@ import useAuth from '../../hooks/useAuth';
 import BackButton from '../../components/common/BackButton';
 import EmptyState from '../../components/common/EmptyState';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { formatAccountDayAtTime, formatAccountLocale } from '../../utils/accountDates';
+import { formatAccountDateTime } from '../../utils/accountDates';
 import { Alert, Badge, Icons, Select, SlantButton } from '../../ui/kit';
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -47,7 +47,7 @@ export default function DealsPage() {
         {back}
         <header><p className="ae-label text-ink-muted">My account</p><h1 className="mt-2">Deals</h1></header>
         {!data.items.length && (
-          <EmptyState title="No vehicle deals" description="No vehicle deals on this page. Reserve or buy a car and its deal appears here."
+          <EmptyState title="No vehicle deals yet" description="No vehicle deals yet. Reserve or buy a car and its deal appears here."
             actionLabel="Browse cars" actionTo="/cars" />
         )}
         <ul className="space-y-3">
@@ -93,12 +93,12 @@ export default function DealsPage() {
             </div>
           ))}
         </dl>
-        {data.expires_at && <p className="text-sm text-ink-muted">Hold expires {formatAccountDayAtTime(data.expires_at)}</p>}
+        {data.expires_at && <p className="text-sm text-ink-muted">Hold expires {formatAccountDateTime(data.expires_at)}</p>}
         {data.credits.map((t) => <p key={t.id} className="text-sm">Trade-in #{t.id} · {t.status} · <span className="ae-tabular">{money.format(t.value)}</span></p>)}
         {data.links.length > 0 && (
-          <nav className="flex flex-wrap gap-3 pt-2" aria-label="Deal actions">
+          <nav className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap" aria-label="Deal actions">
             {data.links.map((l, i) => (
-              <SlantButton key={l.path} as={Link} to={l.path} variant={i === 0 ? 'primary' : 'outline'} arrow={false}>{l.label}</SlantButton>
+              <SlantButton key={l.path} as={Link} to={l.path} variant={i === 0 ? 'primary' : 'outline'} arrow={false} className="w-full justify-center sm:w-auto">{l.label}</SlantButton>
             ))}
           </nav>
         )}
@@ -130,7 +130,7 @@ export default function DealsPage() {
             {data.events.map((e, i) => (
               <li key={i} className="relative pb-6 last:pb-0">
                 <span aria-hidden="true" className="absolute -left-[1.95rem] top-1 h-3 w-3 rounded-full border-2 border-paper bg-accent" />
-                <time dateTime={e.at} className="text-sm text-ink-muted">{formatAccountLocale(e.at)}</time>
+                <time dateTime={e.at} className="text-sm text-ink-muted">{formatAccountDateTime(e.at)}</time>
                 <p className="font-semibold">{e.path ? <Link className="ae-link" to={e.path}>{e.title}</Link> : e.title}</p>
                 <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">{e.detail}</p>
               </li>

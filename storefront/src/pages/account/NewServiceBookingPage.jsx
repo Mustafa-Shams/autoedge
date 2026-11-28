@@ -20,7 +20,7 @@ import BackButton from '../../components/common/BackButton';
 import { formatPrice } from '../../utils/formatters';
 import { formatAccountDate, formatAccountDay } from '../../utils/accountDates';
 import EmptyState from '../../components/common/EmptyState';
-import { Alert, CarImage, PasswordInput, SlantButton } from '../../ui/kit';
+import { Alert, CarImage, Icons, PasswordInput, SlantButton, Textarea, cx } from '../../ui/kit';
 
 function generateIdempotencyKey() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -55,6 +55,12 @@ const TIME_SLOTS = Array.from({ length: 8 }, (_, i) => {
 });
 
 const STEP_NAMES = ['Vehicle', 'Service', 'Technician', 'Date and time', 'Payment'];
+const CHOICE = 'inline-flex min-h-[44px] items-center justify-center rounded-ae-sm border text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+const OPTION = 'flex w-full items-center gap-4 rounded-ae border border-line p-4 text-left transition-colors hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+
+function StepBack({ onClick }) {
+  return <SlantButton variant="outline" arrow={false} onClick={onClick}><Icons.ChevronLeft className="h-4 w-4" />Back</SlantButton>;
+}
 
 export default function NewServiceBookingPage() {
   const navigate = useNavigate();
@@ -272,277 +278,160 @@ export default function NewServiceBookingPage() {
 
       {/* ── STEP 2: Select Service Type ─────────────────────────── */}
       {phase === 'form' && step === 2 && (
-        <div>
-          <button onClick={() => setStep(1)} className="text-xs text-accent-blue hover:text-accent-blue-hover mb-3 flex items-center gap-1">
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-            </svg>
-            Back
-          </button>
-          <h2 className="text-base font-semibold text-text-primary mb-1">
-            2. Select Service Type
-          </h2>
-          <p className="text-xs text-text-secondary mb-3">
-            For: <span className="text-text-primary font-medium">{selectedCar?.year} {selectedCar?.make} {selectedCar?.model}</span>
-          </p>
-          <div className="space-y-2">
+        <section aria-labelledby="step2-title" className="space-y-4">
+          <StepBack onClick={() => setStep(1)} />
+          <div>
+            <h2 id="step2-title" className="ae-display text-2xl uppercase">2. Select service type</h2>
+            <p className="mt-1 text-sm text-ink-muted">For: <span className="font-semibold text-ink">{selectedCar?.year} {selectedCar?.make} {selectedCar?.model}</span></p>
+          </div>
+          <div className="grid gap-3">
             {serviceTypes.map((st) => (
-              <button
-                key={st.service_type_id}
+              <button key={st.service_type_id} type="button"
                 onClick={() => { setSelectedServiceType(st); setSelectedTechId(null); setStep(3); }}
-                className="w-full text-left p-4 rounded-ae border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-text-primary">{st.name}</p>
-                    {st.description && (
-                      <p className="text-xs text-text-secondary mt-0.5 line-clamp-2">{st.description}</p>
-                    )}
-                    <div className="flex items-center gap-3 mt-1.5">
-                      {st.duration_minutes && (
-                        <span className="text-[11px] text-text-muted flex items-center gap-1">
-                          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                          ~{st.duration_minutes} min
-                        </span>
-                      )}
-                      {st.required_specialty && (
-                        <span className="text-[11px] text-text-muted">
-                          Requires: {st.required_specialty}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-right flex-shrink-0 ml-4">
-                    <p className="text-sm font-bold text-accent-blue">{formatPrice(st.booking_fee)}</p>
-                    <p className="text-[10px] text-text-muted">booking fee</p>
-                  </div>
-                </div>
+                className={OPTION}>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-ink">{st.name}</span>
+                  {st.description && <span className="mt-0.5 block text-sm text-ink-muted line-clamp-2">{st.description}</span>}
+                  <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                    {st.duration_minutes && <span className="inline-flex items-center gap-1"><Icons.Clock className="h-3.5 w-3.5" />~{st.duration_minutes} min</span>}
+                    {st.required_specialty && <span>Requires: {st.required_specialty}</span>}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="ae-tabular block font-semibold text-ink">{formatPrice(st.booking_fee)}</span>
+                  <span className="block text-xs text-ink-muted">booking fee</span>
+                </span>
               </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {/* ── STEP 3: Select Technician ───────────────────────────── */}
       {phase === 'form' && step === 3 && (
-        <div>
-          <button onClick={() => setStep(2)} className="text-xs text-accent-blue hover:text-accent-blue-hover mb-3 flex items-center gap-1">
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-            </svg>
-            Back
-          </button>
-          <h2 className="text-base font-semibold text-text-primary mb-1">
-            3. Choose a Technician
-          </h2>
-          <p className="text-xs text-text-secondary mb-3">
-            {selectedServiceType?.name}
-            {selectedServiceType?.required_specialty && ` — ${selectedServiceType.required_specialty} specialist`}
-          </p>
-
+        <section aria-labelledby="step3-title" className="space-y-4">
+          <StepBack onClick={() => setStep(2)} />
+          <div>
+            <h2 id="step3-title" className="ae-display text-2xl uppercase">3. Choose a technician</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              {selectedServiceType?.name}
+              {selectedServiceType?.required_specialty && ` — ${selectedServiceType.required_specialty} specialist`}
+            </p>
+          </div>
           {loadingTechs ? (
             <LoadingSpinner text="Loading technicians…" />
           ) : (
-            <div className="space-y-2">
+            <div className="grid gap-3">
               {/* No preference option */}
-              <button
-                onClick={() => { setSelectedTechId(null); setSelectedDate(''); setSelectedSlot(''); setStep(4); }}
-                className="w-full text-left p-4 rounded-ae border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-bg-elevated rounded-lg flex items-center justify-center">
-                    <svg className="w-5 h-5 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-text-primary">No Preference</p>
-                    <p className="text-xs text-text-secondary">Staff will assign the best available technician</p>
-                  </div>
-                </div>
+              <button type="button" onClick={() => { setSelectedTechId(null); setSelectedDate(''); setSelectedSlot(''); setStep(4); }} className={OPTION}>
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-accent"><Icons.Wrench className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-ink">No Preference</span>
+                  <span className="block text-sm text-ink-muted">Staff will assign the best available technician</span>
+                </span>
               </button>
-
               {technicians.map((tech) => (
-                <button
-                  key={tech.user_id}
+                <button key={tech.user_id} type="button"
                   onClick={() => { setSelectedTechId(tech.user_id); setSelectedDate(''); setSelectedSlot(''); setStep(4); }}
-                  className="w-full text-left p-4 rounded-ae border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    {tech.photo_url ? (
-                      <img src={tech.photo_url} alt={tech.full_name} className="w-10 h-10 rounded-lg object-cover" />
-                    ) : (
-                      <div className="w-10 h-10 bg-accent-blue/10 rounded-lg flex items-center justify-center">
-                        <span className="text-sm font-bold text-accent-blue">
-                          {tech.full_name?.charAt(0) || '?'}
-                        </span>
-                      </div>
-                    )}
-                    <div>
-                      <p className="text-sm font-semibold text-text-primary">{tech.full_name}</p>
-                      <p className="text-xs text-text-secondary">
-                        {tech.specialty}
-                        {tech.years_experience > 0 && ` · ${tech.years_experience} years exp.`}
-                      </p>
-                      {tech.bio && (
-                        <p className="text-[11px] text-text-muted mt-0.5 line-clamp-1">{tech.bio}</p>
-                      )}
-                    </div>
-                  </div>
+                  className={OPTION}>
+                  {tech.photo_url ? (
+                    <img src={tech.photo_url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <span aria-hidden="true" className="ae-display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-night text-lg text-white">{tech.full_name?.charAt(0) || '?'}</span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-ink">{tech.full_name}</span>
+                    <span className="block text-sm text-ink-muted">{tech.specialty}{tech.years_experience > 0 && ` · ${tech.years_experience} years exp.`}</span>
+                    {tech.bio && <span className="mt-0.5 block text-xs text-ink-muted line-clamp-1">{tech.bio}</span>}
+                  </span>
                 </button>
               ))}
-
               {technicians.length === 0 && (
-                <p className="text-sm text-text-muted text-center py-4">
-                  No technicians available for this specialty. Choose "No Preference".
-                </p>
+                <p className="py-4 text-center text-sm text-ink-muted">No technicians available for this specialty. Choose "No Preference".</p>
               )}
             </div>
           )}
-        </div>
+        </section>
       )}
 
       {/* ── STEP 4: Select Date & Time ──────────────────────────── */}
       {phase === 'form' && step === 4 && (
-        <div>
-          <button onClick={() => setStep(3)} className="text-xs text-accent-blue hover:text-accent-blue-hover mb-3 flex items-center gap-1">
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-            </svg>
-            Back
-          </button>
-          <h2 className="text-base font-semibold text-text-primary mb-1">
-            4. Pick Date & Time
-          </h2>
-          <p className="text-xs text-text-secondary mb-4">
-            {selectedServiceType?.name} · {selectedTech ? selectedTech.full_name : 'No Preference'}
-          </p>
-
-          {/* Date selector */}
-          <label id="date-label" className="block text-sm font-medium text-text-secondary mb-2">Date</label>
-          <div role="group" aria-labelledby="date-label" className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-5 max-h-48 overflow-y-auto pr-1">
-            {availableDates.map((d) => (
-              <button
-                key={d.date}
-                type="button"
-                onClick={() => { setSelectedDate(d.date); setSelectedSlot(''); }}
-                className={`p-2 text-center rounded-lg border text-xs font-medium transition-colors ${
-                  selectedDate === d.date
-                    ? 'border-accent-blue bg-accent-blue/10 text-accent-blue'
-                    : 'border-bg-border bg-bg-elevated text-text-secondary hover:text-text-primary hover:border-bg-border'
-                }`}
-              >
-                {d.label}
-              </button>
-            ))}
+        <section aria-labelledby="step4-title" className="space-y-6">
+          <StepBack onClick={() => setStep(3)} />
+          <div>
+            <h2 id="step4-title" className="ae-display text-2xl uppercase">4. Pick date and time</h2>
+            <p className="mt-1 text-sm text-ink-muted">{selectedServiceType?.name} · {selectedTech ? selectedTech.full_name : 'No Preference'}</p>
           </div>
+
+          {/* Date chips (wrap; no nested scroll area) */}
+          <fieldset className="min-w-0">
+            <legend id="date-label" className="ae-label mb-2 text-ink-muted">Date</legend>
+            <div role="group" aria-labelledby="date-label" className="flex flex-wrap gap-2">
+              {availableDates.map((d) => {
+                const on = selectedDate === d.date;
+                return (
+                  <button key={d.date} type="button" aria-pressed={on}
+                    onClick={() => { setSelectedDate(d.date); setSelectedSlot(''); }}
+                    className={cx(CHOICE, 'px-3', on ? 'border-2 border-ink bg-ink font-semibold text-white' : 'border-ink-muted/50 text-ink hover:border-ink')}>
+                    {d.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
           {/* Time slots */}
           {selectedDate && (
-            <>
-              <label id="timeslot-label" className="block text-sm font-medium text-text-secondary mb-2">Time Slot</label>
+            <fieldset className="min-w-0">
+              <legend id="timeslot-label" className="ae-label mb-2 text-ink-muted">Time slot</legend>
               {loadingSlots ? (
-                <LoadingSpinner text="Checking availability…" />
+                <LoadingSpinner size="sm" text="Checking availability…" />
               ) : (
-                <div role="group" aria-labelledby="timeslot-label" className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+                <div role="group" aria-labelledby="timeslot-label" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {TIME_SLOTS.map((slot) => {
                     const slotData = availability?.find(a => a.time === slot.value);
                     const isAvailable = slotData ? slotData.available : true;
+                    const on = selectedSlot === slot.value;
                     return (
-                      <button
-                        key={slot.value}
-                        type="button"
-                        disabled={!isAvailable}
+                      <button key={slot.value} type="button" disabled={!isAvailable} aria-pressed={on}
                         onClick={() => setSelectedSlot(slot.value)}
-                        className={`py-2 text-xs font-medium rounded-lg border transition-colors ${
-                          selectedSlot === slot.value
-                            ? 'border-accent-blue bg-accent-blue/10 text-accent-blue'
-                            : isAvailable
-                              ? 'border-bg-border bg-bg-elevated text-text-secondary hover:text-text-primary hover:border-bg-border'
-                              : 'border-bg-border bg-bg-elevated/50 text-text-muted cursor-not-allowed line-through'
-                        }`}
-                      >
-                        {slot.label}
+                        className={cx(CHOICE, 'ae-tabular px-2', on ? 'border-2 border-ink bg-ink font-semibold text-white'
+                          : isAvailable ? 'border-ink-muted/50 text-ink hover:border-ink' : 'cursor-not-allowed border-line bg-ink/5 text-ink-muted line-through')}>
+                        {slot.label}{!isAvailable && <span className="sr-only"> (taken)</span>}
                       </button>
                     );
                   })}
                 </div>
               )}
-            </>
+            </fieldset>
           )}
 
           {/* Notes */}
-          <div className="mb-4">
-            <label htmlFor="booking-notes" className="block text-sm font-medium text-text-secondary mb-1">Notes (optional)</label>
-            <textarea
-              id="booking-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={500}
-              rows={3}
-              className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-focus placeholder:text-text-muted resize-none"
-              placeholder="Describe any specific concerns or requests…"
-            />
-          </div>
+          <Textarea id="booking-notes" label="Notes" optional value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={3}
+            placeholder="Describe any specific concerns or requests…" />
 
           {/* Continue button */}
-          <button
-            onClick={() => setStep(5)}
-            disabled={!selectedDate || !selectedSlot}
-            className="w-full py-2.5 text-sm font-semibold text-white bg-accent-blue-strong hover:bg-accent-blue-strong-hover rounded-ae transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Continue to Payment
-          </button>
-        </div>
+          <SlantButton onClick={() => setStep(5)} disabled={!selectedDate || !selectedSlot}>Continue to Payment</SlantButton>
+        </section>
       )}
 
       {/* ── STEP 5: Payment ─────────────────────────────────────── */}
       {phase === 'form' && step === 5 && (
         <form onSubmit={handleSubmit}>
-          <button type="button" onClick={() => setStep(4)} className="text-xs text-accent-blue hover:text-accent-blue-hover mb-3 flex items-center gap-1">
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-            </svg>
-            Back
-          </button>
-          <h2 className="text-base font-semibold text-text-primary mb-4">
-            5. Confirm & Pay
-          </h2>
+          <StepBack onClick={() => setStep(4)} />
+          <h2 className="ae-display mb-4 mt-4 text-2xl uppercase">5. Confirm and pay</h2>
 
           {/* Booking summary */}
-          <div className="bg-bg-elevated rounded-ae p-4 space-y-2.5 mb-5">
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Vehicle</span>
-              <span className="text-text-primary font-medium">{selectedCar?.year} {selectedCar?.make} {selectedCar?.model}</span>
+          <dl className="mb-5 divide-y divide-line rounded-ae border border-line">
+            {[['Vehicle', `${selectedCar?.year} ${selectedCar?.make} ${selectedCar?.model}`], ['Service', selectedServiceType?.name],
+              ['Technician', selectedTech ? selectedTech.full_name : 'No Preference'], ['Date', formatAccountDate(selectedDate)], ['Time', selectedSlot]].map(([k, v]) => (
+              <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-2.5 text-sm"><dt className="text-ink-muted">{k}</dt><dd className="text-right font-medium">{v}</dd></div>
+            ))}
+            {notes && <div className="px-4 py-2.5 text-sm text-ink-muted">{notes}</div>}
+            <div className="flex items-baseline justify-between gap-4 bg-ink/[0.03] px-4 py-3">
+              <dt className="font-semibold">Booking Fee</dt><dd className="ae-tabular text-lg font-semibold">{formatPrice(bookingFee)}</dd>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Service</span>
-              <span className="text-text-primary font-medium">{selectedServiceType?.name}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Technician</span>
-              <span className="text-text-primary">{selectedTech ? selectedTech.full_name : 'No Preference'}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Date</span>
-              <span className="text-text-primary">{formatAccountDate(selectedDate)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Time</span>
-              <span className="text-text-primary">{selectedSlot}</span>
-            </div>
-            {notes && (
-              <div className="pt-2 border-t border-bg-border">
-                <p className="text-xs text-text-muted">{notes}</p>
-              </div>
-            )}
-            <div className="flex justify-between text-sm pt-2 border-t border-bg-border">
-              <span className="text-text-secondary font-medium">Booking Fee</span>
-              <span className="text-accent-blue font-bold">{formatPrice(bookingFee)}</span>
-            </div>
-          </div>
+          </dl>
 
           {/* Payment method */}
           <div className="mb-5">
@@ -613,98 +502,45 @@ export default function NewServiceBookingPage() {
 
       {/* ── PROCESSING PHASE ──────────────────────────────────────── */}
       {phase === 'processing' && (
-        <div className="py-8">
-          <h2 className="text-lg font-bold text-text-primary text-center mb-2">
-            Processing Payment
-          </h2>
-          <p className="text-sm text-text-secondary text-center mb-4">
-            Please wait while we process your booking…
-          </p>
+        <section className="py-8 text-center" aria-live="polite">
+          <h2 className="ae-display text-2xl uppercase">Processing payment</h2>
+          <p className="mb-4 mt-2 text-sm text-ink-muted">Please wait while we process your booking…</p>
           <ProcessingSteps onComplete={handleProcessingComplete} />
-        </div>
+        </section>
       )}
 
       {/* ── SUCCESS PHASE ─────────────────────────────────────────── */}
       {phase === 'success' && bookingResult && (
-        <div className="py-8">
-          {/* Success icon */}
-          <div className="flex flex-col items-center mb-6">
-            <div className="w-16 h-16 rounded-full bg-status-available/20 flex items-center justify-center mb-4">
-              <svg className="w-8 h-8 text-status-available" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-              </svg>
-            </div>
-            <h2 className="text-lg font-bold text-text-primary">Booking Placed!</h2>
-            <p className="text-sm text-text-secondary mt-1">
-              Your service appointment has been scheduled.
-            </p>
-          </div>
+        <section aria-labelledby="booking-done" className="space-y-6 py-4">
+          <Alert tone="success" title="Booking placed!">
+            <span id="booking-done">Your service appointment has been scheduled.</span>
+          </Alert>
 
           {/* Receipt summary */}
-          <div className="bg-bg-elevated rounded-ae p-4 space-y-3 mb-6">
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Booking #</span>
-              <span className="text-text-primary font-mono">
-                SVC-{String(bookingResult.booking_id).padStart(6, '0')}
-              </span>
-            </div>
-            {bookingResult.reference_code && (
-              <div className="flex justify-between text-sm">
-                <span className="text-text-secondary">Transaction Ref</span>
-                <span className="text-text-primary font-mono text-xs">{bookingResult.reference_code}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Service</span>
-              <span className="text-text-primary">{bookingResult.service_type_name}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Date & Time</span>
-              <span className="text-text-primary">
-                {formatAccountDate(bookingResult.booking_date)} at {bookingResult.time_slot}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-text-secondary">Amount</span>
-              <span className="text-accent-blue font-semibold">{formatPrice(bookingResult.fee_amount)}</span>
-            </div>
-            {bookingResult.balance_after != null && (
-              <div className="flex justify-between text-sm">
-                <span className="text-text-secondary">New Balance</span>
-                <span className="text-text-primary">{formatPrice(bookingResult.balance_after)}</span>
-              </div>
-            )}
-          </div>
+          <dl className="divide-y divide-line rounded-ae border border-line">
+            {[
+              ['Booking #', `SVC-${String(bookingResult.booking_id).padStart(6, '0')}`],
+              bookingResult.reference_code && ['Transaction Ref', bookingResult.reference_code],
+              ['Service', bookingResult.service_type_name],
+              ['Date & Time', `${formatAccountDate(bookingResult.booking_date)} at ${bookingResult.time_slot}`],
+              ['Amount', formatPrice(bookingResult.fee_amount)],
+              bookingResult.balance_after != null && ['New Balance', formatPrice(bookingResult.balance_after)],
+            ].filter(Boolean).map(([k, v]) => (
+              <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-2.5 text-sm"><dt className="text-ink-muted">{k}</dt><dd className="ae-tabular text-right font-medium">{v}</dd></div>
+            ))}
+          </dl>
 
-          {/* Info */}
-          <div className="bg-accent-blue/5 border border-accent-blue/20 rounded-ae p-4 mb-6">
-            <p className="text-xs text-accent-blue">
-              <strong>What's next?</strong> Our staff will review your booking and confirm it with an assigned technician.
-              You'll receive a notification once confirmed.
-            </p>
-          </div>
-
-          {/* Demo note */}
-          <p className="text-[11px] text-text-muted text-center mb-6">
-            Demo project — no real money was charged
-          </p>
+          <Alert tone="info" title="What's next?">
+            Our staff will review your booking and confirm it with an assigned technician. You'll receive a notification once confirmed.
+          </Alert>
+          <p className="text-xs text-ink-muted">Demo project — no real money was charged</p>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-3">
-            <Link
-              to={`/account/receipts/service/${bookingResult.booking_id}`}
-              className="flex-1 py-2.5 text-sm font-medium text-text-primary bg-bg-elevated hover:bg-bg-border border border-bg-border rounded-ae transition-colors text-center"
-            >
-              View Receipt
-            </Link>
-            <Link
-              to="/account/service-bookings"
-              className="flex-1 py-2.5 text-sm font-semibold text-white bg-accent-blue-strong hover:bg-accent-blue-strong-hover rounded-ae transition-colors shadow-lg shadow-accent-blue/20 text-center"
-            >
-              My Bookings
-            </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <SlantButton as={Link} to="/account/service-bookings">My Bookings</SlantButton>
+            <SlantButton as={Link} to={`/account/receipts/service/${bookingResult.booking_id}`} variant="outline" arrow={false}>View Receipt</SlantButton>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

@@ -7,6 +7,8 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BackButton from '../../components/common/BackButton';
 import { Alert, Input, Modal, SlantButton } from '../../ui/kit';
 
+const CARD_LINK = 'ae-link inline-flex min-h-[44px] items-center font-semibold';
+
 export default function GaragePage() {
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -121,22 +123,14 @@ export default function GaragePage() {
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="ae-page-head">
         <div>
           <h1>My Garage</h1>
           <p className="text-sm text-text-secondary mt-1">
             Manage your vehicles. You need at least one car to book a service.
           </p>
         </div>
-        <button
-          onClick={openAdd}
-          className="px-4 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          Add Vehicle
-        </button>
+        <div><SlantButton onClick={openAdd}>Add Vehicle</SlantButton></div>
       </div>
 
       {/* Error banner */}
@@ -144,8 +138,8 @@ export default function GaragePage() {
         <Alert tone="error" className="mb-4" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchCars()}>Retry</button>}>{error}</Alert>
       )}
 
-      {/* Cars list */}
-      {cars.length === 0 ? (
+      {/* Cars list (a failed load shows only the error Alert above) */}
+      {error && cars.length === 0 ? null : cars.length === 0 ? (
         <EmptyState
           icon={
             <svg className="w-16 h-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
@@ -209,10 +203,10 @@ export default function GaragePage() {
               )}
 
               <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                {car.traded_in ? <span>Traded in</span> : <Link className="text-accent-blue underline" to={`/account/service-bookings/new?car=${car.cv_id}`}>Book service</Link>}
-                <Link className="text-accent-blue underline" to={`/account/service-bookings?car=${car.cv_id}`}>Service history</Link>
-                {car.deal_id && <Link className="underline" to={`/account/deals/${car.deal_id}`}>Deal #{car.deal_id}</Link>}
-                {car.source_sale_id && <Link className="text-accent-blue underline" to={`/account/purchases#sale-${car.source_sale_id}`}>Purchase receipt</Link>}
+                {car.traded_in ? <span className="inline-flex min-h-[44px] items-center text-ink-muted">Traded in</span> : <Link className={CARD_LINK} to={`/account/service-bookings/new?car=${car.cv_id}`}>Book service</Link>}
+                <Link className={CARD_LINK} to={`/account/service-bookings?car=${car.cv_id}`}>Service history</Link>
+                {car.deal_id && <Link className={CARD_LINK} to={`/account/deals/${car.deal_id}`}>Deal #{car.deal_id}</Link>}
+                {car.source_sale_id && <Link className={CARD_LINK} to={`/account/purchases#sale-${car.source_sale_id}`}>Purchase receipt</Link>}
               </div>
               {/* Actions */}
               <div className="mt-4 flex items-center gap-2">

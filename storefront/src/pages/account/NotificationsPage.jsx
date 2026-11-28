@@ -9,7 +9,7 @@ import { useNotifications } from '../../contexts/NotificationContext';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import BackButton from '../../components/common/BackButton';
-import { formatAccountRelative } from '../../utils/accountDates';
+import { formatAccountDateTime, formatAccountRelative } from '../../utils/accountDates';
 import NotificationIcon from '../../components/account/NotificationIcon';
 import { Alert } from '../../ui/kit';
 
@@ -136,8 +136,8 @@ export default function NotificationsPage() {
                 <NotificationIcon type={n.type} />
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className={`text-sm font-medium truncate ${n.is_read ? 'text-text-secondary' : 'text-text-primary'}`}>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className={`text-sm font-medium ${n.is_read ? 'text-text-secondary' : 'text-text-primary'}`}>
                       {n.title}
                     </h3>
                     {!n.is_read && (
@@ -150,7 +150,7 @@ export default function NotificationsPage() {
                     {n.message}
                   </p>
                   <p className="text-[10px] text-text-muted mt-1">
-                    {formatAccountRelative(n.created_at)}
+                    <time dateTime={n.created_at}>{formatAccountDateTime(n.created_at)}</time> · {formatAccountRelative(n.created_at)}
                   </p>
                 </div>
                 {/* Arrow if has link */}

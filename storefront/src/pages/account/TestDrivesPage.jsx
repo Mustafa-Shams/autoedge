@@ -89,29 +89,25 @@ export default function TestDrivesPage() {
   return (
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
-      <div className="flex items-center justify-between mb-6">
+      <div className="ae-page-head">
         <div>
           <h1>My Test Drives</h1>
           <p className="text-text-secondary text-sm mt-1">
             View and manage your test drive requests
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div>
           <select
+            aria-label="Filter test drives"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus"
+            className="ae-select"
           >
             {STATUS_FILTERS.map((f) => (
               <option key={f.value} value={f.value}>{f.label}</option>
             ))}
           </select>
-          <button
-            onClick={() => navigate('/cars')}
-            className="px-4 py-1.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-lg transition-colors"
-          >
-            Book New
-          </button>
+          <SlantButton onClick={() => navigate('/cars')}>Book New</SlantButton>
         </div>
       </div>
 

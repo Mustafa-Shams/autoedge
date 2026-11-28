@@ -10,7 +10,7 @@ import ImageUploader from '../../components/forms/ImageUploader';
 import BackButton from '../../components/common/BackButton';
 import { formatPrice } from '../../utils/formatters';
 import { VehicleName } from '../../components/account/VehicleSummary';
-import { Alert, Input, Select, SlantButton, Textarea } from '../../ui/kit';
+import { Alert, Icons, Input, Select, SlantButton, Textarea } from '../../ui/kit';
 
 const CONDITION_OPTIONS = ['Excellent', 'Good', 'Fair', 'Poor'];
 const CURRENT_YEAR = new Date().getFullYear();
@@ -99,7 +99,10 @@ export default function NewTradeInPage() {
   if (result) {
     return (
       <div>
-        <h1 className="mb-2">Trade-In Submitted!</h1>
+        <h1 className="mb-2 flex items-center gap-3">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success text-white"><Icons.Check className="h-6 w-6" /></span>
+          Trade-In Submitted!
+        </h1>
         <p className="text-text-secondary mb-6">
           Your trade-in request for the {result.year} {result.make} {result.model} has been submitted.
         </p>
@@ -222,11 +225,11 @@ export default function NewTradeInPage() {
         <Alert tone="warning">Demo project — no real money or vehicle transactions involved.</Alert>
 
         {/* Submit */}
-        <div className="flex flex-wrap items-center gap-4">
-          <SlantButton type="submit" loading={submitting} loadingLabel="Submitting…" disabled={submitting || images.length < 3}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+          <SlantButton type="submit" loading={submitting} loadingLabel="Submitting…" disabled={submitting || images.length < 3} className="w-full justify-center sm:w-auto">
             Submit Trade-In Request
           </SlantButton>
-          <SlantButton as={Link} to="/account/trade-ins" variant="outline" arrow={false}>Cancel</SlantButton>
+          <SlantButton as={Link} to="/account/trade-ins" variant="outline" arrow={false} className="w-full justify-center sm:w-auto">Cancel</SlantButton>
         </div>
       </form>
     </div>

@@ -35,4 +35,11 @@ export const Star =(p) => <Svg {...p}><path d="M12 4l2.4 5 5.3.6-4 3.6 1.1 5.3L1
 export const Search =(p) => <Svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.4-4.4" /></Svg>;
 export const Sliders = (p) => <Svg {...p}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></Svg>;
 export const Refresh = (p) => <Svg {...p}><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5V8h-3.5" /></Svg>;
+export const Car = (p) => <Svg {...p}><path d="M4 16v-3l2-5h12l2 5v3M4 16h16M4 16v2M20 16v2" /><circle cx="7.5" cy="16" r="1.5" /><circle cx="16.5" cy="16" r="1.5" /></Svg>;
+export const Calendar = (p) => <Svg {...p}><rect x="4" y="5.5" width="16" height="14" rx="1.5" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></Svg>;
+export const User = (p) => <Svg {...p}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></Svg>;
+export const Message = (p) => <Svg {...p}><path d="M5 5.5h14v10H9.5L5 19.5z" /></Svg>;
+export const Bell = (p) => <Svg {...p}><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20h4" /></Svg>;
+export const Receipt = (p) => <Svg {...p}><path d="M6.5 3.5h11v17l-2.75-1.75L12 20.5l-2.75-1.75L6.5 20.5zM9.5 8h5M9.5 11.5h5M9.5 15h3" /></Svg>;
+export const Tag = (p) => <Svg {...p}><path d="M4 4h7.5L20 12.5 12.5 20 4 11.5zM8 8h.01" /></Svg>;
 export const Key =(p) => <Svg {...p}><circle cx="8" cy="15" r="3.5" /><path d="M10.5 12.5 19 4M16 7l2 2M14 9l1.5 1.5" /></Svg>;

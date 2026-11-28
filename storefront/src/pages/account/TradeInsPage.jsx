@@ -10,8 +10,9 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
-import { formatAccountDate, formatAccountLocale } from '../../utils/accountDates';
-import { Alert } from '../../ui/kit';
+import EmptyState from '../../components/common/EmptyState';
+import { formatAccountDate, formatAccountDateTime } from '../../utils/accountDates';
+import { Alert, SlantButton } from '../../ui/kit';
 
 const STATUS_COLORS = {
   Submitted: 'info',
@@ -99,18 +100,13 @@ export default function TradeInsPage() {
   return (
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
-      <div className="flex items-center justify-between mb-6">
+      <div className="ae-page-head">
         <div>
           <h1 className="mb-1">My Trade-Ins</h1>
-          {record && <Link className="underline" to="/account/trade-ins">View all trade ins</Link>}
+          {record && <Link className="ae-link inline-flex min-h-[44px] items-center font-semibold" to="/account/trade-ins">View all trade ins</Link>}
           <p className="text-text-secondary text-sm">View and manage your trade-in requests</p>
         </div>
-        <Link
-          to="/account/trade-ins/new"
-          className="px-5 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-ae transition-colors"
-        >
-          + New Trade-In
-        </Link>
+        <div><SlantButton as={Link} to="/account/trade-ins/new">New Trade-In</SlantButton></div>
       </div>
 
       {/* Error */}
@@ -127,21 +123,8 @@ export default function TradeInsPage() {
 
       {/* Empty */}
       {!loading && !error && tradeIns.length === 0 && (
-        <div className="bg-bg-card border border-bg-border rounded-ae p-12 text-center">
-          <svg className="w-12 h-12 text-text-muted mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-          </svg>
-          <h3 className="text-lg font-semibold text-text-primary mb-1">No trade-ins yet</h3>
-          <p className="text-sm text-text-secondary mb-4">
-            Submit your current vehicle for a trade-in valuation.
-          </p>
-          <Link
-            to="/account/trade-ins/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-ae transition-colors"
-          >
-            Start a Trade-In
-          </Link>
-        </div>
+        <EmptyState title="No trade-ins yet" description="Submit your current vehicle for a trade-in valuation."
+          actionLabel="Start a Trade-In" actionTo="/account/trade-ins/new" />
       )}
 
       {/* Trade-in list */}
@@ -249,7 +232,7 @@ export default function TradeInsPage() {
                 <div className="flex items-center gap-2">
                   {/* Accept / Decline buttons for Offer Made */}
                   {ti.acquisition && <div className="space-y-2 text-sm">
-                    {ti.acquisition.inspection_at && <p>Inspection appointment · {formatAccountLocale(ti.acquisition.inspection_at)}</p>}
+                    {ti.acquisition.inspection_at && <p>Inspection appointment · {formatAccountDateTime(ti.acquisition.inspection_at)}</p>}
                     {ti.acquisition.findings && <p>{ti.acquisition.findings} · Verified value {formatPrice(ti.acquisition.value)}</p>}
                     {Number(ti.acquisition.excess) > 0 && <p>Separate settlement {formatPrice(ti.acquisition.excess)} · {ti.acquisition.settlement}</p>}
                     {ti.status === 'Accepted' && ti.acquisition.version > 0 && ti.acquisition.approved_version !== ti.acquisition.version &&

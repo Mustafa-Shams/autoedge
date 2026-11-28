@@ -2,9 +2,9 @@ import { Icons } from '../../ui/kit';
 
 /** Kit icon per notification type (Phase 8; replaces the old emoji icons). Decorative: the title says what it is. */
 const BY_TYPE = {
-  reservation: Icons.Key,
-  test_drive: Icons.MapPin,
-  enquiry: Icons.Info,
+  reservation: Icons.Calendar,
+  test_drive: Icons.Car,
+  enquiry: Icons.Message,
   trade_in: Icons.Refresh,
   restock: Icons.Check,
   service: Icons.Wrench,

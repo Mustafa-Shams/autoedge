@@ -6,8 +6,8 @@
  * When VITE_CLOUDINARY_CLOUD_NAME is not set, falls back to a manual URL input
  * for development mode.
  */
-import { useState, useCallback, useRef } from 'react';
-import { Alert, Icons, Spinner } from '../../ui/kit';
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { Alert, Icons, LogoMark, Spinner } from '../../ui/kit';
 
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
 const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'autoedge_tradein';
@@ -116,11 +116,40 @@ export default function ImageUploader({ images = [], onChange, disabled = false 
   const canAddMore = images.length < MAX_PHOTOS;
   const [dragging, setDragging] = useState(false);
 
+  // Phase 8 fixes: thumbnails preview from the chosen files (object URLs) instead of loading the uploaded URL
+  // (the dev placeholder URLs do not resolve). Display only; the upload code above is unchanged.
+  // New image URLs are matched in order to the files just chosen.
+  const pending = useRef([]);
+  const previewMap = useRef({}); // image URL -> object URL (source of truth; state below only re-renders)
+  const [previews, setPreviews] = useState({});
+  const [failed, setFailed] = useState({});
+  useEffect(() => {
+    const prev = previewMap.current;
+    const next = {};
+    for (const url of images) {
+      if (prev[url]) next[url] = prev[url];
+      else if (pending.current.length) next[url] = pending.current.shift();
+    }
+    for (const [key, obj] of Object.entries(prev)) {
+      if (!next[key]) URL.revokeObjectURL(obj);
+    }
+    previewMap.current = next;
+    setPreviews(next);
+  }, [images]);
+  useEffect(() => () => pending.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  const remember = (fileList) => {
+    pending.current.forEach((u) => URL.revokeObjectURL(u));
+    pending.current = Array.from(fileList || []).filter((f) => ACCEPTED_TYPES.includes(f.type) && f.size <= MAX_FILE_SIZE)
+      .slice(0, MAX_PHOTOS - images.length).map((f) => URL.createObjectURL(f));
+  };
+  const onChoose = (e) => { remember(e.target.files); handleFileSelect(e); };
+
   // Phase 8: dropped files go through the same handleFileSelect (same checks, same upload code).
   const handleDrop = (e) => {
     e.preventDefault();
     setDragging(false);
     if (uploading || disabled || !canAddMore) return;
+    remember(e.dataTransfer?.files);
     handleFileSelect({ target: { files: e.dataTransfer?.files } });
   };
 
@@ -137,16 +166,19 @@ export default function ImageUploader({ images = [], onChange, disabled = false 
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {images.map((url, index) => (
             <li key={index} className="relative aspect-square overflow-hidden rounded-ae-sm border border-line bg-ink/[0.04]">
-              <img
-                src={url}
-                alt={`Trade-in photo ${index + 1}`}
-                className="h-full w-full object-cover"
-                onError={(e) => {
-                  e.target.src = '';
-                  e.target.alt = 'Photo';
-                  e.target.className = 'w-full h-full bg-ink/[0.04] flex items-center justify-center';
-                }}
-              />
+              {failed[url] && !previews[url] ? (
+                <span className="flex h-full w-full flex-col items-center justify-center gap-1 bg-night text-night-muted">
+                  <span className="opacity-60"><LogoMark height={28} /></span>
+                  <span className="text-[11px]">Photo {index + 1}</span>
+                </span>
+              ) : (
+                <img
+                  src={previews[url] || url}
+                  alt={`Trade-in photo ${index + 1}`}
+                  className="h-full w-full object-cover"
+                  onError={() => setFailed((f) => ({ ...f, [url]: true }))}
+                />
+              )}
               {/* Remove button (always visible, 44px target) */}
               {!disabled && (
                 <button
@@ -181,7 +213,7 @@ export default function ImageUploader({ images = [], onChange, disabled = false 
             type="file"
             multiple
             accept=".jpg,.jpeg,.png,.webp"
-            onChange={handleFileSelect}
+            onChange={onChoose}
             className="sr-only"
             disabled={uploading || disabled}
             aria-label="Add trade-in photos"

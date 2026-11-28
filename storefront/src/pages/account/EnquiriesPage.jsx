@@ -13,7 +13,7 @@ import NewEnquiryModal from '../../components/enquiries/NewEnquiryModal';
 import CategoryBadge from '../../components/enquiries/CategoryBadge';
 import BackButton from '../../components/common/BackButton';
 import { formatAccountRelative } from '../../utils/accountDates';
-import { Alert } from '../../ui/kit';
+import { Alert, SlantButton } from '../../ui/kit';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Enquiries' },
@@ -63,22 +63,14 @@ export default function EnquiriesPage() {
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+      <div className="ae-page-head">
         <div>
           <h1>My Enquiries</h1>
           <p className="text-text-secondary text-sm mt-1">
             Ask questions about vehicles, finance, or general enquiries
           </p>
         </div>
-        <button
-          onClick={() => setShowNewModal(true)}
-          className="px-4 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-semibold rounded-ae transition-colors flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          New Enquiry
-        </button>
+        <div><SlantButton onClick={() => setShowNewModal(true)}>New Enquiry</SlantButton></div>
       </div>
 
       {/* Status filter */}

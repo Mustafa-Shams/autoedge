@@ -7,7 +7,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
-import { Alert, Toast } from '../../ui/kit';
+import { Alert, SlantButton, Toast } from '../../ui/kit';
 import { formatAccountDate } from '../../utils/accountDates';
 
 const STATUS_FILTERS = ['All', 'Booked', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'];
@@ -69,25 +69,17 @@ export default function ServiceBookingsPage() {
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="ae-page-head">
         <div>
           <h1>{car ? 'Vehicle service history' : 'Service Bookings'}</h1>
           <p className="text-sm text-text-secondary mt-1">
             Track and manage your service appointments.
           </p>
         </div>
-        <Link
-          to={car ? `/account/service-bookings/new?car=${car}` : '/account/service-bookings/new'}
-          className="px-4 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          Book a Service
-        </Link>
+        <div><SlantButton as={Link} to={car ? `/account/service-bookings/new?car=${car}` : '/account/service-bookings/new'}>Book a Service</SlantButton></div>
       </div>
 
-      {car && <Link className="block mb-4 text-accent-blue" to="/account/service-bookings">View all service bookings</Link>}
+      {car && <Link className="ae-link mb-4 inline-flex min-h-[44px] items-center font-semibold" to="/account/service-bookings">View all service bookings</Link>}
       {error && <Alert tone="error" className="mb-4" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchBookings()}>Retry</button>}>Could not load your bookings.</Alert>}
       {/* Cancel result toast (kit Toast; stays until dismissed, as before) */}
       <Toast open={Boolean(cancelResult)} tone={cancelResult?.refunded ? 'success' : 'warning'} duration={0}
@@ -114,7 +106,7 @@ export default function ServiceBookingsPage() {
 
       {loading ? (
         <LoadingSpinner text="Loading bookings…" />
-      ) : bookings.length === 0 ? (
+      ) : error && bookings.length === 0 ? null : bookings.length === 0 ? (
         <EmptyState
           title="No bookings found"
           description={statusFilter !== 'All' ? `No ${statusFilter.toLowerCase()} bookings.` : "You haven't booked any services yet."}
