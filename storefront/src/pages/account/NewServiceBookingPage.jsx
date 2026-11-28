@@ -13,12 +13,14 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import * as storeApi from '../../api/storeApi';
 import * as publicApi from '../../api/publicApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import PasswordField from '../../components/forms/PasswordField';
 import BankCard from '../../components/payment/BankCard';
 import PinHint from '../../components/payment/PinHint';
 import ProcessingSteps from '../../components/payment/ProcessingSteps';
 import BackButton from '../../components/common/BackButton';
-import { formatPrice, formatDate } from '../../utils/formatters';
+import { formatPrice } from '../../utils/formatters';
+import { formatAccountDate, formatAccountDay } from '../../utils/accountDates';
+import EmptyState from '../../components/common/EmptyState';
+import { Alert, CarImage, PasswordInput, SlantButton } from '../../ui/kit';
 
 function generateIdempotencyKey() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -39,8 +41,8 @@ function getAvailableDates() {
       // Not Sunday
       dates.push({
         date: d.toISOString().split('T')[0],
-        label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-        dayOfWeek: d.toLocaleDateString('en-US', { weekday: 'long' }),
+        label: formatAccountDay(d, { weekday: 'short', month: 'short', day: 'numeric' }),
+        dayOfWeek: formatAccountDay(d, { weekday: 'long' }),
       });
     }
   }
@@ -51,6 +53,8 @@ const TIME_SLOTS = Array.from({ length: 8 }, (_, i) => {
   const hour = 9 + i;
   return { value: `${hour.toString().padStart(2, '0')}:00`, label: `${hour > 12 ? hour - 12 : hour}:00 ${hour >= 12 ? 'PM' : 'AM'}` };
 });
+
+const STEP_NAMES = ['Vehicle', 'Service', 'Technician', 'Date and time', 'Payment'];
 
 export default function NewServiceBookingPage() {
   const navigate = useNavigate();
@@ -199,24 +203,15 @@ export default function NewServiceBookingPage() {
   if (loadingInit) return <LoadingSpinner text="Loading…" />;
 
   // ── No cars in garage ─────────────────────────────────────────────
-  if (error && !garageCars.length) return <p role="alert">{error} <button className="underline" onClick={() => window.location.reload()}>Retry</button></p>;
+  if (error && !garageCars.length) {
+    return (
+      <Alert tone="error" actions={<button type="button" className="ae-link font-semibold" onClick={() => window.location.reload()}>Retry</button>}>{error}</Alert>
+    );
+  }
   if (garageCars.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <svg className="w-16 h-16 text-text-muted mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125M3.375 14.25h10.5" />
-        </svg>
-        <h3 className="text-lg font-semibold text-text-primary mb-1">No vehicles in your garage</h3>
-        <p className="text-sm text-text-secondary max-w-md mb-4">
-          You need at least one vehicle in your garage to book a service.
-        </p>
-        <Link
-          to="/account/garage"
-          className="px-5 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-lg transition-colors"
-        >
-          Go to My Garage
-        </Link>
-      </div>
+      <EmptyState title="No vehicles in your garage" description="You need at least one vehicle in your garage to book a service."
+        actionLabel="Go to My Garage" actionTo="/account/garage" />
     );
   }
 
@@ -224,23 +219,27 @@ export default function NewServiceBookingPage() {
     <div className="max-w-2xl mx-auto">
       <BackButton fallback="/account/service-bookings" label="Back to Service Bookings" className="mb-4" />
 
-      <h1 className="text-2xl font-bold text-text-primary mb-1">Book a Service</h1>
-      <p className="text-sm text-text-secondary mb-6">
+      <p className="ae-label text-ink-muted">Service</p>
+      <h1 className="mt-2">Book a Service</h1>
+      <p className="mt-2 mb-6 text-sm text-ink-muted">
         Follow the steps below to schedule a service appointment.
       </p>
 
-      {/* Progress bar */}
+      {/* Stepper: 5 steps, current one named (text, not colour alone) */}
       {phase === 'form' && (
-        <div className="flex items-center gap-1 mb-8">
-          {[1, 2, 3, 4, 5].map((s) => (
-            <div
-              key={s}
-              className={`flex-1 h-1.5 rounded-full transition-colors ${
-                s <= step ? 'bg-accent-blue-strong' : 'bg-bg-border'
-              }`}
-            />
-          ))}
-        </div>
+        <nav aria-label="Booking steps" className="mb-8">
+          <p className="ae-label mb-2 text-ink">Step {step} of 5 · {STEP_NAMES[step - 1]}</p>
+          <ol className="grid grid-cols-5 gap-1.5">
+            {STEP_NAMES.map((name, i) => (
+              <li key={name} aria-current={i + 1 === step ? 'step' : undefined}>
+                <span aria-hidden="true" className={`block h-1.5 rounded-full transition-colors ${i + 1 <= step ? 'bg-accent' : 'bg-line'}`} />
+                <span className={`mt-1.5 hidden text-xs sm:block ${i + 1 === step ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+                  {i + 1 < step && <span className="sr-only">Done: </span>}{name}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </nav>
       )}
 
       {/* ── STEP 1: Select Vehicle ──────────────────────────────── */}
@@ -249,32 +248,22 @@ export default function NewServiceBookingPage() {
           <h2 className="text-base font-semibold text-text-primary mb-3">
             1. Select a Vehicle
           </h2>
-          <div className="space-y-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {garageCars.map((car) => (
               <button
                 key={car.cv_id}
+                type="button"
+                aria-pressed={selectedCar?.cv_id === car.cv_id}
                 onClick={() => { setSelectedCar(car); setStep(2); }}
-                className={`w-full text-left p-4 rounded-xl border transition-colors ${
-                  selectedCar?.cv_id === car.cv_id
-                    ? 'border-accent-blue bg-accent-blue/5'
-                    : 'border-bg-border bg-bg-card hover:border-accent-blue/30'
-                }`}
+                className={`flex w-full items-center gap-4 rounded-ae border p-3 text-left transition-colors ${
+                  selectedCar?.cv_id === car.cv_id ? 'border-2 border-ink' : 'border-line hover:border-ink'}`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-accent-blue/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg className="w-5 h-5 text-accent-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125M3.375 14.25h10.5" />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-text-primary">
-                      {car.year} {car.make} {car.model}
-                    </p>
-                    <p className="text-xs text-text-secondary">
-                      {[car.color, car.plate_number].filter(Boolean).join(' · ') || 'No details'}
-                    </p>
-                  </div>
-                </div>
+                <CarImage src={car.image_url || car.main_image_url} alt="" width={240} sizes="96px" markHeight={28}
+                  className="aspect-[4/3] w-24 shrink-0 rounded-ae-sm" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink">{car.year} {car.make} {car.model}</span>
+                  <span className="block text-xs text-ink-muted">{[car.color, car.plate_number].filter(Boolean).join(' · ') || 'No details'}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -301,7 +290,7 @@ export default function NewServiceBookingPage() {
               <button
                 key={st.service_type_id}
                 onClick={() => { setSelectedServiceType(st); setSelectedTechId(null); setStep(3); }}
-                className="w-full text-left p-4 rounded-xl border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
+                className="w-full text-left p-4 rounded-ae border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <div>
@@ -360,7 +349,7 @@ export default function NewServiceBookingPage() {
               {/* No preference option */}
               <button
                 onClick={() => { setSelectedTechId(null); setSelectedDate(''); setSelectedSlot(''); setStep(4); }}
-                className="w-full text-left p-4 rounded-xl border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
+                className="w-full text-left p-4 rounded-ae border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-bg-elevated rounded-lg flex items-center justify-center">
@@ -379,7 +368,7 @@ export default function NewServiceBookingPage() {
                 <button
                   key={tech.user_id}
                   onClick={() => { setSelectedTechId(tech.user_id); setSelectedDate(''); setSelectedSlot(''); setStep(4); }}
-                  className="w-full text-left p-4 rounded-xl border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
+                  className="w-full text-left p-4 rounded-ae border border-bg-border bg-bg-card hover:border-accent-blue/30 transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     {tech.photo_url ? (
@@ -502,7 +491,7 @@ export default function NewServiceBookingPage() {
           <button
             onClick={() => setStep(5)}
             disabled={!selectedDate || !selectedSlot}
-            className="w-full py-2.5 text-sm font-semibold text-white bg-accent-blue-strong hover:bg-accent-blue-strong-hover rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-2.5 text-sm font-semibold text-white bg-accent-blue-strong hover:bg-accent-blue-strong-hover rounded-ae transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Continue to Payment
           </button>
@@ -523,7 +512,7 @@ export default function NewServiceBookingPage() {
           </h2>
 
           {/* Booking summary */}
-          <div className="bg-bg-elevated rounded-xl p-4 space-y-2.5 mb-5">
+          <div className="bg-bg-elevated rounded-ae p-4 space-y-2.5 mb-5">
             <div className="flex justify-between text-sm">
               <span className="text-text-secondary">Vehicle</span>
               <span className="text-text-primary font-medium">{selectedCar?.year} {selectedCar?.make} {selectedCar?.model}</span>
@@ -538,7 +527,7 @@ export default function NewServiceBookingPage() {
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-text-secondary">Date</span>
-              <span className="text-text-primary">{formatDate(selectedDate)}</span>
+              <span className="text-text-primary">{formatAccountDate(selectedDate)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-text-secondary">Time</span>
@@ -590,14 +579,14 @@ export default function NewServiceBookingPage() {
 
           {/* Password */}
           <div className="mb-5">
-            <PasswordField
+            <PasswordInput
               id="service-booking-password"
               name="password"
               label="Confirm with your account password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); if (error) setError(''); }}
               placeholder="Enter your password"
-              error=""
+              error={error === 'Incorrect password. Please try again.' || error === 'Please enter your password to confirm payment.' ? error : undefined}
               required
               autoComplete="current-password"
             />
@@ -605,42 +594,20 @@ export default function NewServiceBookingPage() {
           </div>
 
           {/* Error */}
-          {error && (
-            <div className="mb-4 flex items-start gap-2 p-3 bg-status-cancelled/10 border border-status-cancelled/20 rounded-lg">
-              <svg className="w-4 h-4 text-status-cancelled flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-              </svg>
-              <div className="text-sm text-status-cancelled">
-                <p>{error}</p>
-                {error.toLowerCase().includes('insufficient funds') && (
-                  <Link to="/account/bank" className="mt-1 text-accent-blue hover:text-accent-blue-hover text-xs underline block">
-                    Top up demo balance →
-                  </Link>
-                )}
-              </div>
-            </div>
+          {error && error !== 'Incorrect password. Please try again.' && error !== 'Please enter your password to confirm payment.' && (
+            <Alert tone="error" className="mb-4"
+              actions={error.toLowerCase().includes('insufficient funds') ? <Link to="/account/bank" className="ae-link font-semibold">Top up demo balance</Link> : undefined}>
+              {error}
+            </Alert>
           )}
 
           {/* Demo note (Article XVIII) */}
-          <p className="text-[11px] text-text-muted text-center mb-5">
-            ⚠️ Demo project — no real money is being charged. This is a simulated bank transaction.
-          </p>
+          <Alert tone="info" className="mb-5">Demo project — no real money is being charged. This is a simulated bank transaction.</Alert>
 
           {/* Submit */}
-          <button
-            type="submit"
-            disabled={submitting || loadingBank || !bankSummary}
-            className="w-full py-2.5 text-sm font-semibold text-white bg-accent-blue-strong hover:bg-accent-blue-strong-hover rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-accent-blue/20 flex items-center justify-center gap-2"
-          >
-            {submitting ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Processing…
-              </>
-            ) : (
-              <>Pay {formatPrice(bookingFee)}</>
-            )}
-          </button>
+          <SlantButton type="submit" loading={submitting} loadingLabel="Processing…" disabled={submitting || loadingBank || !bankSummary} className="w-full sm:w-auto">
+            Pay {formatPrice(bookingFee)}
+          </SlantButton>
         </form>
       )}
 
@@ -674,7 +641,7 @@ export default function NewServiceBookingPage() {
           </div>
 
           {/* Receipt summary */}
-          <div className="bg-bg-elevated rounded-xl p-4 space-y-3 mb-6">
+          <div className="bg-bg-elevated rounded-ae p-4 space-y-3 mb-6">
             <div className="flex justify-between text-sm">
               <span className="text-text-secondary">Booking #</span>
               <span className="text-text-primary font-mono">
@@ -694,7 +661,7 @@ export default function NewServiceBookingPage() {
             <div className="flex justify-between text-sm">
               <span className="text-text-secondary">Date & Time</span>
               <span className="text-text-primary">
-                {formatDate(bookingResult.booking_date)} at {bookingResult.time_slot}
+                {formatAccountDate(bookingResult.booking_date)} at {bookingResult.time_slot}
               </span>
             </div>
             <div className="flex justify-between text-sm">
@@ -710,7 +677,7 @@ export default function NewServiceBookingPage() {
           </div>
 
           {/* Info */}
-          <div className="bg-accent-blue/5 border border-accent-blue/20 rounded-xl p-4 mb-6">
+          <div className="bg-accent-blue/5 border border-accent-blue/20 rounded-ae p-4 mb-6">
             <p className="text-xs text-accent-blue">
               <strong>What's next?</strong> Our staff will review your booking and confirm it with an assigned technician.
               You'll receive a notification once confirmed.
@@ -719,20 +686,20 @@ export default function NewServiceBookingPage() {
 
           {/* Demo note */}
           <p className="text-[11px] text-text-muted text-center mb-6">
-            ⚠️ Demo project — no real money was charged
+            Demo project — no real money was charged
           </p>
 
           {/* Action buttons */}
           <div className="flex items-center gap-3">
             <Link
               to={`/account/receipts/service/${bookingResult.booking_id}`}
-              className="flex-1 py-2.5 text-sm font-medium text-text-primary bg-bg-elevated hover:bg-bg-border border border-bg-border rounded-xl transition-colors text-center"
+              className="flex-1 py-2.5 text-sm font-medium text-text-primary bg-bg-elevated hover:bg-bg-border border border-bg-border rounded-ae transition-colors text-center"
             >
               View Receipt
             </Link>
             <Link
               to="/account/service-bookings"
-              className="flex-1 py-2.5 text-sm font-semibold text-white bg-accent-blue-strong hover:bg-accent-blue-strong-hover rounded-xl transition-colors shadow-lg shadow-accent-blue/20 text-center"
+              className="flex-1 py-2.5 text-sm font-semibold text-white bg-accent-blue-strong hover:bg-accent-blue-strong-hover rounded-ae transition-colors shadow-lg shadow-accent-blue/20 text-center"
             >
               My Bookings
             </Link>

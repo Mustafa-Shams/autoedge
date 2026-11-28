@@ -5,9 +5,10 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { formatPrice, formatDate } from '../../utils/formatters';
+import { formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
-import { Toast } from '../../ui/kit';
+import { Alert, Toast } from '../../ui/kit';
+import { formatAccountDate } from '../../utils/accountDates';
 
 const STATUS_FILTERS = ['All', 'Booked', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'];
 
@@ -70,7 +71,7 @@ export default function ServiceBookingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">{car ? 'Vehicle service history' : 'Service Bookings'}</h1>
+          <h1>{car ? 'Vehicle service history' : 'Service Bookings'}</h1>
           <p className="text-sm text-text-secondary mt-1">
             Track and manage your service appointments.
           </p>
@@ -87,7 +88,7 @@ export default function ServiceBookingsPage() {
       </div>
 
       {car && <Link className="block mb-4 text-accent-blue" to="/account/service-bookings">View all service bookings</Link>}
-      {error && <p role="alert">Could not load your bookings. <button onClick={fetchBookings} className="underline">Retry</button></p>}
+      {error && <Alert tone="error" className="mb-4" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchBookings()}>Retry</button>}>Could not load your bookings.</Alert>}
       {/* Cancel result toast (kit Toast; stays until dismissed, as before) */}
       <Toast open={Boolean(cancelResult)} tone={cancelResult?.refunded ? 'success' : 'warning'} duration={0}
         onClose={() => setCancelResult(null)}>
@@ -126,7 +127,7 @@ export default function ServiceBookingsPage() {
             {bookings.map((b) => (
               <div
                 key={b.booking_id}
-                className="bg-bg-card border border-bg-border rounded-xl p-5 hover:border-accent-blue/20 transition-colors"
+                className="bg-bg-card border border-bg-border rounded-ae p-5 hover:border-accent-blue/20 transition-colors"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
@@ -147,7 +148,7 @@ export default function ServiceBookingsPage() {
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
                         </svg>
-                        {formatDate(b.booking_date)}
+                        {formatAccountDate(b.booking_date)}
                       </span>
                       <span className="text-xs text-text-secondary flex items-center gap-1">
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -235,7 +236,7 @@ export default function ServiceBookingsPage() {
         title="Cancel Service Booking"
         message={
           cancelTarget
-            ? `Cancel your booking for "${cancelTarget.service_type_name}" on ${formatDate(cancelTarget.booking_date)} at ${cancelTarget.time_slot}?\n\nIf cancellation is ≥24 hours before the slot, you'll receive a full refund. Otherwise, no refund will be issued.`
+            ? `Cancel your booking for "${cancelTarget.service_type_name}" on ${formatAccountDate(cancelTarget.booking_date)} at ${cancelTarget.time_slot}?\n\nIf cancellation is ≥24 hours before the slot, you'll receive a full refund. Otherwise, no refund will be issued.`
             : ''
         }
         confirmLabel="Cancel Booking"

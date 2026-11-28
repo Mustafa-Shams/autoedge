@@ -1,6 +1,6 @@
 # AutoEdge UI specification (Phase 0)
 
-Status: **approved; Phases 1–7 built** (foundation, storefront shell, Home, Cars list, Car detail, forms/modals/auth, other public pages; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+Status: **approved; Phases 1–8 built** (foundation, storefront shell, Home, Cars list, Car detail, forms/modals/auth, other public pages, account area; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
 
 Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
 
@@ -437,3 +437,38 @@ No terms or privacy pages exist. None of these pages shows a date or time.
 - **About:** story, live counts, the five points, night showroom block ("(demo)" kept) with Contact us, demo notice, credit "Design inspiration: formulaauto.dk".
 - **Contact:** showroom details and hours, a map placeholder (no embed), "Send us a message" opening the existing enquiry modal (log in first when logged out), demo notice, quick links.
 - **404:** the page-title band with the same three actions.
+
+## 18. Phase 8 as built (account area, `/account/*`)
+
+(The Phase 8 brief called this "section 15"; that number already holds Phase 5, so the account area is section 18.)
+
+### 18.1 Audit: pages, dialogs, forms, kit components
+
+| Route | Content and actions (all kept, same API calls) | Kit components now |
+|---|---|---|
+| /account (Overview) | greeting, unread count, shortcuts | stat cards, recent activity (latest 5 notifications, `GET /store/notifications`, TanStack Query), quick actions, SlantButton, Skeleton, Alert+Retry |
+| /account/profile | edit name, phone, address; change password | Input, Textarea, PasswordInput (show/hide), Alert, SlantButton; wrong current password inline on the field |
+| /account/bank (Demo wallet) | card (flip, show number), PIN help, statement with filter and paging; Top up dialog | Modal (top-up: Input with field error, quick amounts, Alert), Alert, SlantButton |
+| /account/deals, /deals/:id | deal list (paging ±50), deal detail: figures, next step, hold expiry, credits, links, link-an-enquiry form, history | Badge, Alert (next step), Select, SlantButton links, timeline list; one Back link |
+| /account/reservations | list with filter, countdown, receipt, deal link, complete purchase, cancel (confirm) | VehicleThumb/VehicleName (CarImage + name), StatusBadge, ConfirmDialog, Alert+Retry, EmptyState |
+| /account/purchases, /checkout/:id | purchase stages, pickup, receipt; checkout | legacy markup on the light palette |
+| /account/test-drives | list, cancel (confirm) | VehicleThumb/VehicleName, StatusBadge, ConfirmDialog, Alert+Retry |
+| /account/enquiries, /enquiries/:id | list with status filter, New enquiry dialog; thread, reply, close | NewEnquiryModal (kit), StatusBadge, Alert+Retry (load errors were silent before) |
+| /account/trade-ins, /trade-ins/new | list, offers (accept/decline), acquisition; new trade-in form with photos | Input, Select, Textarea, ImageUploader (drop zone, thumbnails with Remove, "N of 8 photos", Alert per error), Alert, SlantButton |
+| /account/garage | cars, add/edit dialog, delete confirmation, book service / history links | Modal + Input (year error on the field), ConfirmDialog, Alert+Retry |
+| /account/service-bookings, /new | list, cancel, receipt; 5-step booking (car, service, technician, date and time, payment with password) | stepper (5 labelled segments + "Step n of 5 · name"), car cards with CarImage, PasswordInput (wrong password on the field), Alert, SlantButton, EmptyState |
+| /account/wishlist | saved cars, remove | Alert+Retry, EmptyState |
+| /account/reviews | own reviews, edit, delete | VehicleName, ConfirmDialog, Alert+Retry |
+| /account/notifications | list, mark read on click, mark all read, load more | NotificationIcon (kit icons), "Unread" text label + dot, Alert+Retry |
+| /account/receipts/* | reservation / service receipt | light palette |
+
+**Dates shown (all through `utils/accountDates.js`):** bank statement (date-time), deal hold expiry and history, enquiry list (relative) and thread (date-time), service booking day picker and summary, notifications (relative), purchases (pickup deadline), reservations (created, expires, countdown), reviews, service bookings (date, cancel prompt), test drives (date, booked, expiry), trade-ins (offer valid until, submitted, inspection), receipts (`components/payment/Receipt.jsx`), Overview recent activity.
+
+**Car names:** reservations, test drives (API `vehicle` object, else loaded by id), reviews (`vehicle_label`, else loaded), deals (`vehicle` string from the API), service booking cars (garage), trade-in target ("Trading in towards …"). "Vehicle #N" now appears only if `GET /public/vehicles/:id` fails.
+
+### 18.2 Direction
+
+- Light account area: the legacy colour names used by the account markup (`bg-bg-*`, `text-text-*`, `accent-blue*`, `status-*`) now resolve to the light theme G palette (`storefront/src/index.css`), so every account page, receipt and old panel is paper/ink/line/red without rewriting each class. Account page h1s use the serif uppercase title style (`.ae-account h1`).
+- Layout (`components/layout/AccountLayout.jsx`): from 1024px a paper sidebar (user card + the 14 links; active link: red left bar, ink semibold text, red icon). Below 1024px: a sticky horizontal tab strip under the header with the same 14 links (scrolls on its own; the active tab is scrolled into view and underlined in red). No sideways page scroll.
+- Shared pieces restyled once: `StatusBadge` (kit Badge, icon + text for every status), `EmptyState` (dashed card, serif title, split action; new optional `actionTo`), `LoadingSpinner` (skeleton rows, announced), `BackButton` (kit label link, 44px).
+- New: `components/account/VehicleSummary.jsx` (car name/photo by id via `GET /public/vehicles/:id`, cached with TanStack Query key `['vehicle-summary', id]`, skeleton while loading, "Vehicle #N" fallback), `components/account/NotificationIcon.jsx`, `utils/accountDates.js` (+ Vitest).

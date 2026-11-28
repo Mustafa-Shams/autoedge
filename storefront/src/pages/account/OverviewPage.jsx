@@ -1,110 +1,126 @@
 /**
  * OverviewPage — account overview with shortcuts, active reservations, upcoming events, unread count.
  * Spec 11.2. Uses NotificationContext for unread count (single source of truth with Navbar).
+ * Phase 8: kit stat cards, recent activity (the latest notifications from the existing endpoint, cached with
+ * TanStack Query), quick actions with kit icons (no emoji).
  */
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import useAuth from '../../hooks/useAuth';
 import { useNotifications } from '../../contexts/NotificationContext';
+import { getNotifications } from '../../api/storeApi';
+import NotificationIcon from '../../components/account/NotificationIcon';
 import BackButton from '../../components/common/BackButton';
+import { formatAccountRelative } from '../../utils/accountDates';
+import { Alert, Icons, Skeleton, SlantButton } from '../../ui/kit';
 
 const SHORTCUTS = [
-  { to: '/account/bank', label: 'Bank Account', icon: '💳', desc: 'View balance and transactions' },
-  { to: '/account/reservations', label: 'Reservations', icon: '🔒', desc: 'Manage your reservations' },
-  { to: '/account/test-drives', label: 'Test Drives', icon: '🚗', desc: 'Upcoming test drives' },
-  { to: '/account/enquiries', label: 'Enquiries', icon: '💬', desc: 'Your conversations' },
-  { to: '/account/trade-ins', label: 'Trade-Ins', icon: '🔄', desc: 'Vehicle trade-in requests' },
-  { to: '/account/garage', label: 'Garage', icon: '🏠', desc: 'Your vehicles' },
-  { to: '/account/service-bookings', label: 'Service Bookings', icon: '🔧', desc: 'Scheduled services' },
-  { to: '/account/wishlist', label: 'Wishlist', icon: '❤️', desc: 'Saved vehicles' },
-  { to: '/account/reviews', label: 'Reviews', icon: '⭐', desc: 'Your reviews' },
+  { to: '/account/bank', label: 'Bank Account', icon: Icons.Wallet, desc: 'View balance and transactions' },
+  { to: '/account/reservations', label: 'Reservations', icon: Icons.Key, desc: 'Manage your reservations' },
+  { to: '/account/test-drives', label: 'Test Drives', icon: Icons.MapPin, desc: 'Upcoming test drives' },
+  { to: '/account/enquiries', label: 'Enquiries', icon: Icons.Info, desc: 'Your conversations' },
+  { to: '/account/trade-ins', label: 'Trade-Ins', icon: Icons.Refresh, desc: 'Vehicle trade-in requests' },
+  { to: '/account/garage', label: 'Garage', icon: Icons.Key, desc: 'Your vehicles' },
+  { to: '/account/service-bookings', label: 'Service Bookings', icon: Icons.Wrench, desc: 'Scheduled services' },
+  { to: '/account/wishlist', label: 'Wishlist', icon: Icons.Heart, desc: 'Saved vehicles' },
+  { to: '/account/reviews', label: 'Reviews', icon: Icons.Star, desc: 'Your reviews' },
 ];
+
+function Stat({ to, label, value, hint, icon: Icon }) {
+  return (
+    <Link to={to} className="group flex items-start justify-between gap-4 rounded-ae border border-line p-5 transition-colors hover:border-ink">
+      <div className="min-w-0">
+        <p className="ae-label text-ink-muted">{label}</p>
+        <p className="ae-display ae-tabular mt-2 truncate text-3xl text-ink">{value}</p>
+        {hint && <p className="mt-1 truncate text-sm text-ink-muted">{hint}</p>}
+      </div>
+      <Icon className="h-6 w-6 shrink-0 text-accent" />
+    </Link>
+  );
+}
 
 export default function OverviewPage() {
   const { customer } = useAuth();
   const { unreadCount } = useNotifications();
+  const recent = useQuery({
+    queryKey: ['overview-recent', customer?.customer_id],
+    queryFn: async () => (await getNotifications({ page: 1, page_size: 5 })).data.items || [],
+  });
 
   return (
-    <div>
-      <BackButton fallback="/" label="Back" className="mb-4" />
+    <div className="space-y-10">
+      <BackButton fallback="/" label="Back" className="-mb-4" />
       {/* Welcome */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-text-primary mb-1">
-          Welcome back, {customer?.full_name?.split(' ')[0] || 'there'}!
-        </h1>
-        <p className="text-text-secondary">Here's your account overview</p>
-      </div>
+      <header>
+        <p className="ae-label text-ink-muted">My account</p>
+        <h1 className="mt-2">Welcome back, {customer?.full_name?.split(' ')[0] || 'there'}!</h1>
+        <p className="mt-2 text-ink-muted">Here&apos;s your account overview</p>
+      </header>
 
       {/* Quick stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <Link
-          to="/account/notifications"
-          className="bg-bg-card border border-bg-border rounded-xl p-5 hover:border-accent-blue/30 transition-colors"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-text-secondary">Unread Notifications</p>
-              <p className="text-2xl font-bold text-text-primary mt-1">{unreadCount}</p>
-            </div>
-            <div className="w-10 h-10 bg-accent-blue/10 rounded-xl flex items-center justify-center">
-              <svg className="w-5 h-5 text-accent-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-              </svg>
-            </div>
-          </div>
-        </Link>
+      <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-3">
+        <Stat to="/account/notifications" label="Unread notifications" value={unreadCount} icon={Icons.Info} />
+        <Stat to="/cars" label="Browse cars" value="Showroom" hint="Find your next vehicle" icon={Icons.ChevronRight} />
+        <Stat to="/account/profile" label="Profile" value={customer?.full_name?.split(' ')[0] || 'You'} hint={customer?.email || ''} icon={Icons.Key} />
+      </section>
 
-        <Link
-          to="/cars"
-          className="bg-bg-card border border-bg-border rounded-xl p-5 hover:border-accent-blue/30 transition-colors"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-text-secondary">Browse Cars</p>
-              <p className="text-sm text-text-muted mt-1">Find your next vehicle</p>
+      {/* Recent activity */}
+      <section aria-labelledby="recent-title">
+        <div className="flex items-end justify-between gap-4">
+          <h2 id="recent-title" className="ae-display text-2xl uppercase">Recent activity</h2>
+          <Link to="/account/notifications" className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold">All notifications</Link>
+        </div>
+        <div className="mt-4">
+          {recent.isPending ? (
+            <div className="space-y-2" role="status" aria-label="Loading recent activity">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-ae" />)}
             </div>
-            <div className="w-10 h-10 bg-status-available/10 rounded-xl flex items-center justify-center">
-              <svg className="w-5 h-5 text-status-available" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
-              </svg>
-            </div>
-          </div>
-        </Link>
+          ) : recent.isError ? (
+            <Alert tone="error" actions={<button type="button" className="ae-link font-semibold" onClick={() => recent.refetch()}>Retry</button>}>
+              Recent activity could not be loaded.
+            </Alert>
+          ) : recent.data.length === 0 ? (
+            <p className="rounded-ae border border-dashed border-line px-5 py-8 text-center text-sm text-ink-muted">
+              No activity yet. Reserve a car, book a test drive or send an enquiry and updates will appear here.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line rounded-ae border border-line">
+              {recent.data.map((n) => (
+                <li key={n.notification_id} className="flex items-start gap-3 p-4">
+                  <NotificationIcon type={n.type} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                      {n.title}
+                      {!n.is_read && <span className="ae-label inline-flex items-center gap-1 text-accent"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />Unread</span>}
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-sm text-ink-muted">{n.message}</p>
+                    <p className="mt-1 text-xs text-ink-muted">{formatAccountRelative(n.created_at)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
 
-        <Link
-          to="/account/profile"
-          className="bg-bg-card border border-bg-border rounded-xl p-5 hover:border-accent-blue/30 transition-colors"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-text-secondary">Profile</p>
-              <p className="text-sm text-text-muted mt-1">{customer?.email || ''}</p>
-            </div>
-            <div className="w-10 h-10 bg-status-sold/10 rounded-xl flex items-center justify-center">
-              <svg className="w-5 h-5 text-status-sold" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-              </svg>
-            </div>
-          </div>
-        </Link>
-      </div>
-
-      {/* Shortcuts grid */}
-      <h2 className="text-lg font-semibold text-text-primary mb-4">Quick Links</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {SHORTCUTS.map((shortcut) => (
-          <Link
-            key={shortcut.to}
-            to={shortcut.to}
-            className="flex items-center gap-3 bg-bg-card border border-bg-border rounded-xl p-4 hover:border-accent-blue/30 hover:bg-bg-elevated/50 transition-colors"
-          >
-            <span className="text-2xl">{shortcut.icon}</span>
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-text-primary">{shortcut.label}</p>
-              <p className="text-xs text-text-muted truncate">{shortcut.desc}</p>
-            </div>
-          </Link>
-        ))}
-      </div>
+      {/* Quick actions */}
+      <section aria-labelledby="quick-title">
+        <h2 id="quick-title" className="ae-display text-2xl uppercase">Quick actions</h2>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {SHORTCUTS.map(({ to, label, icon: Icon, desc }) => (
+            <li key={to}>
+              <Link to={to} className="flex min-h-[64px] items-center gap-3 rounded-ae border border-line p-4 transition-colors hover:border-ink">
+                <Icon className="h-5 w-5 shrink-0 text-accent" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{label}</span>
+                  <span className="block truncate text-xs text-ink-muted">{desc}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <SlantButton as={Link} to="/cars" className="mt-6">Browse cars</SlantButton>
+      </section>
     </div>
   );
 }

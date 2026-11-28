@@ -11,7 +11,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BackButton from '../../components/common/BackButton';
-import { formatDateTime, formatRelativeTime } from '../../utils/formatters';
+import { formatAccountDateTime, formatAccountRelative } from '../../utils/accountDates';
 
 const STATUS_COLORS = {
   Open: 'bg-accent-blue/20 text-accent-blue',
@@ -123,7 +123,7 @@ export default function EnquiryDetailPage() {
       </nav>
 
       {/* Header */}
-      <div className="bg-bg-card border border-bg-border rounded-xl p-5 mb-4">
+      <div className="bg-bg-card border border-bg-border rounded-ae p-5 mb-4">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -140,7 +140,7 @@ export default function EnquiryDetailPage() {
               <CategoryBadge category={enquiry.category} />
             </div>
             <p className="text-xs text-text-muted">
-              Started {formatRelativeTime(enquiry.created_at)} · {enquiry.message_count} message{enquiry.message_count !== 1 ? 's' : ''}
+              Started {formatAccountRelative(enquiry.created_at)} · {enquiry.message_count} message{enquiry.message_count !== 1 ? 's' : ''}
             </p>
           </div>
           {enquiry.status !== 'Closed' && (
@@ -188,7 +188,7 @@ export default function EnquiryDetailPage() {
               className={`flex ${isCustomer ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[80%] rounded-2xl p-4 ${
+                className={`max-w-[80%] rounded-ae p-4 ${
                   isCustomer
                     ? 'bg-accent-blue-strong text-white rounded-br-md'
                     : 'bg-bg-card border border-bg-border text-text-primary rounded-bl-md'
@@ -218,7 +218,7 @@ export default function EnquiryDetailPage() {
                 <p className={`text-[10px] mt-2 ${
                   isCustomer ? 'text-white/50' : 'text-text-muted'
                 }`}>
-                  {formatDateTime(msg.created_at)}
+                  {formatAccountDateTime(msg.created_at)}
                 </p>
               </div>
             </div>
@@ -228,7 +228,7 @@ export default function EnquiryDetailPage() {
       </div>
 
       {/* Reply box */}
-      <div className="bg-bg-card border border-bg-border rounded-xl p-4">
+      <div className="bg-bg-card border border-bg-border rounded-ae p-4">
         {enquiry.status === 'Closed' ? (
           <div className="text-center py-4">
             <p className="text-sm text-text-muted mb-2">This enquiry is closed.</p>
@@ -241,7 +241,7 @@ export default function EnquiryDetailPage() {
             onChange={(e) => setReplyText(e.target.value)}
             placeholder={enquiry.status === 'Closed' ? 'Type a message to re-open this enquiry…' : 'Type your reply…'}
             rows={3}
-            className="w-full px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-xl text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus resize-none"
+            className="w-full px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-ae text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus resize-none"
           />
           {replyError && (
             <p className="text-xs text-status-cancelled">{replyError}</p>
@@ -250,7 +250,7 @@ export default function EnquiryDetailPage() {
             <button
               type="submit"
               disabled={sending || !replyText.trim()}
-              className="px-5 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-5 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-semibold rounded-ae transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {sending ? (
                 <>

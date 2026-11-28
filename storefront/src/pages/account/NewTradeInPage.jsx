@@ -9,6 +9,8 @@ import { getVehicleDetail } from '../../api/publicApi';
 import ImageUploader from '../../components/forms/ImageUploader';
 import BackButton from '../../components/common/BackButton';
 import { formatPrice } from '../../utils/formatters';
+import { VehicleName } from '../../components/account/VehicleSummary';
+import { Alert, Input, Select, SlantButton, Textarea } from '../../ui/kit';
 
 const CONDITION_OPTIONS = ['Excellent', 'Good', 'Fair', 'Poor'];
 const CURRENT_YEAR = new Date().getFullYear();
@@ -97,12 +99,12 @@ export default function NewTradeInPage() {
   if (result) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-text-primary mb-2">Trade-In Submitted!</h1>
+        <h1 className="mb-2">Trade-In Submitted!</h1>
         <p className="text-text-secondary mb-6">
           Your trade-in request for the {result.year} {result.make} {result.model} has been submitted.
         </p>
 
-        <div className="bg-bg-card border border-bg-border rounded-xl p-6 mb-6">
+        <div className="bg-bg-card border border-bg-border rounded-ae p-6 mb-6">
           <h2 className="text-lg font-semibold text-text-primary mb-4">Indicative Estimate</h2>
 
           {result.indicative_low && result.indicative_high ? (
@@ -129,7 +131,7 @@ export default function NewTradeInPage() {
           )}
         </div>
 
-        <div className="bg-bg-card border border-bg-border rounded-xl p-6 mb-6">
+        <div className="bg-bg-card border border-bg-border rounded-ae p-6 mb-6">
           <h3 className="text-sm font-semibold text-text-primary mb-3">What happens next?</h3>
           <ol className="space-y-2 text-sm text-text-secondary">
             <li className="flex items-start gap-2">
@@ -148,25 +150,11 @@ export default function NewTradeInPage() {
         </div>
 
         {/* Demo note per Article XVIII */}
-        <div className="bg-status-reserved/5 border border-status-reserved/20 rounded-xl p-4 mb-6">
-          <p className="text-xs text-status-reserved">
-            🏷️ Demo project — no real money or vehicle transactions involved.
-          </p>
-        </div>
+        <Alert tone="warning" className="mb-6">Demo project — no real money or vehicle transactions involved.</Alert>
 
         <div className="flex items-center gap-3">
-          <Link
-            to="/account/trade-ins"
-            className="px-6 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-xl transition-colors"
-          >
-            View My Trade-Ins
-          </Link>
-          <Link
-            to="/cars"
-            className="px-6 py-2.5 bg-bg-elevated hover:bg-bg-border text-text-primary text-sm font-medium rounded-xl border border-bg-border transition-colors"
-          >
-            Browse Cars
-          </Link>
+          <SlantButton as={Link} to="/account/trade-ins">View My Trade-Ins</SlantButton>
+          <SlantButton as={Link} to="/cars" variant="outline" arrow={false}>Browse Cars</SlantButton>
         </div>
       </div>
     );
@@ -176,7 +164,7 @@ export default function NewTradeInPage() {
     <div>
       <BackButton fallback="/account/trade-ins" label="Back to Trade-Ins" className="mb-4" />
 
-      <h1 className="text-2xl font-bold text-text-primary mb-2">New Trade-In</h1>
+      <h1 className="mb-2">New Trade-In</h1>
       <p className="text-text-secondary mb-6">Submit your vehicle for a trade-in valuation</p>
       {targetVehicleId && (
         <p className="mb-6 rounded-lg border border-bg-border bg-bg-card p-3 text-sm text-text-secondary">
@@ -186,161 +174,38 @@ export default function NewTradeInPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Vehicle details */}
-        <div className="bg-bg-card border border-bg-border rounded-xl p-6">
-          <h2 className="text-lg font-semibold text-text-primary mb-4">Your Vehicle Details</h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Make */}
-            <div>
-              <label htmlFor="trade-make" className="block text-sm font-medium text-text-secondary mb-1.5">Make *</label>
-              <input
-                id="trade-make"
-                type="text"
-                name="make"
-                value={form.make}
-                onChange={handleChange}
-                placeholder="e.g. Toyota"
-                required
-                aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
-              />
-            </div>
-
-            {/* Model */}
-            <div>
-              <label htmlFor="trade-model" className="block text-sm font-medium text-text-secondary mb-1.5">Model *</label>
-              <input
-                id="trade-model"
-                type="text"
-                name="model"
-                value={form.model}
-                onChange={handleChange}
-                placeholder="e.g. Camry"
-                required
-                aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
-              />
-            </div>
-
-            {/* Year */}
-            <div>
-              <label htmlFor="trade-year" className="block text-sm font-medium text-text-secondary mb-1.5">Year *</label>
-              <input
-                id="trade-year"
-                type="number"
-                name="year"
-                value={form.year}
-                onChange={handleChange}
-                min="1900"
-                max={CURRENT_YEAR + 1}
-                placeholder={String(CURRENT_YEAR)}
-                required
-                aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
-              />
-            </div>
-
-            {/* Mileage */}
-            <div>
-              <label htmlFor="trade-mileage" className="block text-sm font-medium text-text-secondary mb-1.5">Mileage (km) *</label>
-              <input
-                id="trade-mileage"
-                type="number"
-                name="mileage_km"
-                value={form.mileage_km}
-                onChange={handleChange}
-                min="0"
-                placeholder="e.g. 50000"
-                required
-                aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
-              />
-            </div>
-
-            {/* Color */}
-            <div>
-              <label htmlFor="trade-color" className="block text-sm font-medium text-text-secondary mb-1.5">
-                Color <span className="text-text-muted">(optional)</span>
-              </label>
-              <input
-                id="trade-color"
-                type="text"
-                name="color"
-                value={form.color}
-                onChange={handleChange}
-                placeholder="e.g. Silver"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
-              />
-            </div>
-
-            {/* Condition */}
-            <div>
-              <label htmlFor="trade-condition" className="block text-sm font-medium text-text-secondary mb-1.5">Condition *</label>
-              <select
-                id="trade-condition"
-                name="condition_rating"
-                value={form.condition_rating}
-                onChange={handleChange}
-                required
-                aria-required="true"
-                className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
-              >
-                <option value="">Select condition</option>
-                {CONDITION_OPTIONS.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Description */}
-          <div className="mt-4">
-            <label htmlFor="trade-description" className="block text-sm font-medium text-text-secondary mb-1.5">
-              Description <span className="text-text-muted">(optional)</span>
-            </label>
-            <textarea
-              id="trade-description"
-              name="description"
-              value={form.description}
-              onChange={handleChange}
-              rows={3}
-              placeholder="Any additional details about your vehicle (maintenance history, modifications, damage, etc.)"
-              className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors resize-none"
-            />
-          </div>
-
-          {/* Expected price */}
-          <div className="mt-4">
-            <label htmlFor="trade-expected-price" className="block text-sm font-medium text-text-secondary mb-1.5">
-              Expected Price <span className="text-text-muted">(optional)</span>
-            </label>
-            <input
-              id="trade-expected-price"
-              type="number"
-              name="expected_price"
-              value={form.expected_price}
-              onChange={handleChange}
-              min="0"
-              step="0.01"
-              placeholder="What you hope to get"
-              className="w-full px-3 py-2.5 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
-            />
+        <section aria-labelledby="ti-details" className="rounded-ae border border-line p-6 sm:p-8">
+          <h2 id="ti-details" className="ae-display text-2xl uppercase">Your vehicle details</h2>
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <Input id="trade-make" name="make" label="Make" required value={form.make} onChange={handleChange} placeholder="e.g. Toyota" />
+            <Input id="trade-model" name="model" label="Model" required value={form.model} onChange={handleChange} placeholder="e.g. Camry" />
+            <Input id="trade-year" type="number" name="year" label="Year" required value={form.year} onChange={handleChange}
+              min="1900" max={CURRENT_YEAR + 1} placeholder={String(CURRENT_YEAR)} />
+            <Input id="trade-mileage" type="number" name="mileage_km" label="Mileage (km)" required value={form.mileage_km} onChange={handleChange}
+              min="0" placeholder="e.g. 50000" />
+            <Input id="trade-color" name="color" label="Colour" optional value={form.color} onChange={handleChange} placeholder="e.g. Silver" />
+            <Select id="trade-condition" name="condition_rating" label="Condition" required value={form.condition_rating} onChange={handleChange}>
+              <option value="">Select condition</option>
+              {CONDITION_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+            </Select>
+            <Textarea id="trade-description" name="description" label="Description" optional rows={3} value={form.description} onChange={handleChange}
+              placeholder="Any additional details about your vehicle (maintenance history, modifications, damage, etc.)" className="sm:col-span-2" />
+            <Input id="trade-expected-price" type="number" name="expected_price" label="Expected price" optional value={form.expected_price}
+              onChange={handleChange} min="0" step="0.01" placeholder="What you hope to get" />
           </div>
 
           {/* Target vehicle */}
           {form.target_vehicle_id && (
-            <div className="mt-4 p-3 bg-accent-blue/5 border border-accent-blue/20 rounded-lg">
-              <p className="text-xs text-accent-blue">
-                Trading in towards vehicle #{form.target_vehicle_id}
-              </p>
-            </div>
+            <Alert tone="info" className="mt-6">
+              Trading in towards <VehicleName vehicleId={form.target_vehicle_id} className="font-semibold" />
+            </Alert>
           )}
-        </div>
+        </section>
 
         {/* Photos */}
-        <div className="bg-bg-card border border-bg-border rounded-xl p-6">
-          <h2 className="text-lg font-semibold text-text-primary mb-2">Vehicle Photos</h2>
-          <p className="text-sm text-text-secondary mb-4">
+        <section aria-labelledby="ti-photos" className="rounded-ae border border-line p-6 sm:p-8">
+          <h2 id="ti-photos" className="ae-display text-2xl uppercase">Vehicle photos</h2>
+          <p className="mb-5 mt-2 text-sm text-ink-muted">
             Upload 3-8 clear photos of your vehicle (exterior, interior, odometer, any damage)
           </p>
           <ImageUploader
@@ -348,44 +213,20 @@ export default function NewTradeInPage() {
             onChange={setImages}
             disabled={submitting}
           />
-        </div>
+        </section>
 
         {/* Error */}
-        {error && (
-          <div className="bg-status-cancelled/10 border border-status-cancelled/20 rounded-xl p-4">
-            <p className="text-sm text-status-cancelled">{error}</p>
-          </div>
-        )}
+        {error && <Alert tone="error">{error}</Alert>}
 
         {/* Demo note */}
-        <div className="bg-status-reserved/5 border border-status-reserved/20 rounded-xl p-4">
-          <p className="text-xs text-status-reserved">
-            🏷️ Demo project — no real money or vehicle transactions involved.
-          </p>
-        </div>
+        <Alert tone="warning">Demo project — no real money or vehicle transactions involved.</Alert>
 
         {/* Submit */}
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={submitting || images.length < 3}
-            className="px-6 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {submitting ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Submitting…
-              </>
-            ) : (
-              'Submit Trade-In Request'
-            )}
-          </button>
-          <Link
-            to="/account/trade-ins"
-            className="px-6 py-2.5 text-sm text-text-secondary hover:text-text-primary transition-colors"
-          >
-            Cancel
-          </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <SlantButton type="submit" loading={submitting} loadingLabel="Submitting…" disabled={submitting || images.length < 3}>
+            Submit Trade-In Request
+          </SlantButton>
+          <SlantButton as={Link} to="/account/trade-ins" variant="outline" arrow={false}>Cancel</SlantButton>
         </div>
       </form>
     </div>

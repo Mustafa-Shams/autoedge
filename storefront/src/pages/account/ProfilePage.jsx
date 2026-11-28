@@ -5,9 +5,9 @@
 import { useState, useEffect } from 'react';
 import useAuth from '../../hooks/useAuth';
 import { getProfile, updateProfile, changePassword } from '../../api/storeApi';
-import PasswordField from '../../components/forms/PasswordField';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import BackButton from '../../components/common/BackButton';
+import { Alert, Input, PasswordInput, SlantButton, Textarea } from '../../ui/kit';
 
 export default function ProfilePage() {
   const { customer } = useAuth();
@@ -21,7 +21,7 @@ export default function ProfilePage() {
 
   // Password form
   const [pwForm, setPwForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
-  const [pwMsg, setPwMsg] = useState({ type: '', text: '' });
+  const [pwMsg, setPwMsg] = useState({ type: '', text: '', field: '' });
   const [savingPw, setSavingPw] = useState(false);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function ProfilePage() {
   const handlePwSubmit = async (e) => {
     e.preventDefault();
     if (pwForm.new_password !== pwForm.confirm_password) {
-      setPwMsg({ type: 'error', text: 'New passwords do not match' });
+      setPwMsg({ type: 'error', text: 'New passwords do not match', field: 'confirm_password' });
       return;
     }
     try {
@@ -85,7 +85,9 @@ export default function ProfilePage() {
       setPwMsg({ type: 'success', text: 'Password changed successfully' });
     } catch (err) {
       const detail = err.response?.data?.detail;
-      setPwMsg({ type: 'error', text: typeof detail === 'string' ? detail : 'Failed to change password' });
+      // 401 = wrong current password (a password check: the customer stays signed in, see api/sessionExpiry.js).
+      const field = err.response?.status === 401 ? 'current_password' : '';
+      setPwMsg({ type: 'error', text: typeof detail === 'string' ? detail : 'Failed to change password', field });
     } finally {
       setSavingPw(false);
     }
@@ -93,132 +95,48 @@ export default function ProfilePage() {
 
   if (loading) return <LoadingSpinner text="Loading profile…" />;
 
-  const inputClasses = 'w-full px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-focus focus:border-transparent transition-colors';
+  const pwFieldError = (name) => (pwMsg.type === 'error' && pwMsg.field === name ? pwMsg.text : undefined);
 
   return (
     <div className="space-y-8">
       <div>
         <BackButton fallback="/account" label="Back to Account" className="mb-4" />
-        <h1 className="text-2xl font-bold text-text-primary">Profile</h1>
+        <p className="ae-label text-ink-muted">My account</p>
+        <h1 className="mt-2">Profile</h1>
       </div>
 
       {/* Profile form */}
-      <div className="bg-bg-card border border-bg-border rounded-xl p-6">
-        <h2 className="text-lg font-semibold text-text-primary mb-4">Personal Information</h2>
-
-        {profileMsg.text && (
-          <div className={`rounded-lg p-3 mb-4 ${profileMsg.type === 'success' ? 'bg-status-available/10 border border-status-available/20' : 'bg-status-cancelled/10 border border-status-cancelled/20'}`}>
-            <p className={`text-sm ${profileMsg.type === 'success' ? 'text-status-available' : 'text-status-cancelled'}`}>{profileMsg.text}</p>
+      <section aria-labelledby="personal-title" className="rounded-ae border border-line p-6 sm:p-8">
+        <h2 id="personal-title" className="ae-display text-2xl uppercase">Personal information</h2>
+        {profileMsg.text && <Alert tone={profileMsg.type === 'success' ? 'success' : 'error'} className="mt-5">{profileMsg.text}</Alert>}
+        <form onSubmit={handleProfileSubmit} className="mt-6 grid gap-6 sm:grid-cols-2">
+          <Input id="email" type="email" label="Email (read-only)" value={profile?.email || ''} disabled className="sm:col-span-2" />
+          <Input id="full_name" name="full_name" label="Full name" value={form.full_name} onChange={handleProfileChange} autoComplete="name" />
+          <Input id="phone" name="phone" type="tel" label="Phone" value={form.phone} onChange={handleProfileChange} autoComplete="tel" />
+          <Textarea id="address" name="address" label="Address" optional rows={3} value={form.address} onChange={handleProfileChange}
+            placeholder="Enter your address (optional)" className="sm:col-span-2" />
+          <div className="sm:col-span-2">
+            <SlantButton type="submit" loading={savingProfile} loadingLabel="Saving…">Save Changes</SlantButton>
           </div>
-        )}
-
-        <form onSubmit={handleProfileSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-text-secondary mb-1.5">Email (read-only)</label>
-            <input
-              type="email"
-              value={profile?.email || ''}
-              disabled
-              className={`${inputClasses} opacity-60 cursor-not-allowed`}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="full_name" className="block text-sm font-medium text-text-secondary mb-1.5">Full Name</label>
-            <input
-              id="full_name"
-              name="full_name"
-              type="text"
-              value={form.full_name}
-              onChange={handleProfileChange}
-              className={inputClasses}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-text-secondary mb-1.5">Phone</label>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              value={form.phone}
-              onChange={handleProfileChange}
-              className={inputClasses}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="address" className="block text-sm font-medium text-text-secondary mb-1.5">Address</label>
-            <textarea
-              id="address"
-              name="address"
-              value={form.address}
-              onChange={handleProfileChange}
-              rows={3}
-              placeholder="Enter your address (optional)"
-              className={inputClasses}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={savingProfile}
-            className="px-6 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white font-medium rounded-lg transition-colors disabled:opacity-50"
-          >
-            {savingProfile ? 'Saving…' : 'Save Changes'}
-          </button>
         </form>
-      </div>
+      </section>
 
       {/* Change password */}
-      <div className="bg-bg-card border border-bg-border rounded-xl p-6">
-        <h2 className="text-lg font-semibold text-text-primary mb-4">Change Password</h2>
-
-        {pwMsg.text && (
-          <div className={`rounded-lg p-3 mb-4 ${pwMsg.type === 'success' ? 'bg-status-available/10 border border-status-available/20' : 'bg-status-cancelled/10 border border-status-cancelled/20'}`}>
-            <p className={`text-sm ${pwMsg.type === 'success' ? 'text-status-available' : 'text-status-cancelled'}`}>{pwMsg.text}</p>
+      <section aria-labelledby="password-title" className="rounded-ae border border-line p-6 sm:p-8">
+        <h2 id="password-title" className="ae-display text-2xl uppercase">Change password</h2>
+        {pwMsg.text && !pwMsg.field && <Alert tone={pwMsg.type === 'success' ? 'success' : 'error'} className="mt-5">{pwMsg.text}</Alert>}
+        <form onSubmit={handlePwSubmit} className="mt-6 grid max-w-xl gap-6">
+          <PasswordInput id="current_password" name="current_password" label="Current password" value={pwForm.current_password}
+            onChange={handlePwChange} required autoComplete="current-password" error={pwFieldError('current_password')} />
+          <PasswordInput id="new_password" name="new_password" label="New password" value={pwForm.new_password}
+            onChange={handlePwChange} placeholder="At least 8 characters" required autoComplete="new-password" />
+          <PasswordInput id="confirm_password" name="confirm_password" label="Confirm new password" value={pwForm.confirm_password}
+            onChange={handlePwChange} required autoComplete="new-password" error={pwFieldError('confirm_password')} />
+          <div>
+            <SlantButton type="submit" loading={savingPw} loadingLabel="Changing…">Change Password</SlantButton>
           </div>
-        )}
-
-        <form onSubmit={handlePwSubmit} className="space-y-4">
-          <PasswordField
-            id="current_password"
-            name="current_password"
-            label="Current Password"
-            value={pwForm.current_password}
-            onChange={handlePwChange}
-            required
-            autoComplete="current-password"
-          />
-          <PasswordField
-            id="new_password"
-            name="new_password"
-            label="New Password"
-            value={pwForm.new_password}
-            onChange={handlePwChange}
-            placeholder="At least 8 characters"
-            required
-            autoComplete="new-password"
-          />
-          <PasswordField
-            id="confirm_password"
-            name="confirm_password"
-            label="Confirm New Password"
-            value={pwForm.confirm_password}
-            onChange={handlePwChange}
-            required
-            autoComplete="new-password"
-          />
-
-          <button
-            type="submit"
-            disabled={savingPw}
-            className="px-6 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white font-medium rounded-lg transition-colors disabled:opacity-50"
-          >
-            {savingPw ? 'Changing…' : 'Change Password'}
-          </button>
         </form>
-      </div>
+      </section>
     </div>
   );
 }

@@ -53,7 +53,7 @@ export default function PurchaseCheckout() {
     {quote.isPending && <p role="status">Loading the current price and wallet balance…</p>}
     {quote.isError && <p role="alert">{quote.error.response?.data?.detail || 'Checkout could not load.'} <button onClick={() => quote.refetch()} className="underline">Retry</button></p>}
     {quote.isError && trade && <button onClick={() => setTrade('')} className="underline">Remove trade-in</button>}
-    {offer && !quote.isError && <form onSubmit={pay} className="space-y-4 rounded-xl border border-bg-border bg-bg-card p-5">
+    {offer && !quote.isError && <form onSubmit={pay} className="space-y-4 rounded-ae border border-bg-border bg-bg-card p-5">
       <h2 className="text-xl font-semibold">{offer.vehicle}</h2>
       {offer.pending_trades?.map(t => <p key={t.id}>Trade-in #{t.id} · pending credit {formatPrice(t.value)}. Your balance updates after verified intake and selection.</p>)}
       {offer.trade_ins?.length > 0 && <label className="block">Trade-in<select className="block w-full rounded-lg bg-bg-elevated p-2" value={trade} onChange={e => setTrade(e.target.value)}>
@@ -67,7 +67,7 @@ export default function PurchaseCheckout() {
       {Number(offer.balance) < Number(offer.charge) && <Link className="block text-accent-blue" to="/account/bank">Add funds to your demo wallet</Link>}
       <label className="block">Confirm your account password<input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} className="mt-1 block w-full rounded-lg border border-bg-border bg-bg-elevated p-2" /></label>
       <PinHint />
-      <button disabled={busy || quote.isFetching || Number(offer.balance) < Number(offer.charge)} className="rounded-xl bg-accent-blue-strong px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? 'Processing…' : `Pay ${formatPrice(offer.charge)} and reserve pickup`}</button>
+      <button disabled={busy || quote.isFetching || Number(offer.balance) < Number(offer.charge)} className="rounded-ae bg-accent-blue-strong px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? 'Processing…' : `Pay ${formatPrice(offer.charge)} and reserve pickup`}</button>
     </form>}
     {error && <p role="alert">{error}</p>}
   </section>;

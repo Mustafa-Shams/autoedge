@@ -3,7 +3,8 @@
  * amount, balance, hold-until, print-to-PDF button.
  * Per spec 8.5-8.6.
  */
-import { formatPrice, formatDate, formatDateTime } from '../../utils/formatters';
+import { formatPrice } from '../../utils/formatters';
+import { formatAccountDate, formatAccountDateTime } from '../../utils/accountDates';
 
 export default function Receipt({
   type = 'reservation', // 'reservation' | 'service'
@@ -146,13 +147,13 @@ export default function Receipt({
           {isReservation && receiptData.expires_at && (
             <div>
               <p className="text-text-muted text-xs">Hold Until</p>
-              <p className="text-text-primary">{formatDateTime(receiptData.expires_at)}</p>
+              <p className="text-text-primary">{formatAccountDateTime(receiptData.expires_at)}</p>
             </div>
           )}
 
           <div>
             <p className="text-text-muted text-xs">Date</p>
-            <p className="text-text-primary">{isReservation ? formatDateTime(receiptData.created_at) : `${formatDate(receiptData.booking_date)} · ${receiptData.time_slot}`}</p>
+            <p className="text-text-primary">{isReservation ? formatAccountDateTime(receiptData.created_at) : `${formatAccountDate(receiptData.booking_date)} · ${receiptData.time_slot}`}</p>
           </div>
 
           <div>

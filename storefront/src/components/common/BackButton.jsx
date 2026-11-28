@@ -1,8 +1,9 @@
 /**
  * BackButton — navigates to the previous page, or to a fallback route
- * if there's no browser history to go back to.
+ * if there's no browser history to go back to. (Phase 8: kit look, 44px target.)
  */
 import { useNavigate } from 'react-router-dom';
+import { Icons } from '../../ui/kit';
 
 export default function BackButton({ fallback = '/', label = 'Back', className = '' }) {
   const navigate = useNavigate();
@@ -19,11 +20,9 @@ export default function BackButton({ fallback = '/', label = 'Back', className =
     <button
       type="button"
       onClick={handleClick}
-      className={`inline-flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary transition-colors ${className}`}
+      className={`ae-label inline-flex min-h-[44px] items-center gap-2 text-ink-muted hover:text-accent ${className}`}
     >
-      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-      </svg>
+      <Icons.ChevronLeft className="h-4 w-4" />
       {label}
     </button>
   );

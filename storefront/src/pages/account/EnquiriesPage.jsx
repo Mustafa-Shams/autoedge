@@ -9,10 +9,11 @@ import { Link } from 'react-router-dom';
 import { getEnquiries } from '../../api/storeApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
-import { formatRelativeTime } from '../../utils/formatters';
 import NewEnquiryModal from '../../components/enquiries/NewEnquiryModal';
 import CategoryBadge from '../../components/enquiries/CategoryBadge';
 import BackButton from '../../components/common/BackButton';
+import { formatAccountRelative } from '../../utils/accountDates';
+import { Alert } from '../../ui/kit';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Enquiries' },
@@ -33,6 +34,7 @@ export default function EnquiriesPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [showNewModal, setShowNewModal] = useState(false);
 
+  const [loadError, setLoadError] = useState('');
   const fetchEnquiries = useCallback(async () => {
     try {
       setLoading(true);
@@ -40,8 +42,9 @@ export default function EnquiriesPage() {
       if (statusFilter) params.status_filter = statusFilter;
       const res = await getEnquiries(params);
       setEnquiries(res.data);
+      setLoadError('');
     } catch {
-      // silently handle
+      setLoadError('Your enquiries could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -62,14 +65,14 @@ export default function EnquiriesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">My Enquiries</h1>
+          <h1>My Enquiries</h1>
           <p className="text-text-secondary text-sm mt-1">
             Ask questions about vehicles, finance, or general enquiries
           </p>
         </div>
         <button
           onClick={() => setShowNewModal(true)}
-          className="px-4 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-semibold rounded-xl transition-colors flex items-center gap-2"
+          className="px-4 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-semibold rounded-ae transition-colors flex items-center gap-2"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -98,6 +101,8 @@ export default function EnquiriesPage() {
       {/* Content */}
       {loading ? (
         <LoadingSpinner text="Loading enquiries…" />
+      ) : loadError ? (
+        <Alert tone="error" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchEnquiries()}>Retry</button>}>{loadError}</Alert>
       ) : enquiries.length === 0 ? (
         <EmptyState
           title={statusFilter ? 'No enquiries match this filter' : 'No enquiries yet'}
@@ -115,7 +120,7 @@ export default function EnquiriesPage() {
             <Link
               key={enq.enquiry_id}
               to={`/account/enquiries/${enq.enquiry_id}`}
-              className="block bg-bg-card border border-bg-border rounded-xl p-5 hover:border-accent-blue/40 transition-colors group"
+              className="block bg-bg-card border border-bg-border rounded-ae p-5 hover:border-accent-blue/40 transition-colors group"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
@@ -159,10 +164,10 @@ export default function EnquiriesPage() {
                       {enq.message_count} message{enq.message_count !== 1 ? 's' : ''}
                     </span>
                     {enq.last_message_at && (
-                      <span>Last activity {formatRelativeTime(enq.last_message_at)}</span>
+                      <span>Last activity {formatAccountRelative(enq.last_message_at)}</span>
                     )}
                     {!enq.last_message_at && enq.created_at && (
-                      <span>Created {formatRelativeTime(enq.created_at)}</span>
+                      <span>Created {formatAccountRelative(enq.created_at)}</span>
                     )}
                   </div>
                 </div>

@@ -10,8 +10,10 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { formatDate, formatRelativeTime } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
+import { formatAccountDate, formatAccountRelative } from '../../utils/accountDates';
+import { VehicleName, VehicleThumb } from '../../components/account/VehicleSummary';
+import { Alert } from '../../ui/kit';
 
 const STATUS_FILTERS = [
   { value: '', label: 'All Test Drives' },
@@ -77,14 +79,9 @@ export default function TestDrivesPage() {
   if (error && testDrives.length === 0) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-text-primary mb-2">My Test Drives</h1>
+        <h1 className="mb-2">My Test Drives</h1>
           {record && <Link className="underline" to="/account/test-drives">View all test drives</Link>}
-        <EmptyState
-          title="Unable to load"
-          description={error}
-          action={fetchTestDrives}
-          actionLabel="Try Again"
-        />
+        <Alert tone="error" className="mt-4" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchTestDrives()}>Retry</button>}>{error}</Alert>
       </div>
     );
   }
@@ -94,7 +91,7 @@ export default function TestDrivesPage() {
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">My Test Drives</h1>
+          <h1>My Test Drives</h1>
           <p className="text-text-secondary text-sm mt-1">
             View and manage your test drive requests
           </p>
@@ -133,38 +130,23 @@ export default function TestDrivesPage() {
         <div className="space-y-4">
           {testDrives.map((td) => {
             const canCancel = td.status === 'Requested' || td.status === 'Scheduled';
-            const vehicleName = td.vehicle
-              ? `${td.vehicle.year} ${td.vehicle.make} ${td.vehicle.model}`
-              : `Vehicle #${td.vehicle_id}`;
 
             return (
               <div
                 key={td.test_drive_id}
-                className="bg-bg-card border border-bg-border rounded-xl overflow-hidden hover:border-bg-border/80 transition-colors"
+                className="bg-bg-card border border-bg-border rounded-ae overflow-hidden hover:border-bg-border/80 transition-colors"
               >
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-4">
                     {/* Left: info */}
                     <div className="flex items-start gap-4 flex-1 min-w-0">
                       {/* Vehicle thumbnail */}
-                      {td.vehicle?.main_image_url ? (
-                        <img
-                          src={td.vehicle.main_image_url}
-                          alt={vehicleName}
-                          className="w-20 h-14 object-cover rounded-lg flex-shrink-0 hidden sm:block"
-                        />
-                      ) : (
-                        <div className="w-20 h-14 bg-bg-elevated rounded-lg flex items-center justify-center flex-shrink-0 hidden sm:block">
-                          <svg className="w-8 h-6 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125M3.375 14.25h10.5" />
-                          </svg>
-                        </div>
-                      )}
+                      <VehicleThumb vehicleId={td.vehicle_id} vehicle={td.vehicle} />
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <h3 className="text-sm font-semibold text-text-primary truncate">
-                            {vehicleName}
+                            <VehicleName vehicleId={td.vehicle_id} vehicle={td.vehicle} />
                           </h3>
                           {td.deal_id && <Link className="underline" to={`/account/deals/${td.deal_id}`}>Deal #{td.deal_id}</Link>}
                           <StatusBadge status={td.status} size="xs" />
@@ -178,7 +160,7 @@ export default function TestDrivesPage() {
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-xs">
                           <div>
                             <span className="text-text-muted">Date: </span>
-                            <span className="text-text-secondary">{formatDate(td.scheduled_date)}</span>
+                            <span className="text-text-secondary">{formatAccountDate(td.scheduled_date)}</span>
                           </div>
                           {td.scheduled_time && (
                             <div>
@@ -189,7 +171,7 @@ export default function TestDrivesPage() {
                           <div>
                             <span className="text-text-muted">Requested: </span>
                             <span className="text-text-secondary">
-                              {td.booking_date ? formatRelativeTime(td.booking_date) : '—'}
+                              {td.booking_date ? formatAccountRelative(td.booking_date) : '—'}
                             </span>
                           </div>
                         </div>
@@ -201,7 +183,7 @@ export default function TestDrivesPage() {
                               <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             <span className="text-xs font-medium text-status-reserved">
-                              Awaiting confirmation · Expires {formatRelativeTime(td.expires_at)}
+                              Awaiting confirmation · Expires {formatAccountRelative(td.expires_at)}
                             </span>
                           </div>
                         )}
@@ -267,11 +249,9 @@ export default function TestDrivesPage() {
               )}
               Are you sure you want to cancel your test drive for{' '}
               <strong>
-                {cancelTarget.vehicle
-                  ? `${cancelTarget.vehicle.year} ${cancelTarget.vehicle.make} ${cancelTarget.vehicle.model}`
-                  : `Vehicle #${cancelTarget.vehicle_id}`}
+                <VehicleName vehicleId={cancelTarget.vehicle_id} vehicle={cancelTarget.vehicle} />
               </strong>{' '}
-              on <strong>{formatDate(cancelTarget.scheduled_date)}</strong>
+              on <strong>{formatAccountDate(cancelTarget.scheduled_date)}</strong>
               {cancelTarget.scheduled_time ? ` at ${cancelTarget.scheduled_time}` : ''}?
             </>
           ) : ''

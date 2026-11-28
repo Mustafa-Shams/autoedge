@@ -55,7 +55,7 @@ export default function ReceiptPage() {
   if (error || !receiptData) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-text-primary mb-6">Receipt</h1>
+        <h1 className="mb-6">Receipt</h1>
         <EmptyState
           title="Receipt Not Found"
           description={error || 'This receipt could not be found.'}
