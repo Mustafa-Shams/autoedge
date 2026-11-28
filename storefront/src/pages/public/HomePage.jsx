@@ -12,7 +12,7 @@ import HeroSlider, { HeroSkeleton } from '../../components/home/HeroSlider';
 import useCompare from '../../hooks/useCompare';
 import useAuth from '../../hooks/useAuth';
 import { SHOWROOM } from '../../config/showroom';
-import { formatPrice } from '../../utils/formatters';
+import { formatDisplayPrice } from '../../utils/formatters';
 import { CarCard, CarImage, Carousel, Icons, LogoMark, Reveal, SectionTitle, SkeletonCard, SlantButton } from '../../ui/kit';
 
 const LIST_SIZE = 50; // the catalog's maximum page size; covers the whole demo showroom
@@ -125,7 +125,7 @@ function NewestCars({ vehicles, loading, failed }) {
                     make={v.make}
                     model={v.model}
                     year={v.year}
-                    priceLabel={formatPrice(v.price, false)}
+                    priceLabel={formatDisplayPrice(v.price)}
                     specs={[String(v.year), mileage(v.mileage_km), v.fuel_type].filter(Boolean)}
                     status={stockStatus(v)}
                     outOfStock={outOfStock}
@@ -211,7 +211,7 @@ function Services({ services }) {
               <span className="inline-flex h-10 w-10 items-center justify-center bg-night text-white"><Icons.Wrench className="h-5 w-5" /></span>
               <h3 className="mt-4 font-semibold">{svc.name}</h3>
               {svc.description && <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{svc.description}</p>}
-              <p className="ae-tabular mt-3 text-sm">From <span className="font-semibold">{formatPrice(svc.base_price, false)}</span></p>
+              <p className="ae-tabular mt-3 text-sm">From <span className="font-semibold">{formatDisplayPrice(svc.base_price)}</span></p>
               <div className="mt-auto pt-4">
                 <SlantButton as={Link} to="/service" variant="ghost" aria-label={`About ${svc.name}`}>Details</SlantButton>
               </div>
@@ -306,7 +306,7 @@ export default function HomePage() {
       imageUrl: v.main_image_url,
       alt: carName(v),
       href: `/cars/${v.vehicle_id}`,
-      strap: [formatPrice(v.price, false), String(v.year), v.fuel_type].filter(Boolean).join(' · '),
+      strap: [formatDisplayPrice(v.price), String(v.year), v.fuel_type].filter(Boolean).join(' · '),
     })), [vehicles]);
 
   return (

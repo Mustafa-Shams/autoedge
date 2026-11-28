@@ -12,12 +12,12 @@ import StockBadge from '../../components/cars/StockBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import BackButton from '../../components/common/BackButton';
 import useCompare from '../../hooks/useCompare';
-import { formatPrice, formatNumber } from '../../utils/formatters';
+import { formatDisplayPrice, formatNumber } from '../../utils/formatters';
 
 const SPEC_ROWS = [
-  { key: 'price', label: 'Price', format: (v) => formatPrice(v) },
+  { key: 'price', label: 'Price', format: (v) => formatDisplayPrice(v) },
   { key: 'year', label: 'Year' },
-  { key: 'color', label: 'Color' },
+  { key: 'color', label: 'Colour' },
   { key: 'body_type', label: 'Body Type' },
   { key: 'condition_type', label: 'Condition' },
   { key: 'fuel_type', label: 'Fuel Type' },

@@ -10,7 +10,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import StockBadge from '../../components/cars/StockBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { formatPrice } from '../../utils/formatters';
+import { formatDisplayPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
 
 export default function WishlistPage() {
@@ -104,7 +104,7 @@ export default function WishlistPage() {
                   {item.year} {item.make} {item.model}
                 </Link>
                 <div className="flex items-center gap-2 mt-1">
-                  <p className="text-sm font-bold text-accent-blue">{formatPrice(item.price, false)}</p>
+                  <p className="text-sm font-bold text-accent-blue">{formatDisplayPrice(item.price)}</p>
                   <StockBadge stock={item.stock_quantity} />
                 </div>
                 <div className="mt-2">

@@ -20,7 +20,7 @@ import {
 } from '../../components/cars/detail/DetailSections';
 import useAuth from '../../hooks/useAuth';
 import useCompare from '../../hooks/useCompare';
-import { formatPrice } from '../../utils/formatters';
+import { formatDisplayPrice } from '../../utils/formatters';
 import { calculateEmi, EMI_DEFAULTS } from '../../utils/emi';
 import { errorMessage } from '../../utils/errors';
 import { Icons, Reveal, SectionTitle, SlantButton } from '../../ui/kit';
@@ -374,7 +374,7 @@ export default function CarDetailPage() {
         )}
       </div>
 
-      <MobileActionBar priceLabel={formatPrice(vehicle.price, false)} hidden={modalOpen}>{primaryAction(true)}</MobileActionBar>
+      <MobileActionBar priceLabel={formatDisplayPrice(vehicle.price)} hidden={modalOpen}>{primaryAction(true)}</MobileActionBar>
 
       {/* Compare bar */}
       <CompareBar />

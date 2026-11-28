@@ -8,7 +8,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getVehicles } from '../../api/publicApi';
 import { calculateEmi, EMI_DEFAULTS, TERM_OPTIONS } from '../../utils/emi';
-import { formatPrice } from '../../utils/formatters';
+import { formatDisplayPrice, formatPrice } from '../../utils/formatters';
 import useAuth from '../../hooks/useAuth';
 import BackButton from '../../components/common/BackButton';
 
@@ -142,7 +142,7 @@ export default function EmiPage() {
                   <option value="" disabled>Choose a vehicle…</option>
                   {filteredVehicles.map((v) => (
                     <option key={v.vehicle_id} value={String(v.vehicle_id)}>
-                      {v.year} {v.make} {v.model} — {formatPrice(v.price)}
+                      {v.year} {v.make} {v.model} — {formatDisplayPrice(v.price)}
                     </option>
                   ))}
                   <option value="__custom__">Enter a custom price</option>

@@ -72,7 +72,7 @@ export default function DetailGallery({ images = [], vehicleName, outOfStock = f
       </div>
 
       {count > 1 && (
-        <ul className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Photos">
+        <ul className="ae-no-scrollbar mt-3 flex gap-2 overflow-x-auto" aria-label="Photos">
           {images.map((img, i) => (
             <li key={img.image_id ?? img.image_url} className="shrink-0">
               <button ref={(el) => { thumbs.current[i] = el; }} type="button" onClick={() => setActive(i)}

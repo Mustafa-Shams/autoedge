@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Badge, CarCard, Icons, Input, LogoMark, Select, Skeleton, SlantButton, cx } from '../../../ui/kit';
 import ReviewForm from '../../reviews/ReviewForm';
-import { formatDate, formatPrice } from '../../../utils/formatters';
+import { formatDate, formatDisplayPrice, formatPrice } from '../../../utils/formatters';
 import { fullSpecs, keySpecs, stockStatus } from './specs';
 import { TERM_OPTIONS } from '../../../utils/emi';
 
@@ -40,7 +40,7 @@ export function ActionPanel({ vehicle, reviewStats, primary, secondary, toggles,
         </div>
       </div>
 
-      <p className="ae-tabular text-4xl font-semibold tracking-tight text-ink">{formatPrice(vehicle.price)}</p>
+      <p className="ae-tabular text-4xl font-semibold tracking-tight text-ink">{formatDisplayPrice(vehicle.price)}</p>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-line py-4 sm:grid-cols-3">
         {keySpecs(vehicle).map(([label, value]) => (
@@ -191,7 +191,7 @@ export function SimilarCars({ cars, compareIds, onCompare }) {
         <li key={v.vehicle_id}>
           <CarCard linkAs={Link} href={`/cars/${v.vehicle_id}`} imageUrl={v.main_image_url} revealIndex={i}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            make={v.make} model={v.model} year={v.year} priceLabel={formatPrice(v.price, false)}
+            make={v.make} model={v.model} year={v.year} priceLabel={formatDisplayPrice(v.price)}
             specs={[v.fuel_type, v.transmission, v.body_type].filter(Boolean)}
             status={stockStatus(v.stock_quantity)} outOfStock={v.stock_quantity === 0}
             onCompare={() => onCompare(v.vehicle_id)} compareSelected={compareIds.includes(v.vehicle_id)}

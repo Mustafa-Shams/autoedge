@@ -1,12 +1,12 @@
 /** Catalog filter defaults and chip labels (spec 10.1). Shared by FilterBar and InventoryPage. */
-import { formatPrice } from '../../utils/formatters';
+import { formatDisplayPrice } from '../../utils/formatters';
 
 export const EMPTY_FILTERS = {
   q: '', make: '', body_type: '', fuel_type: '', condition_type: '', year_min: '', year_max: '',
   price_min: '', price_max: '', in_stock_only: false, sort: 'newest', page: 1,
 };
 
-const money = (v) => formatPrice(Number(v), false);
+const money = (v) => formatDisplayPrice(Number(v));
 
 /** [key, label(value)] for every filter that shows as a removable chip, in display order. */
 export const CHIPS = [

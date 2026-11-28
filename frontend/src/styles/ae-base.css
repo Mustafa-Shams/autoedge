@@ -274,6 +274,10 @@
   .ae-gallery-main:hover .ae-gallery-slide.is-active img { transform: none; }
 }
 
+/* ── Scroll containers without a visible scrollbar (still scrollable by touch, wheel and keyboard focus) ── */
+.ae-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.ae-no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* ── Mobile sticky action bar (car detail): slides in, hidden on wide screens ── */
 .ae-bottom-bar { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
 .ae-bottom-bar.is-hidden { transform: translateY(110%); }

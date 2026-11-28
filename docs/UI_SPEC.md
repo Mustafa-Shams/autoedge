@@ -360,6 +360,10 @@ Audit before the restyle (all kept, same API calls): gallery (main image first, 
 
 4:3 main photo; all photos are stacked `ae-gallery-slide`s that cross-fade (450ms); zoom on hover only with a fine pointer at 1024px+. Each photo is a kit `CarImage` (night gradient + shield underneath, fallback on error). Cloudinary sizes: main 640–1600w, thumbnails 160/320w, lightbox 1200–2400w (`cloudImage`/`cloudSrcSet`). First photo eager with fetchpriority high, the rest lazy. Arrows, counter, swipe. Clicking the main photo opens the kit Lightbox (now with swipe and `onClose(index)`): arrows and Left/Right keys, Esc, focus trap, counter; on close focus goes to the thumbnail of the photo being viewed. Out of stock: greyscale photos and an "Out of stock" overlay. No photos: the placeholder and "No photos of this car yet." Credits and the illustration note are kept.
 
-### 15.3 Removed
+### 15.3 Phase 5 fixes
+
+Display prices use `formatDisplayPrice` (whole dollars when .00); money flows keep two decimals. "Colour" in all labels. Thumbnail strip scrollbar hidden (`.ae-no-scrollbar`).
+
+### 15.4 Removed
 
 `components/cars/ImageGallery.jsx` and `components/cars/SpecTable.jsx` (used only by this page). `StockBadge` stays for the compare and wishlist pages.

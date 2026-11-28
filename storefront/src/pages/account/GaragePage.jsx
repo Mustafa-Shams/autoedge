@@ -306,7 +306,7 @@ export default function GaragePage() {
 
                 {/* Color */}
                 <div>
-                  <label htmlFor="garagepage-color" className="block text-sm font-medium text-text-secondary mb-1">Color</label>
+                  <label htmlFor="garagepage-color" className="block text-sm font-medium text-text-secondary mb-1">Colour</label>
                   <input id="garagepage-color"
                     type="text"
                     value={form.color}

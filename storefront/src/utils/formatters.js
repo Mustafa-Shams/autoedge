@@ -21,6 +21,20 @@ export function formatPrice(amount, showCents = true) {
 }
 
 /**
+ * Display price for listings, cards, the car detail headline, the mobile bar and the spec table:
+ * whole dollars when the cents are .00 ("$265,000"), otherwise two decimals ("$28,500.50").
+ * Money flows (checkout, deposits, wallet, receipts, EMI results) keep formatPrice with two decimals.
+ * @param {number|string} amount
+ * @returns {string}
+ */
+export function formatDisplayPrice(amount) {
+  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+  if (num == null || isNaN(num)) return formatPrice(amount);
+  const wholeCents = Math.round(num * 100) % 100 === 0;
+  return formatPrice(num, !wholeCents);
+}
+
+/**
  * Format a date string or Date object to a readable format.
  * @param {string|Date} dateValue
  * @param {object} opts — Intl.DateTimeFormat options

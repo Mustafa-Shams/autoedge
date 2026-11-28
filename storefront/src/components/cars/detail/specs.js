@@ -1,5 +1,5 @@
 /** Car detail data helpers (Phase 5): stock status chip and spec lists. Values only, no JSX. */
-import { formatNumber, formatPrice } from '../../../utils/formatters';
+import { formatDisplayPrice, formatNumber } from '../../../utils/formatters';
 
 export function stockStatus(stock) {
   if (stock === 0) return { label: 'Out of stock', tone: 'dark' };
@@ -22,9 +22,9 @@ export function keySpecs(v) {
 /** Full specification list (same rows as the old SpecTable). */
 export function fullSpecs(v) {
   return [
-    ['Make', v.make], ['Model', v.model], ['Year', v.year], ['Color', v.color], ['Body Type', v.body_type],
+    ['Make', v.make], ['Model', v.model], ['Year', v.year], ['Colour', v.color], ['Body Type', v.body_type],
     ['Condition', v.condition_type], ['Fuel Type', v.fuel_type], ['Transmission', v.transmission], ['Engine', v.engine],
     ['Horsepower', v.horsepower ? `${v.horsepower} hp` : null], ['Drivetrain', v.drivetrain], ['Seats', v.seats],
-    ['Mileage', v.mileage_km != null ? `${formatNumber(v.mileage_km)} km` : null], ['Price', formatPrice(v.price)],
+    ['Mileage', v.mileage_km != null ? `${formatNumber(v.mileage_km)} km` : null], ['Price', formatDisplayPrice(v.price)],
   ].filter(([, value]) => value != null && value !== '');
 }

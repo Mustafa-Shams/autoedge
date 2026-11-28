@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { getServiceTypes, getTechnicians } from '../../api/publicApi';
 import ImageWithFallback from '../../components/common/ImageWithFallback';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { formatPrice } from '../../utils/formatters';
+import { formatDisplayPrice, formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
 
 export default function ServiceInfoPage() {
@@ -54,7 +54,7 @@ export default function ServiceInfoPage() {
               <div className="flex items-start justify-between mb-3">
                 <h3 className="text-sm font-semibold text-text-primary leading-tight">{svc.name}</h3>
                 <span className="text-xs font-medium text-accent-blue bg-accent-blue/10 px-2 py-0.5 rounded-full whitespace-nowrap ml-2">
-                  {formatPrice(svc.base_price, false)}
+                  {formatDisplayPrice(svc.base_price)}
                 </span>
               </div>
               <div className="space-y-1.5 text-xs text-text-secondary">

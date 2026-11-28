@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CarCard, Icons, LogoMark, SkeletonCard, SlantButton } from '../../ui/kit';
-import { formatPrice } from '../../utils/formatters';
+import { formatDisplayPrice } from '../../utils/formatters';
 
 /**
  * CarGrid — Cars list grid built on the shared kit CarCard (Phase 4). 1 column on phones, 2 from 640px, 3 from 1024px,
@@ -80,7 +80,7 @@ export default function CarGrid({
               make={v.make}
               model={v.model}
               year={v.year}
-              priceLabel={formatPrice(v.price, false)}
+              priceLabel={formatDisplayPrice(v.price)}
               meta={<Rating value={v.avg_rating} count={v.review_count} />}
               specs={[v.fuel_type, v.transmission, v.body_type].filter(Boolean)}
               status={stockStatus(v.stock_quantity)}
