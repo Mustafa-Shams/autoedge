@@ -1,14 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Users, Wrench } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Users, Wrench } from "lucide-react";
 import { staffApi } from "../../api/staffApi";
-import LoadingSpinner from "../../components/common/LoadingSpinner";
 import { apiError } from "../../utils/apiError";
 import { STAFF_ROLES } from "../../utils/staffAccess";
+import { loadErrorText } from "../../utils/listText";
+import { Button, DataTable, SlantButton, Toast } from "../../ui/kit";
+import PageHeader from "../../components/common/PageHeader";
+import FilterBar from "../../components/common/FilterBar";
+import StatusBadge from "../../components/common/StatusBadge";
+import LoadingSpinner from "../../components/common/LoadingSpinner";
+import EmptyState from "../../components/common/EmptyState";
+import ErrorState from "../../components/common/ErrorState";
 
 const PAGE_SIZE = 50;
+const chip = (on) => `inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+  on ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-ink"}`;
 
+/* Staff (Phase 9c): same tabs, paging, enquiry-access switch and links; kit table, chips and toast. */
 export default function StaffPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -54,84 +64,70 @@ export default function StaffPage() {
 
   const current = showTechnicians ? technicians : users;
   const rows = current.data ?? [];
+  const shown = showTechnicians ? rows : rows.slice(0, PAGE_SIZE);
+  const open = (user) => navigate((showTechnicians ? "/staff/technicians/" : "/staff/") + user.user_id);
+
+  const columns = [
+    { key: "full_name", label: "Name", primary: true, render: (user) => (
+      <span className="block min-w-0">
+        <span className="block font-semibold text-ink">{user.full_name}</span>
+        <span className="block max-w-[14rem] truncate text-xs text-ink-muted" title={user.email || undefined}>{user.email || "—"}</span>
+      </span>
+    ) },
+    { key: "role", label: showTechnicians ? "Specialty" : "Role", render: (user) => (showTechnicians ? user.specialty : STAFF_ROLES[user.role]) || "—" },
+    { key: "is_active", label: "Status", render: (user) => <StatusBadge status={user.is_active ? "Active" : "Inactive"} /> },
+    { key: "extra", label: showTechnicians ? "Bookable" : "Handles enquiries", nowrap: true, render: (user) => (
+      showTechnicians ? (user.is_bookable && user.is_active ? "Yes" : "No") : (
+        user.role === "manager" ? "Always" : ["sales_executive", "receptionist"].includes(user.role) ? (
+          <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            <button type="button" role="switch" aria-checked={user.handles_enquiries}
+              aria-label={"Handles enquiries for " + user.full_name} disabled={toggle.isPending}
+              onClick={() => toggle.mutate({ id: user.user_id, value: !user.handles_enquiries })}
+              className={`inline-flex min-h-[36px] items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                user.handles_enquiries ? "border-success/40 bg-success/10 text-success" : "border-line bg-ink/[0.04] text-ink-muted"}`}>
+              <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${user.handles_enquiries ? "bg-success" : "bg-ink/30"}`} />
+              {user.handles_enquiries ? "On" : "Off"}
+            </button>
+          </span>
+        ) : "Unavailable"
+      )
+    ) },
+  ];
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-text-primary">Staff Management</h1>
-        <Link to="/staff/new" className="inline-flex items-center gap-2 rounded-lg bg-accent-blue-strong px-4 py-2 text-sm text-white">
-          <Plus size={16} /> Add staff
-        </Link>
-      </header>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" aria-pressed={!showTechnicians} onClick={() => setParams({})}
-          className="inline-flex items-center gap-2 rounded-lg border border-bg-border px-3 py-2 text-sm text-text-primary aria-pressed:bg-bg-elevated">
-          <Users size={16} /> Staff users
-        </button>
-        <button type="button" aria-pressed={showTechnicians} onClick={() => setParams({ tab: "technicians" })}
-          className="inline-flex items-center gap-2 rounded-lg border border-bg-border px-3 py-2 text-sm text-text-primary aria-pressed:bg-bg-elevated">
-          <Wrench size={16} /> Technicians
-        </button>
-      </div>
+    <div>
+      <PageHeader eyebrow="Administration" title="Staff management" description="Staff accounts, roles, module access and technician profiles"
+        actions={<SlantButton as={Link} to="/staff/new"><Plus aria-hidden="true" className="h-4 w-4" />Add staff</SlantButton>} />
 
-      {current.isLoading && <LoadingSpinner />}
-      {current.isError && <p role="alert" className="text-status-cancelled">{apiError(current.error, "Could not load staff.")}</p>}
-      {current.isSuccess && !rows.length && <p className="text-text-muted">No {showTechnicians ? "technicians" : "staff users"} found.</p>}
-      {rows.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-bg-border bg-bg-card">
-          <table className="w-full text-left text-sm text-text-secondary">
-            <thead className="border-b border-bg-border text-text-muted">
-              <tr>
-                <th className="p-4">Name</th>
-                <th className="p-4">{showTechnicians ? "Specialty" : "Role"}</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">{showTechnicians ? "Bookable" : "Handles enquiries"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(showTechnicians ? rows : rows.slice(0, PAGE_SIZE)).map((user) => (
-                <tr key={user.user_id} className="cursor-pointer border-b border-bg-border last:border-none hover:bg-bg-elevated"
-                  onClick={(event) => {
-                    if (!event.target.closest("a,button")) navigate((showTechnicians ? "/staff/technicians/" : "/staff/") + user.user_id);
-                  }}>
-                  <td className="p-4">
-                    <Link to={showTechnicians ? "/staff/technicians/" + user.user_id : "/staff/" + user.user_id}
-                      className="font-medium text-accent-blue hover:underline">{user.full_name}</Link>
-                    <span className="block text-xs text-text-muted">{user.email}</span>
-                  </td>
-                  <td className="p-4">{showTechnicians ? user.specialty : STAFF_ROLES[user.role]}</td>
-                  <td className="p-4">{user.is_active ? "Active" : "Inactive"}</td>
-                  <td className="p-4">
-                    {showTechnicians ? (user.is_bookable && user.is_active ? "Yes" : "No") : (
-                      user.role === "manager" ? "Always" : ["sales_executive", "receptionist"].includes(user.role) ? (
-                        <button type="button" role="switch" aria-checked={user.handles_enquiries}
-                          aria-label={"Handles enquiries for " + user.full_name} disabled={toggle.isPending}
-                          onClick={() => toggle.mutate({ id: user.user_id, value: !user.handles_enquiries })}
-                          className="rounded-full border border-bg-border px-3 py-1 text-xs aria-checked:bg-accent-blue/15 aria-checked:text-accent-blue">
-                          {user.handles_enquiries ? "On" : "Off"}
-                        </button>
-                      ) : "Unavailable"
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <FilterBar>
+        <div role="group" aria-label="Staff lists" className="flex flex-wrap gap-2">
+          <button type="button" aria-pressed={!showTechnicians} onClick={() => setParams({})} className={chip(!showTechnicians)}>
+            <Users aria-hidden="true" className="h-4 w-4" />Staff users
+          </button>
+          <button type="button" aria-pressed={showTechnicians} onClick={() => setParams({ tab: "technicians" })} className={chip(showTechnicians)}>
+            <Wrench aria-hidden="true" className="h-4 w-4" />Technicians
+          </button>
         </div>
-      )}
-      {!showTechnicians && (page > 0 || rows.length > PAGE_SIZE) && (
-        <div className="flex gap-4 text-sm text-text-secondary">
-          <button disabled={page === 0} className="disabled:opacity-40" onClick={() => setPage(page - 1)}>Previous</button>
-          <span>Page {page + 1}</span>
-          <button disabled={rows.length <= PAGE_SIZE} className="disabled:opacity-40" onClick={() => setPage(page + 1)}>Next</button>
-        </div>
-      )}
-      {notice && (
-        <div role={notice.error ? "alert" : "status"}
-          className="fixed bottom-5 right-5 z-50 rounded-lg border border-bg-border bg-bg-elevated px-4 py-3 text-sm text-text-primary shadow-lg">
-          {notice.text}
-        </div>
-      )}
-    </section>
+      </FilterBar>
+
+      {current.isLoading ? <LoadingSpinner message="Loading staff…" rows={6} />
+        : current.isError ? <ErrorState message={loadErrorText(showTechnicians ? "technicians" : "staff")} onRetry={() => current.refetch()} />
+          : current.isSuccess && !rows.length ? <EmptyState title={`No ${showTechnicians ? "technicians" : "staff users"} yet`} message={showTechnicians ? "Technician profiles appear here." : "Add the first staff account."} />
+            : rows.length > 0 && (
+              <DataTable caption={showTechnicians ? "Technicians" : "Staff users"} columns={columns} rows={shown} rowKey={(u) => u.user_id} minTableWidth={640}
+                onRowClick={open} rowLabel={(u) => `Open ${u.full_name}`}
+                footer={!showTechnicians && (page > 0 || rows.length > PAGE_SIZE) && (
+                  <nav aria-label="Staff pages" className="flex items-center justify-between gap-3">
+                    <span className="ae-tabular text-sm text-ink-muted">Page {page + 1}</span>
+                    <span className="flex gap-2">
+                      <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)} icon={<ChevronLeft aria-hidden="true" className="h-4 w-4" />}>Previous</Button>
+                      <Button variant="outline" size="sm" disabled={rows.length <= PAGE_SIZE} onClick={() => setPage(page + 1)} iconRight={<ChevronRight aria-hidden="true" className="h-4 w-4" />}>Next</Button>
+                    </span>
+                  </nav>
+                )} />
+            )}
+
+      <Toast open={Boolean(notice)} tone={notice?.error ? "error" : "success"} onClose={() => setNotice(null)}>{notice?.text}</Toast>
+    </div>
   );
 }

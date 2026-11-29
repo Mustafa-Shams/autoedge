@@ -577,3 +577,21 @@ Pages: Today; Deals (list + detail with timeline); Test drives (list + form); Sa
 - **Enquiry thread:** up to three messages the box fits its content; longer threads scroll inside the box (never the page) and open at the newest message with the top edge in view.
 - **Disabled slanted buttons** (kit, both apps): opacity 0.45 with a not-allowed cursor and `aria-disabled`; full colour once enabled (Send reply, Decline).
 - **9b fixes 2:** Enquiries is a table again at 1280 (row action "Assign" with an icon, accessible name "Assign to me: <subject>"); the sale receipt error page follows the detail pattern ("Back to sales", "Sale #<id>", error with Retry).
+
+### 19.8 Phase 9c (remaining staff pages)
+
+Pages rebuilt on the kit with the 9b patterns (single h1 PageHeader with section label, FilterBar, kit DataTable that is a table at 1280 and a card list below the fit width, "View ›" where rows open something, ErrorState only on load failure, EmptyState with filter-aware text, kit Modal/Drawer, Toast, FormField, Panel, Disclosure, DetailList):
+
+- **Trade-ins** (list, detail dialog with photos in the kit Lightbox, Make offer dialog with two-decimal money, acquisition panel: inspection appointment, inspection/terms, physical intake, standalone acquisition payment, resale listing; same field names and requests).
+- **Restock priority** (rank with a priority badge: icon + text + colour; restock dialog; summary footer).
+- **Reviews** (visibility and rating filters, star ratings with "4 out of 5 stars" text, detail dialog, Hide/Show).
+- **Workshop jobs** (list, create/edit form with parts; technicians see their own jobs from the API).
+- **Service bookings** (status chips, detail in the kit Drawer, confirm dialog with technician choice and specialty hint; dates "Nov 30, 2026 at 9:00 AM").
+- **Email log** (test email panel, status chips, dates "Nov 28, 2026, 5:31 PM"; the expanding row became a detail dialog with the same message and Retry).
+- **Staff** (users and technicians lists with the enquiry switch, create/edit form, detail with password reset and deactivate/delete, technician profile with day chips and skill tags).
+- **Access unavailable** page (shown when an account has no modules; other blocked modules still redirect to the role's home page).
+- Leftovers fixed: the Vehicle form image list and ErrorBoundary text used old colour names. **No staff screen uses the old palette names any more.** The unused staff `ImageLightbox` was removed (kit Lightbox instead).
+
+Shared additions: `StarRating`, `utils/listText` (`starRatingText`, `dateAtTime`; Vitest), StatusBadge names for trade-ins, bookings, email log, reviews and accounts. Kit DataTable measures again after web fonts load (a measurement taken with fallback fonts could pick the wrong layout).
+
+Intentionally unchanged: no confirmation added where none existed (Hide review, trade-in Review/Offer, restock, part removal); rows without a detail view (Restock) end with their action instead of "View ›"; booking technician lists are not filtered by specialty in the UI (the backend validates, as before); the native date and datetime controls stay (browser format).

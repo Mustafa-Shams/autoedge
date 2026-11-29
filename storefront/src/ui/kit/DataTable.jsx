@@ -1,5 +1,5 @@
 // GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import cx from './cx';
 import { ChevronDown, ChevronRight } from './icons';
 import { ariaSort, nextSort, tableLayout } from './table';
@@ -39,12 +39,19 @@ export default function DataTable({
   // columns; whenever the container is narrower than that, show the card list instead of a sideways scroll.
   // Not sticky: once the container is wide enough again, the table returns. A measurement only counts for the column
   // set it was taken with (hide-when-narrow columns change it), so a new set is measured as a table first.
+  // Web fonts change text widths, so a measurement taken before they load is measured again afterwards.
   const tableRef = useRef(null);
-  const [needed, setNeeded] = useState({ key: '', rows: null, min: 0 });
+  const [fonts, setFonts] = useState(0);
+  useEffect(() => {
+    let live = true;
+    document.fonts?.ready?.then(() => { if (live) setFonts(1); });
+    return () => { live = false; };
+  }, []);
+  const [needed, setNeeded] = useState({ key: '', rows: null, fonts: -1, min: 0 });
   const layout = tableLayout(columns, width, { minTableWidth, narrowWidth });
   const { cols } = layout;
   const colsKey = cols.map((c) => c.key).join('|');
-  const measured = needed.key === colsKey && needed.rows === rows;
+  const measured = needed.key === colsKey && needed.rows === rows && needed.fonts === fonts;
   const cards = layout.cards || (measured && width < needed.min);
   useLayoutEffect(() => {
     const table = tableRef.current;
@@ -52,8 +59,8 @@ export default function DataTable({
     table.style.width = 'min-content';
     const min = Math.ceil(table.getBoundingClientRect().width);
     table.style.width = '';
-    setNeeded((prev) => (prev.key === colsKey && prev.rows === rows && prev.min === min ? prev : { key: colsKey, rows, min }));
-  }, [cards, rows, colsKey]);
+    setNeeded((prev) => (prev.key === colsKey && prev.rows === rows && prev.fonts === fonts && prev.min === min ? prev : { key: colsKey, rows, fonts, min }));
+  }, [cards, rows, colsKey, fonts]);
   const primary = cols.find((c) => c.primary) || cols[0];
   const cell = (col, row) => (col.render ? col.render(row) : row[col.key] ?? '—');
   const open = (row) => onRowClick && onRowClick(row);

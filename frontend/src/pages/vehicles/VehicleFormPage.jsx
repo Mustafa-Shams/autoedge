@@ -400,7 +400,7 @@ export default function VehicleFormPage() {
                     className="flex items-center gap-2 group"
                   >
                     {/* Thumbnail */}
-                    <div className="w-12 h-9 rounded-md overflow-hidden bg-bg-elevated border border-bg-border flex-shrink-0">
+                    <div className="w-12 h-9 rounded-md overflow-hidden bg-ink/[0.04] border border-line flex-shrink-0">
                       <img
                         src={img.image_url}
                         alt={`Additional ${i + 1}`}
@@ -428,14 +428,14 @@ export default function VehicleFormPage() {
                           <button type="button" onClick={() => confirmEdit(i)} aria-label={`Save image ${i + 1} URL`} className="inline-flex h-9 w-9 items-center justify-center text-status-available hover:text-status-available/80">
                             <Check className="w-3.5 h-3.5" />
                           </button>
-                          <button type="button" onClick={cancelEdit} aria-label="Cancel editing" className="inline-flex h-9 w-9 items-center justify-center text-text-muted hover:text-text-secondary">
+                          <button type="button" onClick={cancelEdit} aria-label="Cancel editing" className="inline-flex h-9 w-9 items-center justify-center text-ink-muted hover:text-ink">
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2 bg-bg-elevated border border-bg-border rounded-lg px-3 py-1.5">
-                          <ImageIcon className="w-3.5 h-3.5 text-text-muted flex-shrink-0" />
-                          <span className="text-xs text-text-secondary truncate">{img.image_url}</span>
+                        <div className="flex items-center gap-2 bg-ink/[0.04] border border-line rounded-lg px-3 py-1.5">
+                          <ImageIcon className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
+                          <span className="text-xs text-ink-muted truncate">{img.image_url}</span>
                         </div>
                       )}
                     </div>
@@ -447,7 +447,7 @@ export default function VehicleFormPage() {
                         <button
                           type="button"
                           onClick={() => makeMain(i)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-amber-400 transition-colors"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-ink-muted hover:text-amber-400 transition-colors"
                           title="Make this the main image" aria-label={`Make this the main image, image ${i + 1}`}
                         >
                           <Star className="w-3.5 h-3.5" />
@@ -456,7 +456,7 @@ export default function VehicleFormPage() {
                         <button
                           type="button"
                           onClick={() => startEdit(i)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-accent-blue transition-colors"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-ink-muted hover:text-accent transition-colors"
                           title="Edit URL" aria-label={`Edit URL, image ${i + 1}`}
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -466,7 +466,7 @@ export default function VehicleFormPage() {
                           type="button"
                           onClick={() => moveImage(i, -1)}
                           disabled={i === 0}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-text-primary disabled:opacity-30 transition-colors"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-ink-muted hover:text-ink disabled:opacity-30 transition-colors"
                           title="Move up" aria-label={`Move up, image ${i + 1}`}
                         >
                           <ChevronUp className="w-3.5 h-3.5" />
@@ -476,7 +476,7 @@ export default function VehicleFormPage() {
                           type="button"
                           onClick={() => moveImage(i, 1)}
                           disabled={i === imageUrls.length - 1}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-text-primary disabled:opacity-30 transition-colors"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-ink-muted hover:text-ink disabled:opacity-30 transition-colors"
                           title="Move down" aria-label={`Move down, image ${i + 1}`}
                         >
                           <ChevronDown className="w-3.5 h-3.5" />
@@ -488,7 +488,7 @@ export default function VehicleFormPage() {
                             <button type="button" onClick={() => removeImageUrl(i)} aria-label={`Confirm delete image ${i + 1}`} className="inline-flex h-9 w-9 items-center justify-center text-status-cancelled hover:text-status-cancelled/80">
                               <Check className="w-3.5 h-3.5" />
                             </button>
-                            <button type="button" onClick={() => setDeleteConfirm(null)} aria-label="Keep image" className="inline-flex h-9 w-9 items-center justify-center text-text-muted hover:text-text-secondary">
+                            <button type="button" onClick={() => setDeleteConfirm(null)} aria-label="Keep image" className="inline-flex h-9 w-9 items-center justify-center text-ink-muted hover:text-ink">
                               <X className="w-3.5 h-3.5" />
                             </button>
                           </div>
@@ -496,7 +496,7 @@ export default function VehicleFormPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteConfirm(i)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-status-cancelled transition-colors"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-ink-muted hover:text-status-cancelled transition-colors"
                             title="Delete" aria-label={`Delete, image ${i + 1}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -598,7 +598,7 @@ function MainImagePreview({ getValues }) {
 
   return (
     <div className="mt-2 flex items-center gap-3">
-      <div className="w-20 h-14 rounded-lg overflow-hidden bg-bg-elevated border border-bg-border">
+      <div className="w-20 h-14 rounded-lg overflow-hidden bg-ink/[0.04] border border-line">
         <img
           src={src}
           alt="Main preview"

@@ -190,6 +190,8 @@ Deals (with stage tracker), Purchases, Wallet, Reservations, Trade-in status, En
 ### Phase 9 — Staff portal
 Layout shell, Today, Deals, Sales Assistance, Trade-in acquisition, Inventory, Email Log, Reports, all tables/forms. Fix the timezone bug centrally if not already done. Commit.
 
+Status (2026-11-29): Phase 9 done in parts 9a, 9b and 9c with fixes (see UI_SPEC 19). Every staff page is on the kit; the central timezone helper is in use.
+
 ### Phase 10 — QA and polish
 - Full responsive pass (360 → 1920), keyboard-only pass, focus order, contrast, reduced-motion, Lighthouse (Performance ≥ 85 mobile on Home and Cars, Accessibility ≥ 95), image sizes/lazy loading, no console errors, no layout shift.
 - Update `docs/HANDOFF.md`, `docs/DECISIONS.md`, add `docs/UI_SPEC.md` final state and a short `docs/DEMO.md` refresh. Commit.

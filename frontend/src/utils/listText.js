@@ -1,7 +1,7 @@
 /*
  * Staff list and display text (Phase 9b fixes). One wording everywhere (Vitest in listText.test.js).
  */
-import { formatDisplayDate } from "./displayDates";
+import { formatDisplayDate, formatDisplayTime } from "./displayDates";
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -38,4 +38,18 @@ export function moneyInputValue(value) {
   const text = String(value ?? "").trim();
   if (text === "" || !/^-?\d*\.?\d+$/.test(text)) return value;
   return Number(text).toFixed(2);
+}
+
+/** Star ratings need words too: "4 out of 5 stars" ("1 out of 5 stars"; "No rating" when missing). */
+export function starRatingText(rating, max = 5) {
+  const n = Number(rating);
+  if (!rating || Number.isNaN(n)) return "No rating";
+  return `${n} out of ${max} stars`;
+}
+
+/** A calendar date plus an API clock time: "Dec 3, 2026 at 9:00 AM" (either part may be missing). */
+export function dateAtTime(date, time) {
+  const d = date ? formatDisplayDate(date) : "—";
+  if (!time) return d;
+  return `${d} at ${formatDisplayTime(time)}`;
 }

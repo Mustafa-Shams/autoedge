@@ -368,3 +368,11 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **Thread box:** fits short threads (three messages or fewer); longer threads scroll inside and open at the newest message.
 - **Today dates:** only bare YYYY-MM-DD dates inside backend task text are reformatted in the frontend; the backend is untouched.
 - **9b fixes 2:** the Enquiries row action reads "Assign" (icon + accessible name "Assign to me: <subject>") so the table fits at 1280. The Today date check used one temporary local test drive (#6), deleted after the screenshots.
+
+## November 29 — Phase 9c (remaining staff pages)
+
+- **Scope:** Trade-ins + acquisition panel, Restock priority, Reviews, Workshop jobs (list, form, technician view), Service bookings, Email log, Staff (list, detail, form, technician profile), Access unavailable. Requests, routes, roles and behaviours unchanged; backend untouched.
+- **Display-only changes:** the Email log row that expanded in place now opens a dialog with the same message and Retry; success banners became toasts; Restock rank shows a priority badge (Top priority / High / Normal) next to the number; star ratings have words; the booking detail panel is the kit Drawer; the "Service Job" link in a booking opens inside the app instead of reloading the page.
+- **Not added:** confirmations for actions that never had one (Hide review, trade-in Review/Make offer, restock, removing a part, confirming a booking already has its own dialog). Existing confirmations (deactivate/delete staff) keep their wording in the kit dialog.
+- **Access unavailable:** the page is rebuilt; the rule stays: a role that opens a module it cannot use is redirected to its home page, and only an account with no modules sees this page.
+- **Kit DataTable:** measures again after web fonts load.

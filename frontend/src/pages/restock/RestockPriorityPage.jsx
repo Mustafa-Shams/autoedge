@@ -1,22 +1,41 @@
-import ModalOverlay from '../../components/common/ModalOverlay';
 /**
  * RestockPriorityPage — staff view showing out-of-stock vehicles ranked by
  * number of customer restock requests. Staff can restock a vehicle (add quantity).
  *
  * Spec 7.4, 10.4 — reads v_restock_priority, action "Restock {quantity ≥ 1}".
+ * Phase 9c: same request and restock action; kit table, priority badges (icon + text), kit dialog, toast.
  */
 import { useState, useEffect, useCallback } from 'react';
 import { getRestockPriority, restockVehicle } from '../../api/restockApi';
-import { Package, RefreshCw, Plus, AlertTriangle, Clock, CheckCircle } from 'lucide-react';
-import { formatCurrencyOrDash } from '../../utils/formatters';
+import { RefreshCw, Plus, Clock, Flame, TrendingUp, Minus } from 'lucide-react';
+import { Badge, Button, DataTable, Modal, SlantButton, Toast } from '../../ui/kit';
+import { formatCurrencyOrDash as formatPrice, formatDate } from '../../utils/formatters';
+import { loadErrorText } from '../../utils/listText';
+import PageHeader from '../../components/common/PageHeader';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
+import FormField from '../../components/common/FormField';
+
+/** Rank 1 is the top priority, 2–3 high, the rest normal: icon + text + colour. */
+function PriorityBadge({ rank }) {
+  const p = rank === 1 ? { tone: 'danger', icon: Flame, text: 'Top priority' }
+    : rank <= 3 ? { tone: 'warning', icon: TrendingUp, text: 'High' } : { tone: 'neutral', icon: Minus, text: 'Normal' };
+  const Icon = p.icon;
+  return (
+    <span className="flex items-center gap-2">
+      <span className="ae-tabular inline-flex h-7 w-7 items-center justify-center rounded-full border border-line text-xs font-bold text-ink">{rank}</span>
+      <Badge tone={p.tone} icon={false} className="whitespace-nowrap"><Icon aria-hidden="true" className="h-3 w-3" />{p.text}</Badge>
+    </span>
+  );
+}
 
 export default function RestockPriorityPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Restock modal state
-  const [restockTarget, setRestockTarget] = useState(null); // { vehicle_id, make, model, year }
+  const [restockTarget, setRestockTarget] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
@@ -28,8 +47,8 @@ export default function RestockPriorityPage() {
       setError(null);
       const res = await getRestockPriority();
       setItems(res.data.items || []);
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to load restock priority data.');
+    } catch {
+      setError(loadErrorText('restock priority'));
     } finally {
       setLoading(false);
     }
@@ -61,14 +80,9 @@ export default function RestockPriorityPage() {
       setSubmitting(true);
       setSubmitError(null);
       const res = await restockVehicle(restockTarget.vehicle_id, { quantity });
-      setSuccessMessage(
-        `Restocked ${res.data.year} ${res.data.make} ${res.data.model} — new stock: ${res.data.new_stock}`
-      );
+      setSuccessMessage(`Restocked ${res.data.year} ${res.data.make} ${res.data.model} — new stock: ${res.data.new_stock}`);
       handleCloseRestock();
-      // Refresh the table
       await fetchData();
-      // Clear success after 5 seconds
-      setTimeout(() => setSuccessMessage(null), 5000);
     } catch (err) {
       setSubmitError(err.response?.data?.detail || 'Restock failed. Please try again.');
     } finally {
@@ -76,239 +90,56 @@ export default function RestockPriorityPage() {
     }
   };
 
-  const formatDate = (iso) => {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  };
-
-  const formatPrice = formatCurrencyOrDash;
+  const name = (item) => `${item.year} ${item.make} ${item.model}`;
+  const columns = [
+    { key: 'rank', label: 'Priority', render: (item) => <PriorityBadge rank={items.indexOf(item) + 1} /> },
+    { key: 'vehicle', label: 'Vehicle', primary: true, render: (item) => <span className="font-semibold text-ink">{name(item)}</span> },
+    { key: 'price', label: 'Price', align: 'right', nowrap: true, render: (item) => formatPrice(item.price) },
+    { key: 'open_requests', label: 'Open requests', render: (item) => (
+      <Badge tone="warning" icon={false} className="whitespace-nowrap"><Clock aria-hidden="true" className="h-3 w-3" />{item.open_requests} request{item.open_requests !== 1 ? 's' : ''}</Badge>
+    ) },
+    { key: 'oldest_request_at', label: 'Oldest request', nowrap: true, render: (item) => <span className="ae-tabular">{formatDate(item.oldest_request_at)}</span> },
+    { key: 'action', label: 'Action', render: (item) => (
+      <Button size="sm" onClick={() => handleOpenRestock(item)} aria-label={`Restock ${name(item)}`} icon={<Plus aria-hidden="true" className="h-4 w-4" />}>Restock</Button>
+    ) },
+  ];
 
   return (
+    <div>
+      <PageHeader eyebrow="Inventory" title="Restock priority" description="Out-of-stock vehicles ranked by customer demand"
+        actions={<Button variant="outline" size="sm" onClick={fetchData} disabled={loading} icon={<RefreshCw aria-hidden="true" className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />}>Refresh</Button>} />
 
-    <div className="max-w-6xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-accent-blue/10 rounded-xl flex items-center justify-center">
-            <Package className="w-5 h-5 text-accent-blue" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-text-primary">Restock Priority</h1>
-            <p className="text-sm text-text-secondary">
-              Out-of-stock vehicles ranked by customer demand
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={fetchData}
-          disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-secondary hover:text-text-primary transition-colors disabled:opacity-40"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </div>
-
-      {/* Success toast */}
-      {successMessage && (
-        <div className="flex items-center gap-3 p-4 mb-6 bg-status-available/10 border border-status-available/20 rounded-xl">
-          <CheckCircle className="w-5 h-5 text-status-available flex-shrink-0" />
-          <p className="text-sm text-status-available font-medium">{successMessage}</p>
-        </div>
-      )}
-
-      {/* Error state */}
-      {error && (
-        <div className="flex items-center gap-3 p-4 mb-6 bg-status-cancelled/10 border border-status-cancelled/20 rounded-xl">
-          <AlertTriangle className="w-5 h-5 text-status-cancelled flex-shrink-0" />
-          <p className="text-sm text-status-cancelled">{error}</p>
-        </div>
-      )}
-
-      {/* Loading state */}
-      {loading && (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-2 border-accent-blue/30 border-t-accent-blue rounded-full animate-spin" />
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!loading && !error && items.length === 0 && (
-        <div className="text-center py-20 bg-bg-card border border-bg-border rounded-xl">
-          <Package className="w-12 h-12 text-text-muted mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-text-primary mb-1">No Restock Requests</h3>
-          <p className="text-sm text-text-secondary">
-            All vehicles are in stock or no customers have requested restocks.
-          </p>
-        </div>
-      )}
-
-      {/* Table */}
-      {!loading && items.length > 0 && (
-        <div className="bg-bg-card border border-bg-border rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-bg-border">
-                  <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Rank
-                  </th>
-                  <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Vehicle
-                  </th>
-                  <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Price
-                  </th>
-                  <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Open Requests
-                  </th>
-                  <th className="text-left px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Oldest Request
-                  </th>
-                  <th className="text-right px-6 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-bg-border">
-                {items.map((item, index) => (
-                  <tr
-                    key={item.vehicle_id}
-                    className="hover:bg-bg-elevated/50 transition-colors"
-                  >
-                    <td className="px-6 py-4">
-                      <span className={`
-                        inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold
-                        ${index === 0 ? 'bg-status-reserved/20 text-status-reserved' :
-                          index === 1 ? 'bg-accent-blue/10 text-accent-blue' :
-                          index === 2 ? 'bg-status-sold/10 text-status-sold' :
-                          'bg-bg-elevated text-text-secondary'}
-                      `}>
-                        {index + 1}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm font-medium text-text-primary">
-                        {item.year} {item.make} {item.model}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm text-text-secondary">
-                        {formatPrice(item.price)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-status-reserved/10 border border-status-reserved/20 rounded-full text-xs font-semibold text-status-reserved">
-                        <Clock className="w-3 h-3" />
-                        {item.open_requests} request{item.open_requests !== 1 ? 's' : ''}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm text-text-secondary">
-                        {formatDate(item.oldest_request_at)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => handleOpenRestock(item)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-xs font-medium rounded-lg transition-colors"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Restock
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Summary footer */}
-          <div className="px-6 py-3 bg-bg-elevated/50 border-t border-bg-border">
-            <p className="text-xs text-text-muted">
-              {items.length} out-of-stock vehicle{items.length !== 1 ? 's' : ''} with active requests —{' '}
-              {items.reduce((sum, i) => sum + i.open_requests, 0)} total open requests
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Restock Modal */}
-      {restockTarget && (
-        <ModalOverlay onDismiss={handleCloseRestock} aria-label="Restock vehicle" className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={handleCloseRestock}
-          />
-
-          {/* Modal */}
-          <div className="relative bg-bg-card border border-bg-border rounded-2xl shadow-2xl w-full max-w-md p-6">
-            <h3 className="text-lg font-bold text-text-primary mb-1">
-              Restock Vehicle
-            </h3>
-            <p className="text-sm text-text-secondary mb-6">
-              {restockTarget.year} {restockTarget.make} {restockTarget.model}
-            </p>
-
-            {/* Quantity input */}
-            <div className="mb-6">
-              <label htmlFor="restockprioritypage-quantity-to-add" className="block text-sm font-medium text-text-secondary mb-2">
-                Quantity to add
-              </label>
-              <input id="restockprioritypage-quantity-to-add"
-                type="number"
-                min="1"
-                value={quantity}
-                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                className="w-full px-4 py-2.5 bg-bg-primary border border-bg-border rounded-xl text-text-primary text-sm focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
-                autoFocus
-              />
-              <p className="text-xs text-text-muted mt-1.5">
-                This will add stock and notify {restockTarget.open_requests} customer{restockTarget.open_requests !== 1 ? 's' : ''} who requested this car.
-              </p>
-            </div>
-
-            {/* Submit error */}
-            {submitError && (
-              <div className="flex items-center gap-2 p-3 mb-4 bg-status-cancelled/10 border border-status-cancelled/20 rounded-lg">
-                <AlertTriangle className="w-4 h-4 text-status-cancelled flex-shrink-0" />
-                <p className="text-xs text-status-cancelled">{submitError}</p>
-              </div>
+      {loading ? <LoadingSpinner message="Loading restock priority…" rows={5} />
+        : error ? <ErrorState message={error} onRetry={fetchData} />
+          : items.length === 0 ? <EmptyState title="No restock requests" message="All vehicles are in stock or no customers have requested restocks." />
+            : (
+              <DataTable caption="Restock priority" columns={columns} rows={items} rowKey={(item) => item.vehicle_id} minTableWidth={720}
+                footer={(
+                  <p className="ae-tabular text-sm text-ink-muted">
+                    {items.length} out-of-stock vehicle{items.length !== 1 ? 's' : ''} with active requests — {items.reduce((sum, i) => sum + i.open_requests, 0)} total open requests
+                  </p>
+                )} />
             )}
 
-            {/* Buttons */}
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handleCloseRestock}
-                disabled={submitting}
-                className="flex-1 px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-xl text-sm text-text-secondary hover:text-text-primary transition-colors disabled:opacity-40"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleRestock}
-                disabled={submitting}
-                className="flex-1 px-4 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
-              >
-                {submitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Restocking…
-                  </>
-                ) : (
-                  <>
-                    <Plus className="w-4 h-4" />
-                    Restock +{quantity}
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </ModalOverlay>
-      )}
-    </div>
+      <Modal open={Boolean(restockTarget)} onClose={handleCloseRestock} size="sm" title="Restock vehicle" dismissible={!submitting}
+        description={restockTarget ? name(restockTarget) : ''}
+        onSubmit={(e) => { e.preventDefault(); handleRestock(); }}
+        footer={(
+          <>
+            <SlantButton type="button" variant="outline" arrow={false} onClick={handleCloseRestock} disabled={submitting}>Cancel</SlantButton>
+            <SlantButton type="submit" loading={submitting} loadingLabel="Restocking…">Restock +{quantity}</SlantButton>
+          </>
+        )}>
+        {restockTarget && (
+          <FormField label="Quantity to add" required error={submitError}
+            hint={`This will add stock and notify ${restockTarget.open_requests} customer${restockTarget.open_requests !== 1 ? 's' : ''} who requested this car.`}>
+            <input id="restockprioritypage-quantity-to-add" type="number" min="1" value={quantity} autoFocus className="input" placeholder="e.g. 2"
+              onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))} />
+          </FormField>
+        )}
+      </Modal>
 
+      <Toast open={Boolean(successMessage)} tone="success" onClose={() => setSuccessMessage(null)}>{successMessage}</Toast>
+    </div>
   );
 }

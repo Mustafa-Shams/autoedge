@@ -1,20 +1,26 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Ban, Edit, KeyRound, Trash2 } from "lucide-react";
 import { staffApi } from "../../api/staffApi";
 import BackButton from "../../components/common/BackButton";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
+import ErrorState from "../../components/common/ErrorState";
+import PageHeader from "../../components/common/PageHeader";
+import Panel from "../../components/common/Panel";
+import DetailList from "../../components/common/DetailList";
+import StatusBadge from "../../components/common/StatusBadge";
 import { useAuth } from "../../hooks/useAuth";
 import { apiError } from "../../utils/apiError";
+import { formatDateTime } from "../../utils/formatters";
+import { loadErrorText } from "../../utils/listText";
 import { ACCESS_LABELS, MODULE_LABELS, STAFF_ROLES } from "../../utils/staffAccess";
+import { Alert, Button, SlantButton } from "../../ui/kit";
 import { StaffPasswordFields } from "./StaffFields";
 
-function formatDate(value) {
-  if (!value) return "—";
-  return new Date(value.endsWith("Z") ? value : value + "Z").toLocaleString();
-}
-
+/* Staff detail (Phase 9c): same data, password reset, deactivate/delete with the existing confirmation; dates via
+ * the shared helper (API times are UTC); kit panels and buttons (destructive actions in red). */
 export default function StaffDetailPage() {
   const { id } = useParams();
   const { user: me } = useAuth();
@@ -60,100 +66,111 @@ export default function StaffDetailPage() {
     reset.mutate({ password, confirm_password: confirm });
   }
 
-  if (user.isLoading) return <LoadingSpinner />;
-  if (user.isError) return <><BackButton fallback="/staff" /><p role="alert">{apiError(user.error, "Could not load staff member.")}</p></>;
+  const back = <BackButton fallback="/staff" label="Back to Staff" className="mb-2" />;
+  if (user.isLoading) return <LoadingSpinner message="Loading this staff member…" rows={6} />;
+  if (user.isError) return (
+    <div className="max-w-4xl">
+      <PageHeader back={back} eyebrow="Administration" title={`Staff member #${id}`} />
+      <ErrorState message={loadErrorText("this staff member")} onRetry={() => user.refetch()} />
+    </div>
+  );
   const member = user.data;
   const ownAccount = member.user_id === me?.user_id;
-  const details = [
-    ["Email", member.email], ["Phone", member.phone || "—"], ["Role", STAFF_ROLES[member.role]],
-    ["Status", member.is_active ? "Active" : "Inactive"],
-    ["Handles enquiries", member.role === "manager" || member.handles_enquiries ? "Yes" : "No"],
-    ["Created", formatDate(member.created_at)], ["Last login", formatDate(member.last_login_at)],
-  ];
 
   return (
-    <section className="max-w-4xl space-y-5">
-      <header className="flex flex-wrap items-center gap-3">
-        <BackButton fallback="/staff" />
-        <h1 className="text-2xl font-bold text-text-primary">{member.full_name}</h1>
-        <Link className="ml-auto rounded-lg bg-accent-blue-strong px-4 py-2 text-sm text-white" to={"/staff/" + id + "/edit"}>Edit staff member</Link>
-      </header>
-      <dl className="grid gap-4 rounded-xl border border-bg-border bg-bg-card p-5 sm:grid-cols-3">
-        {details.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-text-muted">{label}</dt>
-            <dd className="break-words text-sm text-text-primary">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <section className="space-y-3 rounded-xl border border-bg-border bg-bg-card p-5">
-        <h2 className="font-semibold text-text-primary">Module access</h2>
-        <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {Object.entries(MODULE_LABELS).map(([key, label]) => (
-            <div key={key} className="flex justify-between gap-2 rounded bg-bg-elevated p-2 text-xs text-text-secondary">
-              <dt>{label}</dt><dd>{ACCESS_LABELS[member.access[key]]}</dd>
+    <div className="max-w-4xl">
+      <PageHeader back={back} eyebrow={STAFF_ROLES[member.role]} title={member.full_name}
+        actions={<SlantButton as={Link} to={"/staff/" + id + "/edit"}><Edit aria-hidden="true" className="h-4 w-4" />Edit staff member</SlantButton>} />
+
+      <div className="space-y-6">
+        <Panel title="Account">
+          <div className="mb-3"><StatusBadge status={member.is_active ? "Active" : "Inactive"} /></div>
+          <DetailList items={[
+            { label: "Email", value: member.email }, { label: "Phone", value: member.phone },
+            { label: "Role", value: STAFF_ROLES[member.role] },
+            { label: "Handles enquiries", value: member.role === "manager" || member.handles_enquiries ? "Yes" : "No" },
+            { label: "Created", value: member.created_at ? formatDateTime(member.created_at) : null, tabular: true },
+            { label: "Last login", value: member.last_login_at ? formatDateTime(member.last_login_at) : null, tabular: true },
+          ]} />
+        </Panel>
+
+        <Panel title="Module access">
+          <DetailList items={Object.entries(MODULE_LABELS).map(([key, label]) => ({ label, value: ACCESS_LABELS[member.access[key]] }))} />
+        </Panel>
+
+        <Panel title="Recent assignments">
+          {activity.isLoading && <LoadingSpinner inline message="Loading activity…" />}
+          {activity.isError && <ErrorState message={loadErrorText("activity")} onRetry={() => activity.refetch()} />}
+          {activity.data && (
+            <div className="grid gap-6 sm:grid-cols-2">
+              <section aria-label="Assigned enquiries">
+                <p className="ae-label mb-2 text-ink-muted">Assigned enquiries</p>
+                {activity.data.enquiries.length === 0 ? <p className="text-sm text-ink-muted">No assigned enquiries.</p> : (
+                  <ul className="space-y-2 text-sm text-ink">
+                    {activity.data.enquiries.map((entry) => (
+                      <li key={entry.enquiry_id} className="flex flex-wrap items-center gap-2">
+                        <Link className="ae-link font-semibold" to={"/enquiries/" + entry.enquiry_id}>{entry.subject}</Link>
+                        <StatusBadge status={entry.status} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <section aria-label="Assigned service jobs">
+                <p className="ae-label mb-2 text-ink-muted">Assigned service jobs</p>
+                {activity.data.jobs.length === 0 ? <p className="text-sm text-ink-muted">No assigned service jobs.</p> : (
+                  <ul className="space-y-2 text-sm text-ink">
+                    {activity.data.jobs.map((job) => (
+                      <li key={job.job_id} className="flex flex-wrap items-center gap-2">
+                        <Link className="ae-link font-semibold" to={"/service/" + job.job_id + "/edit"}>{job.job_type}</Link>
+                        <StatusBadge status={job.status} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
-          ))}
-        </dl>
-      </section>
-      <section className="space-y-3 rounded-xl border border-bg-border bg-bg-card p-5">
-        <h2 className="font-semibold text-text-primary">Recent assignments</h2>
-        {activity.isLoading && <LoadingSpinner />}
-        {activity.isError && <p role="alert" className="text-status-cancelled">Could not load activity.</p>}
-        {activity.data && (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <h3 className="mb-2 text-sm text-text-primary">Assigned enquiries</h3>
-              {activity.data.enquiries.length === 0 && <p className="text-sm text-text-muted">No assigned enquiries.</p>}
-              <ul className="space-y-2 text-sm text-text-secondary">
-                {activity.data.enquiries.map((entry) => (
-                  <li key={entry.enquiry_id}><Link className="text-accent-blue hover:underline" to={"/enquiries/" + entry.enquiry_id}>{entry.subject}</Link> · {entry.status}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="mb-2 text-sm text-text-primary">Assigned service jobs</h3>
-              {activity.data.jobs.length === 0 && <p className="text-sm text-text-muted">No assigned service jobs.</p>}
-              <ul className="space-y-2 text-sm text-text-secondary">
-                {activity.data.jobs.map((job) => (
-                  <li key={job.job_id}><Link className="text-accent-blue hover:underline" to={"/service/" + job.job_id + "/edit"}>{job.job_type}</Link> · {job.status}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        )}
-        {member.role === "technician" && <Link className="text-sm text-accent-blue" to={"/staff/technicians/" + id}>Open technician profile</Link>}
-      </section>
-      <section className="space-y-3 rounded-xl border border-bg-border bg-bg-card p-5">
-        <h2 className="font-semibold text-text-primary">Account actions</h2>
-        <div className="flex flex-wrap gap-4 text-sm">
-          {!resetting && !issuedPassword && <button type="button" className="text-accent-blue" onClick={() => setResetting(true)}>Reset password</button>}
-          {!ownAccount && (
-            <button type="button" className="text-status-cancelled" disabled={statusChange.isPending}
-              onClick={() => setConfirmation(member.is_active ? "deactivate" : "delete")}>
-              {member.is_active ? "Deactivate" : "Permanently delete"}
-            </button>
           )}
-        </div>
-        {statusChange.isError && <p role="alert" className="text-sm text-status-cancelled">{apiError(statusChange.error, "Could not update status.")}</p>}
-        {resetting && (
-          <form className="space-y-4" onSubmit={submitPassword}>
-            <StaffPasswordFields temporary value={password} confirm={confirm}
-              onChange={(value, confirmationValue) => { setPassword(value); setConfirm(confirmationValue); }} />
-            {passwordError && <p role="alert" className="text-sm text-status-cancelled">{passwordError}</p>}
-            <button className="rounded bg-accent-blue-strong px-3 py-2 text-sm text-white" disabled={reset.isPending} type="submit">Set temporary password</button>
-            <button type="button" className="ml-3 text-sm text-text-secondary"
-              onClick={() => { setResetting(false); setPassword(""); setConfirm(""); setPasswordError(""); }}>Cancel</button>
-          </form>
-        )}
-        {issuedPassword && (
-          <div className="space-y-2 rounded-lg bg-bg-elevated p-4 text-sm text-text-primary">
-            <p>Share this temporary password with the staff member. They must change it at their next sign-in.</p>
-            <code className="block break-all select-all">{issuedPassword}</code>
-            <button type="button" className="text-accent-blue" onClick={() => { setIssuedPassword(""); reset.reset(); }}>Done</button>
+          {member.role === "technician" && <p className="mt-4"><Link className="ae-link text-sm font-semibold" to={"/staff/technicians/" + id}>Open technician profile</Link></p>}
+        </Panel>
+
+        <Panel title="Account actions">
+          <div className="flex flex-wrap gap-3">
+            {!resetting && !issuedPassword && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setResetting(true)} icon={<KeyRound aria-hidden="true" className="h-4 w-4" />}>Reset password</Button>
+            )}
+            {!ownAccount && (
+              <Button type="button" variant="outline" size="sm" disabled={statusChange.isPending}
+                className="!border-danger !text-danger hover:!bg-danger hover:!text-white"
+                onClick={() => setConfirmation(member.is_active ? "deactivate" : "delete")}
+                icon={member.is_active ? <Ban aria-hidden="true" className="h-4 w-4" /> : <Trash2 aria-hidden="true" className="h-4 w-4" />}>
+                {member.is_active ? "Deactivate" : "Permanently delete"}
+              </Button>
+            )}
           </div>
-        )}
-      </section>
+          {statusChange.isError && <Alert tone="error" className="mt-4">{apiError(statusChange.error, "Could not update status.")}</Alert>}
+          {resetting && (
+            <form className="mt-5 space-y-4 border-t border-line pt-5" onSubmit={submitPassword}>
+              <StaffPasswordFields temporary value={password} confirm={confirm}
+                onChange={(value, confirmationValue) => { setPassword(value); setConfirm(confirmationValue); }} />
+              {passwordError && <Alert tone="error">{passwordError}</Alert>}
+              <div className="ae-modal-footer">
+                <SlantButton type="button" variant="outline" arrow={false}
+                  onClick={() => { setResetting(false); setPassword(""); setConfirm(""); setPasswordError(""); }}>Cancel</SlantButton>
+                <SlantButton type="submit" loading={reset.isPending} loadingLabel="Saving…">Set temporary password</SlantButton>
+              </div>
+            </form>
+          )}
+          {issuedPassword && (
+            <div className="mt-5 space-y-3 rounded-ae-sm border border-line bg-ink/[0.02] p-4 text-sm text-ink">
+              <p>Share this temporary password with the staff member. They must change it at their next sign-in.</p>
+              <code className="block select-all break-all rounded-ae-sm bg-surface p-2 font-mono text-base">{issuedPassword}</code>
+              <Button type="button" variant="outline" size="sm" onClick={() => { setIssuedPassword(""); reset.reset(); }}>Done</Button>
+            </div>
+          )}
+        </Panel>
+      </div>
+
       <ConfirmDialog isOpen={confirmation !== null}
         title={confirmation === "delete" ? "Permanently delete this account?" : "Deactivate this staff member?"}
         message={confirmation === "delete"
@@ -162,6 +179,6 @@ export default function StaffDetailPage() {
         onCancel={() => setConfirmation(null)}
         onConfirm={() => { statusChange.mutate(confirmation); setConfirmation(null); }}
         danger confirmLabel={confirmation === "delete" ? "Delete" : "Deactivate"} />
-    </section>
+    </div>
   );
 }

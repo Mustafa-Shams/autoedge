@@ -3,7 +3,15 @@ import { Link } from "react-router-dom";
 import { processAcquisition } from "../../api/tradeInsApi";
 import { useAuth } from "../../hooks/useAuth";
 import { hasModuleAccess } from "../../utils/staffAccess";
-import { formatCurrency } from "../../utils/formatters";
+import { formatCurrency, formatDateTime } from "../../utils/formatters";
+import { moneyInputValue } from "../../utils/listText";
+import { Alert, Button } from "../../ui/kit";
+import FormField from "../../components/common/FormField";
+import Disclosure from "../../components/common/Disclosure";
+
+/* Acquisition panel (Phase 9c): same steps, field names, rules and requests; kit fields, disclosures and alerts. */
+const money = (e) => { e.target.value = moneyInputValue(e.target.value); };
+const check = "mt-0.5 h-5 w-5 shrink-0 accent-accent";
 
 export default function AcquisitionPanel({ trade, refresh }) {
   const { user } = useAuth();
@@ -28,50 +36,74 @@ export default function AcquisitionPanel({ trade, refresh }) {
     catch (err) { const msg = err.response?.data?.detail; setError(typeof msg === "string" ? msg : "Check the form and try again."); }
     finally { setBusy(false); }
   }
-  return <section className="my-4 space-y-3 rounded-xl border border-bg-border p-4">
-    <h4 className="font-semibold">{a.listing_id ? "Resale listing" : "Trade-in acquisition"}</h4>
-    {trade.deal_id && hasModuleAccess(user, "sales") && <Link className="block underline" to={`/deals/${trade.deal_id}`}>Deal #{trade.deal_id}</Link>}
-    {a.inspection_at && <p>Inspection · {new Date(a.inspection_at).toLocaleString()}</p>}
-    {a.value && <p>{a.findings} · {formatCurrency(a.value)} · {a.version === a.approved_version ? "Customer agreed" : "Awaiting customer agreement"}</p>}
-    {a.stock_unit_id && <p>Stock unit #{a.stock_unit_id} · {a.returned ? "Returned" : a.listing_id ? "Published" : "Private inventory"}</p>}
-    {a.checked && <p>Ownership checked · {a.ownership_reference} · {a.odometer_km.toLocaleString()} km · terms version {a.intake_version}</p>}
-    {a.received && <p>{a.returned ? "Returned to customer" : "Physical intake recorded"}</p>}
-    {editable && trade.status === "Accepted" && !a.version && <form onSubmit={e => submit(e, "schedule")}>
-      <label>Inspection appointment<input required className="input" type="datetime-local" name="appointment" /></label>
-      <button disabled={busy} className="underline">Save inspection appointment</button>
-    </form>}
-    {editable && trade.status === "Accepted" && a.inspection_at && (!a.received || user.role === "manager") &&
-      <details><summary>Record inspection or revise terms</summary><form className="space-y-2" onSubmit={e => submit(e, "inspect")}>
-        <label className="block">Inspection findings<textarea className="input" name="findings" minLength={3} required defaultValue={a.findings || ""} /></label>
-        <label className="block">Verified acquisition value<input className="input" type="number" min=".01" step=".01" name="value" defaultValue={a.value || trade.offered_value} required /></label>
-        {user.role === "manager" && <><label className="block">Excess to settle separately<input className="input" type="number" min="0" step=".01" name="excess" defaultValue={a.excess || 0} required /></label>
-          <label className="block">Separate settlement terms<textarea className="input" name="settlement" defaultValue={a.settlement || ""} /></label></>}
-        <button disabled={busy} className="underline">Send terms for customer approval</button>
-      </form></details>}
-    {editable && ["Accepted","Completed"].includes(trade.status) && !a.listing_id && !a.returned && a.version > 0 && a.version === a.approved_version && !a.checked &&
-      <form onSubmit={e => submit(e, "intake")}><label>VIN on trade-in<input className="input uppercase" name="vin" minLength={17} maxLength={17} required /></label>
-        <label className="block">Ownership document reference<input name="ownership_reference" className="input" maxLength={100} required /></label>
-        <label className="block">Verified odometer (km)<input name="odometer_km" className="input" type="number" min="0" max="9999999" defaultValue={trade.mileage_km} required /></label>
-        <label className="block"><input type="checkbox" name="ownership_verified" required /> I matched the ownership documents, seller and physical VIN.</label>
-        <label className="block"><input type="checkbox" name="condition_verified" required /> I checked the physical condition against the approved inspection.</label>
-        <button disabled={busy} className="underline">Confirm physical intake</button></form>}
-    {a.listing_id && <Link className="text-accent-blue" to={`/vehicles/${a.listing_id}`}>View inventory record</Link>}
-    {editable && user.role === "manager" && a.received && trade.status === "Accepted" && <details><summary>Acquire without a showroom purchase</summary>
-      <form className="space-y-2" onSubmit={e => submit(e,"acquisition-payment")}>
-        <label className="block">Amount paid to customer<input className="input" name="amount" type="number" min=".01" step=".01" required /></label>
-        <label className="block">Separate payment receipt<input className="input" name="reference" maxLength={100} required /></label>
-        <button className="underline" disabled={busy}>Record acquisition payment</button>
-      </form></details>}
-    {a.settled_amount != null && <p>Separate payment {formatCurrency(a.settled_amount)} · {a.settlement_reference}</p>}
-    {!a.listing_id && trade.status === "Completed" && a.received && !a.ready_for_resale && <p>Resale can proceed after the linked purchase is collected or standalone payment is recorded.</p>}
-    {a.ready_for_resale && editable && hasModuleAccess(user,"vehicles",true) && <details><summary>Prepare resale listing</summary>
-      <form className="space-y-2" onSubmit={e => submit(e, "publish")}><p>{a.title}</p>
-        <label className="block">Retail description<textarea className="input" name="description" required defaultValue={a.description} /></label>
-        <label className="block">Preparation cost<input className="input" type="number" min="0" step=".01" name="preparation_cost" required /></label>
-        <label className="block">Retail price<input className="input" type="number" min=".01" step=".01" name="retail_price" required /></label>
-        <label className="block"><input type="checkbox" name="photos_and_details_verified" required /> I verified photos, details and availability.</label>
-        <button className="underline" disabled={busy}>Publish one used vehicle</button>
-      </form></details>}
-    {error && <p role="alert">{error}</p>}
-  </section>;
+  return (
+    <section aria-label={a.listing_id ? "Resale listing" : "Trade-in acquisition"} className="space-y-3 rounded-ae border border-line bg-ink/[0.02] p-4">
+      <h3 className="ae-label text-ink-muted">{a.listing_id ? "Resale listing" : "Trade-in acquisition"}</h3>
+      <div className="space-y-1.5 text-sm text-ink">
+        {trade.deal_id && hasModuleAccess(user, "sales") && <p><Link className="ae-link font-semibold" to={`/deals/${trade.deal_id}`}>Deal #{trade.deal_id}</Link></p>}
+        {a.inspection_at && <p>Inspection · <span className="ae-tabular">{formatDateTime(a.inspection_at)}</span></p>}
+        {a.value && <p>{a.findings} · <span className="ae-tabular">{formatCurrency(a.value)}</span> · {a.version === a.approved_version ? "Customer agreed" : "Awaiting customer agreement"}</p>}
+        {a.stock_unit_id && <p>Stock unit #{a.stock_unit_id} · {a.returned ? "Returned" : a.listing_id ? "Published" : "Private inventory"}</p>}
+        {a.checked && <p>Ownership checked · {a.ownership_reference} · <span className="ae-tabular">{Number(a.odometer_km).toLocaleString("en-US")} km</span> · terms version {a.intake_version}</p>}
+        {a.received && <p>{a.returned ? "Returned to customer" : "Physical intake recorded"}</p>}
+        {a.settled_amount != null && <p>Separate payment <span className="ae-tabular">{formatCurrency(a.settled_amount)}</span> · {a.settlement_reference}</p>}
+        {!a.listing_id && trade.status === "Completed" && a.received && !a.ready_for_resale && <p className="text-ink-muted">Resale can proceed after the linked purchase is collected or standalone payment is recorded.</p>}
+        {a.listing_id && <p><Link className="ae-link font-semibold" to={`/vehicles/${a.listing_id}`}>View inventory record</Link></p>}
+      </div>
+
+      {editable && trade.status === "Accepted" && !a.version && (
+        <form className="space-y-3" onSubmit={e => submit(e, "schedule")}>
+          <FormField label="Inspection appointment" required><input required className="input" type="datetime-local" name="appointment" /></FormField>
+          <Button type="submit" size="sm" loading={busy}>Save inspection appointment</Button>
+        </form>
+      )}
+      {editable && trade.status === "Accepted" && a.inspection_at && (!a.received || user.role === "manager") && (
+        <Disclosure summary="Record inspection or revise terms">
+          <form className="space-y-3" onSubmit={e => submit(e, "inspect")}>
+            <FormField label="Inspection findings" required><textarea className="input" name="findings" minLength={3} required defaultValue={a.findings || ""} placeholder="e.g. Minor scratches on the rear bumper" /></FormField>
+            <FormField label="Verified acquisition value" required><input className="input" type="number" min=".01" step=".01" name="value" defaultValue={a.value || trade.offered_value} required onBlur={money} /></FormField>
+            {user.role === "manager" && <>
+              <FormField label="Excess to settle separately" required><input className="input" type="number" min="0" step=".01" name="excess" defaultValue={a.excess || 0} required onBlur={money} /></FormField>
+              <FormField label="Separate settlement terms"><textarea className="input" name="settlement" defaultValue={a.settlement || ""} placeholder="e.g. Paid by bank transfer within 3 days" /></FormField>
+            </>}
+            <Button type="submit" size="sm" loading={busy}>Send terms for customer approval</Button>
+          </form>
+        </Disclosure>
+      )}
+      {editable && ["Accepted", "Completed"].includes(trade.status) && !a.listing_id && !a.returned && a.version > 0 && a.version === a.approved_version && !a.checked && (
+        <Disclosure summary="Confirm physical intake" defaultOpen>
+          <form className="space-y-3" onSubmit={e => submit(e, "intake")}>
+            <FormField label="VIN on trade-in" required hint="17 characters."><input className="input uppercase" name="vin" minLength={17} maxLength={17} required placeholder="e.g. 17-character VIN" /></FormField>
+            <FormField label="Ownership document reference" required><input name="ownership_reference" className="input" maxLength={100} required placeholder="e.g. REG-55821" /></FormField>
+            <FormField label="Verified odometer (km)" required><input name="odometer_km" className="input" type="number" min="0" max="9999999" defaultValue={trade.mileage_km} required /></FormField>
+            <label className="flex items-start gap-2 text-sm text-ink"><input type="checkbox" name="ownership_verified" required className={check} /> I matched the ownership documents, seller and physical VIN.</label>
+            <label className="flex items-start gap-2 text-sm text-ink"><input type="checkbox" name="condition_verified" required className={check} /> I checked the physical condition against the approved inspection.</label>
+            <Button type="submit" size="sm" loading={busy}>Confirm physical intake</Button>
+          </form>
+        </Disclosure>
+      )}
+      {editable && user.role === "manager" && a.received && trade.status === "Accepted" && (
+        <Disclosure summary="Acquire without a showroom purchase">
+          <form className="space-y-3" onSubmit={e => submit(e, "acquisition-payment")}>
+            <FormField label="Amount paid to customer" required><input className="input" name="amount" type="number" min=".01" step=".01" required placeholder="e.g. 9500.00" onBlur={money} /></FormField>
+            <FormField label="Separate payment receipt" required><input className="input" name="reference" maxLength={100} required placeholder="e.g. RCPT-2207" /></FormField>
+            <Button type="submit" size="sm" loading={busy}>Record acquisition payment</Button>
+          </form>
+        </Disclosure>
+      )}
+      {a.ready_for_resale && editable && hasModuleAccess(user, "vehicles", true) && (
+        <Disclosure summary="Prepare resale listing">
+          <form className="space-y-3" onSubmit={e => submit(e, "publish")}>
+            <p className="text-sm font-semibold text-ink">{a.title}</p>
+            <FormField label="Retail description" required><textarea className="input" name="description" required defaultValue={a.description} /></FormField>
+            <FormField label="Preparation cost" required><input className="input" type="number" min="0" step=".01" name="preparation_cost" required placeholder="e.g. 350.00" onBlur={money} /></FormField>
+            <FormField label="Retail price" required><input className="input" type="number" min=".01" step=".01" name="retail_price" required placeholder="e.g. 12900.00" onBlur={money} /></FormField>
+            <label className="flex items-start gap-2 text-sm text-ink"><input type="checkbox" name="photos_and_details_verified" required className={check} /> I verified photos, details and availability.</label>
+            <Button type="submit" size="sm" loading={busy}>Publish one used vehicle</Button>
+          </form>
+        </Disclosure>
+      )}
+      {error && <Alert tone="error">{error}</Alert>}
+    </section>
+  );
 }

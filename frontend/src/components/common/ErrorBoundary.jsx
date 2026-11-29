@@ -28,7 +28,7 @@ export default class ErrorBoundary extends Component {
               <h2 className="ae-display mb-2 text-2xl uppercase text-ink">
                 Something went wrong
               </h2>
-              <p className="text-sm text-text-muted">
+              <p className="text-sm text-ink-muted">
                 An unexpected error occurred. Try going back or refreshing the
                 page.
               </p>

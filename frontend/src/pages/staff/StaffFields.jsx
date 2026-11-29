@@ -1,12 +1,11 @@
 import { useState } from "react";
+import { Eye, EyeOff, Wand2 } from "lucide-react";
+import { Button } from "../../ui/kit";
+import FormField from "../../components/common/FormField";
 
-export function StaffField({ label, children }) {
-  return (
-    <label className="block space-y-1.5 text-sm text-text-secondary">
-      <span>{label}</span>
-      {children}
-    </label>
-  );
+/* Staff fields (Phase 9c): the shared FormField look; same password rules, generator and show/hide toggle. */
+export function StaffField({ label, required, hint, error, className, children }) {
+  return <FormField label={label} required={required} hint={hint} error={error} className={className}>{children}</FormField>;
 }
 
 function generatePassword() {
@@ -18,30 +17,30 @@ function generatePassword() {
 export function StaffPasswordFields({ value, confirm, onChange, temporary = false }) {
   const [show, setShow] = useState(false);
   const type = show ? "text" : "password";
-
   function generate() {
     const password = generatePassword();
     onChange(password, password);
     setShow(true);
   }
-
   return (
     <fieldset className="space-y-3">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <StaffField label={temporary ? "Temporary password" : "Password"}>
+      <legend className="sr-only">{temporary ? "Temporary password" : "Password"}</legend>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <StaffField label={temporary ? "Temporary password" : "Password"} required>
           <input className="input" type={type} autoComplete="new-password" minLength={8} required
             value={value} onChange={(event) => onChange(event.target.value, confirm)} />
         </StaffField>
-        <StaffField label="Confirm password">
+        <StaffField label="Confirm password" required>
           <input className="input" type={type} autoComplete="new-password" minLength={8} required
             value={confirm} onChange={(event) => onChange(value, event.target.value)} />
         </StaffField>
       </div>
-      <div className="flex flex-wrap gap-4 text-sm text-accent-blue">
-        <button type="button" onClick={generate}>Generate strong password</button>
-        <button type="button" onClick={() => setShow(!show)}>{show ? "Hide password" : "Show password"}</button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="ghost" size="sm" className="!px-2" onClick={generate} icon={<Wand2 aria-hidden="true" className="h-4 w-4" />}>Generate strong password</Button>
+        <Button type="button" variant="ghost" size="sm" className="!px-2" onClick={() => setShow(!show)} aria-pressed={show}
+          icon={show ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}>{show ? "Hide password" : "Show password"}</Button>
       </div>
-      <p className="text-xs text-text-muted">Use at least eight characters, including a letter and a number.</p>
+      <p className="text-sm text-ink-muted">Use at least eight characters, including a letter and a number.</p>
     </fieldset>
   );
 }

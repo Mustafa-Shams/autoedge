@@ -9,6 +9,7 @@ import { staffHome } from "../utils/staffAccess";
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
 import LoginPage from "../pages/auth/LoginPage";
 import DashboardPage from "../pages/dashboard/DashboardPage";
+import AccessUnavailablePage from "../pages/access/AccessUnavailablePage";
 import TodayPage from "../pages/dashboard/TodayPage";
 import VehiclesPage from "../pages/vehicles/VehiclesPage";
 import VehicleDetailPage from "../pages/vehicles/VehicleDetailPage";
@@ -94,7 +95,7 @@ export default function AppRouter() {
         <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
           <Route path="/change-password" element={<ErrorBoundary><ChangePasswordPage /></ErrorBoundary>} />
           <Route element={<PageWrapper />}>
-            <Route path="/access-unavailable" element={<h1 className="text-xl text-text-primary">No staff modules are available for your account.</h1>} />
+            <Route path="/access-unavailable" element={<AccessUnavailablePage />} />
             <Route path="/" element={<StaffHome />} />
             <Route path="/today" element={<TodayPage />} />
             {staffRoutes.map(([path, Page, roles, module, write]) => (
