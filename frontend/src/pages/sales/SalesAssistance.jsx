@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../api/axiosInstance";
+import { formatCurrency } from "../../utils/formatters";
 
 export default function SalesAssistance({ customer, vehicle, user, commission }) {
   const [owner, setOwner] = useState("");
@@ -30,7 +31,7 @@ export default function SalesAssistance({ customer, vehicle, user, commission })
     <h3 className="font-semibold">Sales assistance</h3>
     {result.isPending && <p role="status">Loading ownership…</p>}
     {result.isError && <p role="alert">Could not load assistance. <button type="button" onClick={() => result.refetch()}>Retry</button></p>}
-    {current ? <><p>{current.owner} · {current.kind} · {current.note}</p><p>Commission at pickup ${commission}</p>
+    {current ? <><p>{current.owner} · {current.kind} · {current.note}</p><p>Commission at pickup {formatCurrency(commission)}</p>
       {(user.role === "manager" || current.owner_id === user.user_id) &&
         <button type="button" className="underline" disabled={busy} onClick={save}>Close unconverted assistance</button>}</> :
       result.data && <details><summary className="cursor-pointer">Assign an owner before payment</summary>

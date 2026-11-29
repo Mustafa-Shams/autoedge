@@ -276,16 +276,16 @@ export default function VehicleFormPage() {
             <h2 className="ae-display mb-4 text-xl uppercase text-ink">Basic Information</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <Field label="Make" error={errors.make?.message}>
-                <input {...register("make", { required: "Make is required" })} placeholder="Toyota" className="input" />
+                <input {...register("make", { required: "Make is required" })} placeholder="e.g. Toyota" className="input" />
               </Field>
               <Field label="Model" error={errors.model?.message}>
-                <input {...register("model", { required: "Model is required" })} placeholder="Camry" className="input" />
+                <input {...register("model", { required: "Model is required" })} placeholder="e.g. Camry" className="input" />
               </Field>
               <Field label="Year" error={errors.year ? (errors.year.message || "Enter a year between 1900 and 2100.") : undefined}>
-                <input type="number" {...register("year", { required: true, min: 1900, max: 2100, valueAsNumber: true })} placeholder="2023" className="input" />
+                <input type="number" {...register("year", { required: true, min: 1900, max: 2100, valueAsNumber: true })} placeholder="e.g. 2023" className="input" />
               </Field>
               <Field label="Colour">
-                <input {...register("color")} placeholder="Silver" className="input" />
+                <input {...register("color")} placeholder="e.g. Silver" className="input" />
               </Field>
               <Field label="Fuel Type">
                 <select {...register("fuel_type")} className="input">
@@ -311,13 +311,13 @@ export default function VehicleFormPage() {
                 </select>
               </Field>
               <Field label="Mileage (km)">
-                <input type="number" {...register("mileage_km", { valueAsNumber: true })} placeholder="0" className="input" />
+                <input type="number" {...register("mileage_km", { valueAsNumber: true })} placeholder="e.g. 12000" className="input" />
               </Field>
               <Field label="VIN Number">
-                <input {...register("vin_number")} placeholder="1HGBH41JXMN109186" className="input" />
+                <input {...register("vin_number")} placeholder="e.g. 17-character VIN" className="input" />
               </Field>
               <Field label="Price (USD)" error={errors.price?.message}>
-                <input type="number" step="0.01" {...register("price", { required: "Price is required", valueAsNumber: true })} placeholder="28500.00" className="input" />
+                <input type="number" step="0.01" {...register("price", { required: "Price is required", valueAsNumber: true })} placeholder="e.g. 28500.00" className="input" />
               </Field>
               {isEdit && (
                 <Field label="Status">
@@ -340,13 +340,13 @@ export default function VehicleFormPage() {
                 />
               </Field>
               <Field label="Engine">
-                <input {...register("engine")} placeholder="2.5L 4-Cylinder" className="input" />
+                <input {...register("engine")} placeholder="e.g. 2.5L 4-cylinder" className="input" />
               </Field>
               <Field label="Horsepower">
-                <input type="number" {...register("horsepower", { valueAsNumber: true })} placeholder="203" className="input" />
+                <input type="number" {...register("horsepower", { valueAsNumber: true })} placeholder="e.g. 203" className="input" />
               </Field>
               <Field label="Seats">
-                <input type="number" {...register("seats", { valueAsNumber: true })} placeholder="5" className="input" />
+                <input type="number" {...register("seats", { valueAsNumber: true })} placeholder="e.g. 5" className="input" />
               </Field>
               <Field label="Drivetrain">
                 <select {...register("drivetrain")} className="input">
@@ -369,7 +369,7 @@ export default function VehicleFormPage() {
               <textarea
                 {...register("description")}
                 rows={3}
-                placeholder="Detailed vehicle description for the storefront..."
+                placeholder="e.g. One owner, full service history, new tyres…"
                 className="input resize-none"
               />
             </Field>
@@ -381,7 +381,7 @@ export default function VehicleFormPage() {
 
             {/* Main image URL with thumbnail */}
             <Field label="Main Image URL (cover photo)">
-              <input {...register("main_image_url")} placeholder="https://..." className="input" />
+              <input {...register("main_image_url")} placeholder="e.g. https://…" className="input" />
             </Field>
             {/* Main image preview */}
             <MainImagePreview getValues={getValues} />
@@ -515,7 +515,7 @@ export default function VehicleFormPage() {
                       type="text"
                       value={newImageUrl}
                       onChange={(e) => { setNewImageUrl(e.target.value); setUrlError(""); }}
-                      placeholder="Paste image URL here..."
+                      placeholder="e.g. https://…"
                       aria-label="New image URL"
                       className="flex-1 input"
                       onKeyDown={(e) => {
@@ -554,7 +554,7 @@ export default function VehicleFormPage() {
 
           {/* Notes */}
           <Field label="Notes (staff only)">
-            <textarea {...register("notes")} rows={2} placeholder="Internal notes..." className="input resize-none" />
+            <textarea {...register("notes")} rows={2} placeholder="e.g. Awaiting second key" className="input resize-none" />
           </Field>
 
           {/* Error messages */}

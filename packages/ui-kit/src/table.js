@@ -12,9 +12,22 @@ export function ariaSort(sort, key) {
   return sort.direction === 'asc' ? 'ascending' : 'descending';
 }
 
-/** Tables with more than four visible columns switch to a card list below 768px. */
+/** Tables with more than four visible columns switch to a card list below 768px (default rule). */
 export function usesCardList(columns, cardsBelow = 4) {
   return (columns || []).filter((c) => !c.hidden).length > cardsBelow;
+}
+
+/**
+ * Layout for a container `width` (px): card list when narrower than `minTableWidth` (default 768 for more than four
+ * visible columns, else 0); in table mode, `hideNarrow` columns are dropped below `narrowWidth`
+ * (default minTableWidth + 240). Card lists always show every visible column.
+ */
+export function tableLayout(columns, width, { minTableWidth, narrowWidth } = {}) {
+  const visible = (columns || []).filter((c) => !c.hidden);
+  const min = minTableWidth ?? (usesCardList(visible) ? 768 : 0);
+  const narrow = narrowWidth ?? min + 240;
+  if (width < min) return { cards: true, cols: visible };
+  return { cards: false, cols: width < narrow ? visible.filter((c) => !c.hideNarrow) : visible };
 }
 
 /** "Showing 11–20 of 57 vehicles" (en dash; nothing shown when empty). */

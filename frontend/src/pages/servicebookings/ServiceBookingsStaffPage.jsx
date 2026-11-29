@@ -31,6 +31,7 @@ import {
   X,
   Search,
 } from 'lucide-react';
+import { formatCurrencyOrDash } from '../../utils/formatters';
 
 const STATUS_TABS = [
   { key: null, label: 'All' },
@@ -208,14 +209,7 @@ export default function ServiceBookingsStaffPage() {
     });
   };
 
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(price);
-  };
+  const formatPrice = formatCurrencyOrDash;
 
   // ── Render ──────────────────────────────────────────────────────
   return (

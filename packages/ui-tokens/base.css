@@ -326,6 +326,13 @@ html { font-variant-numeric: lining-nums; }
 .ae-range { accent-color: var(--ae-accent); min-height: 44px; cursor: pointer; background: transparent; }
 .ae-range:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; border-radius: 4px; }
 
+/* ── Dark scroll areas (staff sidebar and drawer): thin dark track and thumb, never a white strip ── */
+.ae-scroll-dark { scrollbar-width: thin; scrollbar-color: #3A3F47 #14171C; }
+.ae-scroll-dark::-webkit-scrollbar { width: 6px; height: 6px; }
+.ae-scroll-dark::-webkit-scrollbar-track { background: #14171C; }
+.ae-scroll-dark::-webkit-scrollbar-thumb { background: #3A3F47; border-radius: 3px; }
+.ae-scroll-dark::-webkit-scrollbar-thumb:hover { background: #59606B; }
+
 /* ── Scroll containers without a visible scrollbar (still scrollable by touch, wheel and keyboard focus) ── */
 .ae-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .ae-no-scrollbar::-webkit-scrollbar { display: none; }

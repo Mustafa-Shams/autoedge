@@ -13,6 +13,7 @@ import ErrorState from "../../components/common/ErrorState";
 import PageHeader from "../../components/common/PageHeader";
 import { Alert, SlantButton } from "../../ui/kit";
 import { formatCurrency, formatDate } from "../../utils/formatters";
+import DetailList from "../../components/common/DetailList";
 
 export default function VehicleDetailPage() {
   const { id } = useParams();
@@ -51,16 +52,16 @@ export default function VehicleDetailPage() {
   const fields = [
     { label: "Make", value: vehicle.make },
     { label: "Model", value: vehicle.model },
-    { label: "Year", value: vehicle.year },
-    { label: "Colour", value: vehicle.color ?? "—" },
-    { label: "Fuel Type", value: vehicle.fuel_type ?? "—" },
-    { label: "Transmission", value: vehicle.transmission ?? "—" },
-    { label: "Body Type", value: vehicle.body_type ?? "—" },
+    { label: "Year", value: vehicle.year, tabular: true },
+    { label: "Colour", value: vehicle.color },
+    { label: "Fuel Type", value: vehicle.fuel_type },
+    { label: "Transmission", value: vehicle.transmission },
+    { label: "Body Type", value: vehicle.body_type },
     { label: "Condition", value: vehicle.condition_type },
-    { label: "Mileage", value: `${vehicle.mileage_km?.toLocaleString()} km` },
-    { label: "VIN Number", value: vehicle.vin_number ?? "—" },
-    { label: "Price", value: formatCurrency(vehicle.price) },
-    { label: "Date Added", value: formatDate(vehicle.date_added) },
+    { label: "Mileage", value: vehicle.mileage_km == null ? null : `${Number(vehicle.mileage_km).toLocaleString("en-US")} km`, tabular: true },
+    { label: "VIN Number", value: vehicle.vin_number },
+    { label: "Price", value: formatCurrency(vehicle.price), tabular: true },
+    { label: "Date Added", value: vehicle.date_added ? formatDate(vehicle.date_added) : null },
   ];
 
   const name = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
@@ -99,14 +100,7 @@ export default function VehicleDetailPage() {
         {/* Details */}
         <section aria-labelledby="details-title" className="rounded-ae border border-line bg-surface p-6">
           <h2 id="details-title" className="ae-display mb-4 text-xl uppercase text-ink">Vehicle details</h2>
-          <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-            {fields.map(({ label, value }) => (
-              <div key={label} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 text-sm">
-                <dt className="text-ink-muted">{label}</dt>
-                <dd className="text-right font-medium text-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <DetailList items={fields} />
           {vehicle.notes && (
             <div className="mt-5">
               <p className="ae-label text-ink-muted">Notes</p>

@@ -4,16 +4,25 @@
  */
 import { formatDisplayDate, formatDisplayDateTime, formatDisplayTime } from "./displayDates";
 
-/** Whole dollars when there are no cents ("$77,400"), otherwise two decimals ("$497.50", never "$497.5"). */
-export function formatCurrency(amount, currency = "USD") {
-  const n = Number(amount) || 0;
-  const cents = Math.round(n * 100) % 100 !== 0;
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(n);
+/*
+ * Money (Phase 9a fixes): every amount in the staff portal shows two decimals ("$497.50", "$28,500.00").
+ * Only big stat-card figures use whole dollars (formatCurrencyWhole, "$77,400").
+ */
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const wholeMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+export function formatCurrency(amount) {
+  return money.format(Number(amount) || 0);
+}
+
+/** Same as formatCurrency, but "—" when there is no amount (null, undefined or ""). */
+export function formatCurrencyOrDash(amount) {
+  return amount == null || amount === "" ? "—" : formatCurrency(amount);
+}
+
+/** Big stat cards only: whole dollars, rounded ("$77,400"). */
+export function formatCurrencyWhole(amount) {
+  return wholeMoney.format(Number(amount) || 0);
 }
 
 export const formatDate = (dateStr) => formatDisplayDate(dateStr);

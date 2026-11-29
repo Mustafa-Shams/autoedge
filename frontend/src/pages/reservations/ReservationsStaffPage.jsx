@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import reservationsApi from "../../api/reservationsApi";
 import { useAuth } from "../../hooks/useAuth";
+import { formatCurrencyOrDash } from '../../utils/formatters';
 
 const STATUS_OPTIONS = [
   { value: "", label: "All Statuses" },
@@ -72,13 +73,7 @@ function StatusBadge({ status }) {
   );
 }
 
-function formatCurrency(val) {
-  if (val == null) return "—";
-  return `$${Number(val).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+const formatCurrency = formatCurrencyOrDash;
 
 function formatDate(isoStr) {
   if (!isoStr) return "—";

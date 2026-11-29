@@ -11,6 +11,7 @@ import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, Filter, AlertTriangle, ArrowRightLeft, Eye, DollarSign, CheckCircle } from 'lucide-react';
 import ImageLightbox from '../../components/common/ImageLightbox';
 import AcquisitionPanel from './AcquisitionPanel';
+import { formatCurrencyOrDash } from '../../utils/formatters';
 
 const STATUS_OPTIONS = ['', 'Submitted', 'Under Review', 'Offer Made', 'Accepted', 'Declined', 'Expired', 'Completed', 'Cancelled'];
 
@@ -109,7 +110,7 @@ export default function TradeInsPage() {
 
   const totalPages = Math.ceil(total / pageSize);
   const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
-  const formatPrice = (v) => v != null ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(v) : '—';
+  const formatPrice = formatCurrencyOrDash;
 
   const getStatusBadge = (status) => {
     const colors = {

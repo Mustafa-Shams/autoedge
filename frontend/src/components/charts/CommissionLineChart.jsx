@@ -7,6 +7,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { formatCurrency, formatCurrencyWhole } from "../../utils/formatters";
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -14,7 +15,7 @@ const CustomTooltip = ({ active, payload, label }) => {
       <div className="rounded-ae-sm border border-line bg-surface px-3 py-2 shadow-ae-card">
         <p className="text-xs text-ink-muted">{label}</p>
         <p className="text-sm font-semibold text-status-available">
-          ${Number(payload[0].value).toLocaleString()}
+          {formatCurrency(payload[0].value)}
         </p>
       </div>
     );
@@ -37,7 +38,7 @@ export default function CommissionLineChart({ data }) {
           tick={{ fill: "#5B6470", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
-          tickFormatter={(v) => `$${v}`}
+          tickFormatter={(v) => formatCurrencyWhole(v)}
         />
         <Tooltip content={<CustomTooltip />} />
         <Line

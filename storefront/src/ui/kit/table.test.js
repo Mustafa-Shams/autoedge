@@ -1,6 +1,6 @@
 // GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync.
 import { describe, expect, it } from 'vitest';
-import { ariaSort, nextSort, pageWindow, rangeText, usesCardList } from './table';
+import { ariaSort, nextSort, pageWindow, rangeText, tableLayout, usesCardList } from './table';
 
 describe('DataTable helpers', () => {
   it('toggles sort on the same column and starts ascending on a new one', () => {
@@ -32,5 +32,15 @@ describe('DataTable helpers', () => {
     expect(pageWindow(1, 3)).toEqual([1, 2, 3]);
     expect(pageWindow(5, 10)).toEqual([3, 4, 5, 6, 7]);
     expect(pageWindow(10, 10)).toEqual([6, 7, 8, 9, 10]);
+  });
+
+  it('chooses cards or table from the container width, and drops hide-when-narrow columns', () => {
+    const cols = [{ key: 'a' }, { key: 'b' }, { key: 'c', hideNarrow: true }, { key: 'd' }, { key: 'e' }];
+    expect(tableLayout(cols, 700).cards).toBe(true);
+    expect(tableLayout(cols, 900).cols.map((c) => c.key)).toEqual(['a', 'b', 'd', 'e']);
+    expect(tableLayout(cols, 1100).cols.map((c) => c.key)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(tableLayout(cols, 900, { minTableWidth: 1000 }).cards).toBe(true);
+    expect(tableLayout(cols, 700, { minTableWidth: 1000 }).cols).toHaveLength(5);
+    expect(tableLayout([{ key: 'a' }, { key: 'b' }], 300).cards).toBe(false);
   });
 });

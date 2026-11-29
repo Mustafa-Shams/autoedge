@@ -58,7 +58,7 @@ export default function Sidebar({ onClose }) {
 
   const visibleItems = navItems.filter((item) => hasModuleAccess(user, item.module));
   return (
-    <aside className="flex h-dvh w-64 flex-col bg-night text-white">
+    <aside className="ae-scroll-dark flex h-dvh w-64 flex-col overflow-hidden bg-night text-white">
       {/* Logo + close (drawer only) */}
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-4">
         <Logo variant="lockup" size="sm" tone="dark" />
@@ -71,7 +71,7 @@ export default function Sidebar({ onClose }) {
       </div>
 
       {/* Nav links */}
-      <nav aria-label="Staff modules" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Staff modules" className="ae-scroll-dark min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {visibleItems.length > 0 && <SideLink to="/today" onClose={onClose} icon={ListChecks}>Today</SideLink>}
         <div className="relative my-3">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-night-muted" />

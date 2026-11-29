@@ -10,7 +10,7 @@ import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import PageHeader from "../../components/common/PageHeader";
 import { Skeleton, StatCard } from "../../ui/kit";
-import { formatCurrency } from "../../utils/formatters";
+import { formatCurrency, formatCurrencyWhole } from "../../utils/formatters";
 
 function Widget({ title, children }) {
   return (
@@ -56,7 +56,7 @@ export default function DashboardPage() {
             <StatCard icon={Layers} label="Units in stock" value={s?.units_in_stock ?? 0} tone="info" />
             <StatCard icon={CheckCircle} label="Available" value={s?.available_vehicles ?? 0} tone="success" />
             <StatCard icon={TrendingUp} label="Sold this month" value={s?.sold_this_month ?? 0} tone="accent" />
-            <StatCard icon={DollarSign} label="Revenue (month)" value={formatCurrency(s?.total_revenue_this_month ?? 0)} tone="success" />
+            <StatCard icon={DollarSign} label="Revenue (month)" value={formatCurrencyWhole(s?.total_revenue_this_month ?? 0)} tone="success" />
             <StatCard icon={Wrench} label="Pending service" value={s?.pending_service_jobs ?? 0} tone="warning" />
           </section>
 

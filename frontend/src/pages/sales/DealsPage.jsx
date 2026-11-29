@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../../api/axiosInstance';
 import { useAuth } from '../../hooks/useAuth';
+import { formatCurrency } from '../../utils/formatters';
 
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const money = { format: formatCurrency };
 const base = '/deals';
 const endpoint = '/api/v1/deals';
 

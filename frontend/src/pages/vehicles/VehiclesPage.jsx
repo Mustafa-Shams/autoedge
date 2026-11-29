@@ -17,6 +17,11 @@ import { formatCurrency } from "../../utils/formatters";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 const STATUS_OPTIONS = ["", "Available", "Reserved", "Sold"];
+// Every sort the API supports stays reachable after merging make/model/year/colour/condition into one cell.
+const SORT_OPTIONS = [
+  ["vehicle_id", "Date added"], ["make", "Make"], ["model", "Model"], ["year", "Year"], ["color", "Colour"],
+  ["condition_type", "Condition"], ["price", "Price"], ["stock_quantity", "Stock"], ["status", "Status"],
+];
 
 export default function VehiclesPage() {
   const navigate = useNavigate();
@@ -73,12 +78,15 @@ export default function VehiclesPage() {
 
   const vehicleName = (v) => `${v.year} ${v.make} ${v.model}`;
   const columns = [
-    { key: "make", label: "Make", sortable: true, primary: true,
-      render: (v) => <span className="font-semibold">{v.make}</span> },
-    { key: "model", label: "Model", sortable: true },
-    { key: "year", label: "Year", sortable: true, width: 80, align: "right" },
-    { key: "color", label: "Colour", sortable: true, render: (v) => v.color || "—" },
-    { key: "condition_type", label: "Condition", sortable: true },
+    { key: "make", label: "Vehicle", sortable: true, primary: true,
+      render: (v) => (
+        <span className="block min-w-0">
+          <span className="block font-semibold text-ink">{v.make} {v.model}</span>
+          <span className="ae-tabular block text-xs font-normal text-ink-muted">
+            {[v.year, v.color, v.condition_type].filter(Boolean).join(" · ") || "—"}
+          </span>
+        </span>
+      ) },
     { key: "price", label: "Price", sortable: true, align: "right", nowrap: true, render: (v) => formatCurrency(v.price) },
     { key: "stock_quantity", label: "Stock", sortable: true, align: "right", width: 80,
       render: (v) => (
@@ -118,6 +126,13 @@ export default function VehiclesPage() {
         <FilterSelect id="vehicle-status" label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
           {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s || "All statuses"}</option>)}
         </FilterSelect>
+        <FilterSelect id="vehicle-sort" label="Sort by" value={sort.key} onChange={(e) => { setSort({ key: e.target.value, direction: sort.direction }); setPage(1); }}>
+          {SORT_OPTIONS.map(([key, label]) => <option key={key} value={key}>Sort: {label}</option>)}
+        </FilterSelect>
+        <FilterSelect id="vehicle-direction" label="Order" value={sort.direction} onChange={(e) => { setSort({ key: sort.key, direction: e.target.value }); setPage(1); }}>
+          <option value="asc">Ascending ↑</option>
+          <option value="desc">Descending ↓</option>
+        </FilterSelect>
       </FilterBar>
 
       {isLoading ? (
@@ -128,7 +143,7 @@ export default function VehiclesPage() {
         <EmptyState title="No vehicles found" message="Try adjusting your filters or add a new vehicle."
           action={canAdd && !search && !statusFilter ? <SlantButton onClick={() => navigate("/vehicles/new")}>Add Vehicle</SlantButton> : undefined} />
       ) : (
-        <DataTable caption="Vehicle inventory" columns={columns} rows={vehicles} rowKey={(v) => v.vehicle_id}
+        <DataTable caption="Vehicle inventory" columns={columns} minTableWidth={760} rows={vehicles} rowKey={(v) => v.vehicle_id}
           sort={sort} onSort={(next) => { setSort(next); setPage(1); }}
           onRowClick={(v) => navigate(`/vehicles/${v.vehicle_id}`)} rowLabel={(v) => `Open ${vehicleName(v)}`}
           footer={(

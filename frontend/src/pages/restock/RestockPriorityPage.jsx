@@ -8,6 +8,7 @@ import ModalOverlay from '../../components/common/ModalOverlay';
 import { useState, useEffect, useCallback } from 'react';
 import { getRestockPriority, restockVehicle } from '../../api/restockApi';
 import { Package, RefreshCw, Plus, AlertTriangle, Clock, CheckCircle } from 'lucide-react';
+import { formatCurrencyOrDash } from '../../utils/formatters';
 
 export default function RestockPriorityPage() {
   const [items, setItems] = useState([]);
@@ -81,14 +82,7 @@ export default function RestockPriorityPage() {
     return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
+  const formatPrice = formatCurrencyOrDash;
 
   return (
 
