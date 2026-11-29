@@ -29,7 +29,7 @@ export default function ReviewModerationPage() {
   const [error, setError] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [page, setPage] = useState(1);
-  const pageSize = 20;
+  const pageSize = 10;
 
   const [visibilityFilter, setVisibilityFilter] = useState('');
   const [ratingFilter, setRatingFilter] = useState('');

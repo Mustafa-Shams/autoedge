@@ -18,7 +18,8 @@ import { ariaSort, nextSort, visibleColumns } from './table';
  *   - `wide` columns take the full card width in the card list (forms, action groups).
  * rows, rowKey(row), onRowClick(row), rowLabel(row) (accessible name for the row action),
  * sort {key, direction} + onSort(nextSort), caption (screen readers), footer (pagination etc.).
- * Cell text that may be long can use the `ae-cell-clip` class: one line with "…" in the table, two lines in cards.
+ * Cell text that may be long can use the `ae-cell-clip` class: one line with "…" in the table, two lines in cards;
+ * `ae-nowrap-table` keeps text on one line in the table only (it may wrap inside a card).
  */
 export default function DataTable({
   columns, rows, rowKey = (r, i) => r.id ?? i, onRowClick, rowLabel, sort, onSort, caption, footer, className = '',
@@ -39,7 +40,7 @@ export default function DataTable({
               {cols.map((col) => (
                 <th key={col.key} scope="col" aria-sort={col.sortable ? ariaSort(sort, col.key) : undefined} {...narrow(col)}
                   style={col.width ? { width: col.width } : undefined}
-                  className={cx('ae-label whitespace-nowrap px-4 py-3 font-semibold text-ink-muted', col.align === 'right' ? 'text-right' : 'text-left')}>
+                  className={cx('ae-label whitespace-nowrap px-3 py-3 font-semibold text-ink-muted', col.align === 'right' ? 'text-right' : 'text-left')}>
                   {col.sortable && onSort ? (
                     <button type="button" onClick={() => onSort(nextSort(sort, col.key))}
                       className="inline-flex min-h-[32px] items-center gap-1 uppercase hover:text-ink">
@@ -50,7 +51,7 @@ export default function DataTable({
                   ) : col.label}
                 </th>
               ))}
-              {onRowClick && <th scope="col" className="w-16 px-4 py-3"><span className="sr-only">Open</span></th>}
+              {onRowClick && <th scope="col" className="w-16 px-3 py-3"><span className="sr-only">Open</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -63,13 +64,13 @@ export default function DataTable({
                 className={cx('group border-t border-line transition-colors first:border-t-0',
                   onRowClick && 'cursor-pointer hover:bg-ink/[0.03] focus-visible:bg-ink/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus')}>
                 {cols.map((col) => (
-                  <td key={col.key} {...narrow(col)} className={cx('px-4 py-3 align-middle text-ink', col.align === 'right' && 'ae-tabular text-right',
+                  <td key={col.key} {...narrow(col)} className={cx('px-3 py-3 align-middle text-ink', col.align === 'right' && 'ae-tabular text-right',
                     col.nowrap && 'whitespace-nowrap')}>
                     {cell(col, row)}
                   </td>
                 ))}
                 {onRowClick && (
-                  <td className="whitespace-nowrap px-4 py-3 text-right align-middle">
+                  <td className="whitespace-nowrap px-3 py-3 text-right align-middle">
                     <span aria-hidden="true" className="inline-flex items-center gap-0.5 text-sm font-semibold text-ink-muted group-hover:text-accent">
                       View<ChevronRight className="h-4 w-4" />
                     </span>
@@ -91,7 +92,7 @@ export default function DataTable({
                 <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-0.5 text-sm text-ink-muted">View<ChevronRight className="h-4 w-4" /></span>
               </button>
             ) : <div className="font-semibold text-ink">{cell(primary, row)}</div>}
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
+            <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
               {cols.filter((c) => c.key !== primary.key).map((col) => (
                 <div key={col.key} className={cx('min-w-0', col.wide && 'col-span-2 sm:col-span-4')}>
                   <dt className="ae-label text-ink-muted">{col.label}</dt>

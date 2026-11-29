@@ -56,7 +56,7 @@ export default function TradeInsPage() {
   const [actionError, setActionError] = useState(null);
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
-  const pageSize = 15;
+  const pageSize = 10;
 
   // Offer modal
   const [offerTarget, setOfferTarget] = useState(null);
@@ -145,28 +145,28 @@ export default function TradeInsPage() {
   const columns = [
     { key: 'vehicle', label: 'Trade-in', primary: true, render: (ti) => (
       <span className="block min-w-0">
-        <span className="block whitespace-nowrap font-semibold text-ink">{nameOf(ti)}</span>
+        <span className="ae-nowrap-table block font-semibold text-ink">{nameOf(ti)}</span>
         <span className="ae-tabular block text-xs text-ink-muted">{[km(ti.mileage_km), ti.color].filter(Boolean).join(' · ') || '—'}</span>
       </span>
     ) },
     { key: 'customer', label: 'Customer', render: (ti) => (
       <span className="block min-w-0">
         <span className="block text-ink">{ti.customer_name || 'Unknown'}</span>
-        <span className="block max-w-[9.5rem] truncate text-xs text-ink-muted" title={ti.customer_email || undefined}>{ti.customer_email || '—'}</span>
+        <span className="block max-w-[8rem] truncate text-xs text-ink-muted" title={ti.customer_email || undefined}>{ti.customer_email || '—'}</span>
       </span>
     ) },
     { key: 'condition_rating', label: 'Condition', hideNarrow: true, render: (ti) => ti.condition_rating || '—' },
-    { key: 'estimate', label: 'Estimate', align: 'right', nowrap: true, render: (ti) => <span className="inline-block whitespace-nowrap pl-2">{estimate(ti) || <span className="text-ink-muted">No estimate</span>}</span> },
+    { key: 'estimate', label: 'Estimate', align: 'right', nowrap: true, render: (ti) => <span className="ae-nowrap-table inline-block">{estimate(ti) || <span className="text-ink-muted">No estimate</span>}</span> },
     { key: 'status', label: 'Status', render: (ti) => <StatusBadge status={ti.status} /> },
     { key: 'created_at', label: 'Date', nowrap: true, hideNarrow: true, render: (ti) => <span className="ae-tabular">{formatDate(ti.created_at)}</span> },
-    { key: 'actions', label: 'Actions', render: (ti) => (
+    { key: 'actions', label: 'Actions', wide: true, nowrap: true, render: (ti) => (
       ['Submitted', 'Under Review'].includes(ti.status) ? (
-        <span className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <span className="flex flex-nowrap items-center gap-1.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           {ti.status === 'Submitted' && (
             <Button size="sm" variant="ghost" className="whitespace-nowrap !px-2" onClick={() => handleSetUnderReview(ti.trade_in_id)}
               aria-label={`Start review of trade-in ${nameOf(ti)}`} icon={<Search aria-hidden="true" className="h-4 w-4" />}>Review</Button>
           )}
-          <Button size="sm" variant="outline" className="whitespace-nowrap" onClick={() => handleOpenOffer(ti)}
+          <Button size="sm" variant="outline" className="whitespace-nowrap !px-2" onClick={() => handleOpenOffer(ti)}
             aria-label={`Make an offer for trade-in ${nameOf(ti)}`} icon={<HandCoins aria-hidden="true" className="h-4 w-4" />}>Make offer</Button>
         </span>
       ) : <span className="text-ink-muted">—</span>

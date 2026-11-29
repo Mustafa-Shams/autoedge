@@ -45,7 +45,7 @@ export default function Modal({
       <div className="flex min-h-full items-end justify-center sm:items-center sm:p-6"
         onMouseDown={(e) => { if (dismissible && e.target === e.currentTarget) close(); }}>
         <Body onSubmit={onSubmit} noValidate={onSubmit ? true : undefined}
-          className={cx('ae-modal-panel relative flex w-full flex-col bg-surface text-ink shadow-ae-lift sm:max-h-[calc(100dvh-3rem)] sm:rounded-ae',
+          className={cx('ae-modal-panel relative flex w-full flex-col bg-surface text-ink shadow-ae-lift sm:max-h-[85dvh] sm:rounded-ae',
             // Phones: a bottom sheet only as tall as its content (scrolls inside when taller than the screen).
             'max-h-dvh rounded-t-ae', WIDTHS[size] || WIDTHS.md, leaving && 'is-leaving', className)}>
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
@@ -56,7 +56,7 @@ export default function Modal({
             </div>
             <IconButton label="Close" onClick={close} className="-mr-2 -mt-1 shrink-0"><Close /></IconButton>
           </div>
-          <div className={cx('flex-1 overflow-y-auto px-5 py-5 sm:px-6', bodyClassName)}>{children}</div>
+          <div className={cx('min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6', bodyClassName)}>{children}</div>
           {footer && (
             <div className="ae-modal-footer border-t border-line bg-surface px-5 py-4 sm:px-6">{footer}</div>
           )}

@@ -509,4 +509,5 @@ dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
 .ae-dt .ae-dt-cards .ae-cell-clip {
   max-width: none; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+.ae-dt .ae-dt-table .ae-nowrap-table { white-space: nowrap; }
 

@@ -45,7 +45,7 @@ export default function EnquiriesPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [assignedFilter, setAssignedFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const pageSize = 20;
+  const pageSize = 10;
 
   const fetchData = useCallback(async () => {
     try {

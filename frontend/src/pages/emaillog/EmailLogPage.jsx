@@ -51,7 +51,7 @@ export default function EmailLogPage() {
   const [error, setError] = useState(null);
   const [statusFilter, setStatusFilter] = useState(null);
   const [page, setPage] = useState(1);
-  const pageSize = 20;
+  const pageSize = 10;
   const [openId, setOpenId] = useState(null);
 
   const fetchData = useCallback(async () => {

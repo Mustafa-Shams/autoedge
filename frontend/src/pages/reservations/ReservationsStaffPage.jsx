@@ -37,7 +37,7 @@ export default function ReservationsStaffPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
-  const pageSize = 15;
+  const pageSize = 10;
   const [toast, setToast] = useState(null);
 
   const [selectedReservation, setSelectedReservation] = useState(null);

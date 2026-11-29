@@ -52,7 +52,7 @@ export default function ServiceBookingsStaffPage() {
 
   const [statusFilter, setStatusFilter] = useState(null);
   const [page, setPage] = useState(1);
-  const pageSize = 15;
+  const pageSize = 10;
 
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [technicians, setTechnicians] = useState([]);

@@ -28,10 +28,10 @@ const COLUMNS = [
       <span className="block text-xs text-ink-muted">{row.vehicle_info ?? `Vehicle #${row.vehicle_id}`}</span>
     </span>
   ) },
-  { key: "customer_name", label: "Customer", hideNarrow: true, render: (row) => row.customer_name ?? `Customer #${row.customer_id}` },
+  { key: "customer_name", label: "Customer", render: (row) => row.customer_name ?? `Customer #${row.customer_id}` },
   { key: "technician_name", label: "Technician", render: (row) => row.technician_name ?? <span className="text-ink-muted">Unassigned</span> },
   { key: "job_date", label: "Date", nowrap: true, render: (row) => <span className="ae-tabular">{formatDate(row.job_date)}</span> },
-  { key: "estimated_cost", label: "Est. cost", align: "right", nowrap: true, hideNarrow: true, render: (row) => money(row.estimated_cost) },
+  { key: "estimated_cost", label: "Est. cost", align: "right", nowrap: true, render: (row) => money(row.estimated_cost) },
   { key: "final_cost", label: "Final cost", align: "right", nowrap: true, render: (row) => money(row.final_cost) },
   { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} /> },
 ];
