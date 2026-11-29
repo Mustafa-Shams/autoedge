@@ -8,8 +8,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getTradeIn, getTradeIns, updateTradeIn } from '../../api/tradeInsApi';
 import { useSearchParams } from 'react-router-dom';
-import { RefreshCw, Search, HandCoins } from 'lucide-react';
-import { Alert, Button, DataTable, Lightbox, Modal, Pagination, SlantButton, Toast, rangeText } from '../../ui/kit';
+import { RefreshCw, Search, HandCoins, ImageOff } from 'lucide-react';
+import { Alert, Button, DataTable, Lightbox, Modal, SlantButton, Toast } from '../../ui/kit';
 import AcquisitionPanel from './AcquisitionPanel';
 import { formatCurrencyOrDash as formatPrice, formatDate, formatDateTime } from '../../utils/formatters';
 import { emptyText, loadErrorText, moneyInputValue } from '../../utils/listText';
@@ -21,8 +21,28 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import DetailList from '../../components/common/DetailList';
 import FormField from '../../components/common/FormField';
+import ListFooter from '../../components/common/ListFooter';
 
 const STATUS_OPTIONS = ['', 'Submitted', 'Under Review', 'Offer Made', 'Accepted', 'Declined', 'Expired', 'Completed', 'Cancelled'];
+/** A trade-in photo; a missing or broken image shows an icon with "Photo unavailable" instead of a blank box. */
+function PhotoTile({ src, index, label, onOpen }) {
+  const [failed, setFailed] = useState(!src);
+  if (failed) {
+    return (
+      <div role="img" aria-label={`Photo ${index + 1} of ${label} is unavailable`}
+        className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-ae-sm border border-line bg-ink/[0.04] p-2 text-center text-xs text-ink-muted">
+        <ImageOff aria-hidden="true" className="h-6 w-6" />Photo unavailable
+      </div>
+    );
+  }
+  return (
+    <button type="button" aria-label={`Open photo ${index + 1}`} onClick={onOpen}
+      className="aspect-square overflow-hidden rounded-ae-sm border border-line bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+      <img src={src} alt={`Photo ${index + 1} of ${label}`} className="h-full w-full object-cover" onError={() => setFailed(true)} />
+    </button>
+  );
+}
+
 const km = (v) => (v == null ? null : `${Number(v).toLocaleString('en-US')} km`);
 const nameOf = (ti) => `${ti.year} ${ti.make} ${ti.model}`;
 
@@ -119,25 +139,24 @@ export default function TradeInsPage() {
     }
   };
 
-  const totalPages = Math.ceil(total / pageSize);
   const estimate = (ti) => ti.offered_value ? formatPrice(ti.offered_value)
     : ti.indicative_low && ti.indicative_high ? `${formatPrice(ti.indicative_low)}–${formatPrice(ti.indicative_high)}` : null;
 
   const columns = [
     { key: 'vehicle', label: 'Trade-in', primary: true, render: (ti) => (
       <span className="block min-w-0">
-        <span className="block font-semibold text-ink">{nameOf(ti)}</span>
+        <span className="block whitespace-nowrap font-semibold text-ink">{nameOf(ti)}</span>
         <span className="ae-tabular block text-xs text-ink-muted">{[km(ti.mileage_km), ti.color].filter(Boolean).join(' · ') || '—'}</span>
       </span>
     ) },
     { key: 'customer', label: 'Customer', render: (ti) => (
       <span className="block min-w-0">
         <span className="block text-ink">{ti.customer_name || 'Unknown'}</span>
-        <span className="block max-w-[11rem] truncate text-xs text-ink-muted" title={ti.customer_email || undefined}>{ti.customer_email || '—'}</span>
+        <span className="block max-w-[9.5rem] truncate text-xs text-ink-muted" title={ti.customer_email || undefined}>{ti.customer_email || '—'}</span>
       </span>
     ) },
     { key: 'condition_rating', label: 'Condition', hideNarrow: true, render: (ti) => ti.condition_rating || '—' },
-    { key: 'estimate', label: 'Estimate', align: 'right', nowrap: true, render: (ti) => estimate(ti) || <span className="text-ink-muted">No estimate</span> },
+    { key: 'estimate', label: 'Estimate', align: 'right', nowrap: true, render: (ti) => <span className="inline-block whitespace-nowrap pl-2">{estimate(ti) || <span className="text-ink-muted">No estimate</span>}</span> },
     { key: 'status', label: 'Status', render: (ti) => <StatusBadge status={ti.status} /> },
     { key: 'created_at', label: 'Date', nowrap: true, hideNarrow: true, render: (ti) => <span className="ae-tabular">{formatDate(ti.created_at)}</span> },
     { key: 'actions', label: 'Actions', render: (ti) => (
@@ -174,18 +193,20 @@ export default function TradeInsPage() {
         : error ? <ErrorState message={error} onRetry={fetchData} />
           : items.length === 0 ? <EmptyState {...emptyText('trade-ins', { filter: Boolean(statusFilter), firstTime: { title: 'No trade-ins yet', message: 'Trade-in requests from the storefront appear here.' } })} />
             : (
-              <DataTable caption="Trade-in requests" columns={columns} rows={items} rowKey={(ti) => ti.trade_in_id} minTableWidth={760}
+              <DataTable caption="Trade-in requests" columns={columns} rows={items} rowKey={(ti) => ti.trade_in_id}
                 onRowClick={(ti) => setDetailTarget(ti)} rowLabel={(ti) => `View trade-in ${nameOf(ti)}`}
-                footer={totalPages > 1 && (
-                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-                    <span className="ae-tabular text-sm text-ink-muted">{rangeText(page, pageSize, total, 'trade-ins')}</span>
-                    <Pagination page={page} pages={totalPages} onChange={setPage} />
-                  </div>
-                )} />
+                footer={<ListFooter page={page} pageSize={pageSize} total={total} noun="trade-ins" onPage={setPage} />} />
             )}
 
       <Modal open={Boolean(d)} onClose={() => setDetailTarget(null)} size="lg" eyebrow={d ? `Trade-in #${d.trade_in_id}` : ''} title={d ? nameOf(d) : ''}
-        footer={<SlantButton variant="outline" arrow={false} onClick={() => setDetailTarget(null)}>Close</SlantButton>}>
+        footer={(
+          <>
+            <SlantButton variant="outline" arrow={false} onClick={() => setDetailTarget(null)}>Close</SlantButton>
+            {d && ['Submitted', 'Under Review'].includes(d.status) && (
+              <SlantButton onClick={() => { const row = d; setDetailTarget(null); handleOpenOffer(row); }}>Make offer</SlantButton>
+            )}
+          </>
+        )}>
         {d && (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-3">
@@ -204,11 +225,8 @@ export default function TradeInsPage() {
                 <p className="ae-label mb-2 text-ink-muted">Photos ({d.images.length})</p>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {d.images.map((img, i) => (
-                    <button type="button" aria-label={`Open photo ${i + 1}`} key={img.image_id || i}
-                      className="aspect-square overflow-hidden rounded-ae-sm border border-line bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                      onClick={() => { setLightboxIndex(i); setLightboxOpen(true); }}>
-                      <img src={img.image_url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
-                    </button>
+                    <PhotoTile key={img.image_id || i} src={img.image_url} index={i} label={nameOf(d)}
+                      onOpen={() => { setLightboxIndex(i); setLightboxOpen(true); }} />
                   ))}
                 </div>
               </section>

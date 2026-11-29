@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { serviceApi } from "../../api/serviceApi";
-import { DataTable, Pagination, SlantButton } from "../../ui/kit";
+import { DataTable, SlantButton, pageSlice } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
@@ -14,8 +14,10 @@ import PageHeader from "../../components/common/PageHeader";
 import FilterBar, { FilterSelect } from "../../components/common/FilterBar";
 import { formatCurrency, formatDate } from "../../utils/formatters";
 import { emptyText, loadErrorText } from "../../utils/listText";
+import ListFooter from "../../components/common/ListFooter";
 
 const PAGE_SIZE = 10;
+const ALL_ROWS = 1000; // the endpoint has no total: fetch the list once and page it in the browser
 const STATUS_OPTIONS = ["", "Pending", "In Progress", "Completed", "Cancelled"];
 const money = (v) => (v ? formatCurrency(v) : "—");
 
@@ -46,16 +48,16 @@ export default function ServicePage() {
   const [page, setPage] = useState(1);
 
   const { data: jobs = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ["service-jobs", record, statusFilter, page],
+    queryKey: ["service-jobs", record, statusFilter],
     queryFn: () => record ? serviceApi.get(record).then(row => [row]) :
       serviceApi.list({
-        skip: (page - 1) * PAGE_SIZE,
-        limit: PAGE_SIZE,
+        skip: 0,
+        limit: ALL_ROWS,
         status: statusFilter || undefined,
       }),
   });
 
-  const totalPages = Math.max(1, Math.ceil(jobs.length / PAGE_SIZE));
+  const paged = pageSlice(jobs, page, PAGE_SIZE);
 
   return (
     <div>
@@ -76,10 +78,10 @@ export default function ServicePage() {
         : isError ? <ErrorState message={loadErrorText(record ? "this workshop job" : "workshop jobs")} onRetry={() => refetch()} />
           : jobs.length === 0 ? <EmptyState {...emptyText("workshop jobs", { filter: Boolean(statusFilter), firstTime: { title: "No workshop jobs yet", message: canWrite ? "Create your first service job." : "Jobs assigned to you appear here." } })} />
             : (
-              <DataTable caption="Workshop jobs" columns={COLUMNS} rows={jobs} rowKey={(j) => j.job_id} minTableWidth={720}
+              <DataTable caption="Workshop jobs" columns={COLUMNS} rows={paged.rows} rowKey={(j) => j.job_id}
                 onRowClick={(row) => navigate((canWrite && user.role !== "receptionist") ? `/service/${row.job_id}/edit` : `/service?id=${row.job_id}`)}
                 rowLabel={(row) => `Open workshop job ${row.job_type} for ${row.vehicle_info ?? `vehicle #${row.vehicle_id}`}`}
-                footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={setPage} /> : undefined} />
+                footer={!record && <ListFooter page={paged.page} pageSize={PAGE_SIZE} total={paged.total} noun="workshop jobs" onPage={setPage} />} />
             )}
     </div>
   );

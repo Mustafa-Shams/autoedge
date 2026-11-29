@@ -28,18 +28,18 @@ export default function TestDriveFormPage() {
     enabled: isEdit,
   });
 
-  const { data: vehicles = [] } = useQuery({
+  const { data: vehicles = [], isPending: vehiclesPending } = useQuery({
     queryKey: ["vehicles-available"],
     queryFn: () => vehiclesApi.available(),
   });
 
-  const { data: customers = [] } = useQuery({
+  const { data: customers = [], isPending: customersPending } = useQuery({
     queryKey: ["customers-all"],
     queryFn: () => customersApi.list({ limit: 200 }),
   });
 
   // Fetch sales executives to assign
-  const { data: salesStaff = [] } = useQuery({
+  const { data: salesStaff = [], isPending: staffPending } = useQuery({
     queryKey: ["users-sales-executive"],
     queryFn: testDrivesApi.salesStaff,
   });
@@ -53,13 +53,15 @@ export default function TestDriveFormPage() {
     defaultValues: { status: "Scheduled", lead_status: "New" },
   });
 
+  // Fill the form only after its option lists have loaded, so every select shows the saved value.
+  const listsReady = !vehiclesPending && !customersPending && !staffPending;
   useEffect(() => {
-    if (existing)
+    if (existing && listsReady)
       reset({
         ...existing,
         scheduled_date: existing.scheduled_date?.slice(0, 10),
       });
-  }, [existing, reset]);
+  }, [existing, listsReady, reset]);
 
   const mutation = useMutation({
     mutationFn: (data) =>
@@ -77,7 +79,7 @@ export default function TestDriveFormPage() {
     },
   });
 
-  if (isEdit && loadingExisting) return <LoadingSpinner message="Loading this test drive…" rows={6} />;
+  if ((isEdit && loadingExisting) || (isEdit && !listsReady && !existingError)) return <LoadingSpinner message="Loading this test drive…" rows={6} />;
   if (isEdit && existingError) return (
     <div className="max-w-3xl">
       <PageHeader back={<BackButton fallback="/test-drives" label="Back to Test drives" className="mb-2" />} eyebrow="Sales" title="Update test drive" />

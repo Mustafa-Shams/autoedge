@@ -13,7 +13,7 @@ import { getEnquiries, updateEnquiry } from '../../api/enquiriesApi';
 import { apiError } from '../../utils/apiError';
 import { useAuth } from '../../hooks/useAuth';
 import { formatDate } from '../../utils/formatters';
-import { Alert, Badge, Button, DataTable, Pagination, rangeText } from '../../ui/kit';
+import { Alert, Badge, Button, DataTable } from '../../ui/kit';
 import PageHeader from '../../components/common/PageHeader';
 import FilterBar, { FilterSelect } from '../../components/common/FilterBar';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -21,6 +21,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import { emptyText, loadErrorText } from '../../utils/listText';
+import ListFooter from '../../components/common/ListFooter';
 
 const STATUS_FILTERS = [
   { value: '', label: 'All' },
@@ -82,7 +83,6 @@ export default function EnquiriesPage() {
     }
   };
 
-  const totalPages = Math.ceil(total / pageSize);
   const filtered = statusFilter || assignedFilter || categoryFilter;
 
   const columns = [
@@ -130,14 +130,9 @@ export default function EnquiriesPage() {
         : error ? <ErrorState message={error} onRetry={fetchData} />
           : enquiries.length === 0 ? <EmptyState {...emptyText('enquiries', { filter: Boolean(filtered), firstTime: { title: 'No enquiries yet', message: 'Customer messages appear here.' } })} />
             : (
-              <DataTable caption="Enquiries" columns={columns} rows={enquiries} rowKey={(enq) => enq.enquiry_id} minTableWidth={760}
+              <DataTable caption="Enquiries" columns={columns} rows={enquiries} rowKey={(enq) => enq.enquiry_id}
                 onRowClick={(enq) => navigate(`/enquiries/${enq.enquiry_id}`)} rowLabel={(enq) => `Open enquiry: ${enq.subject}`}
-                footer={totalPages > 1 && (
-                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-                    <span className="ae-tabular text-sm text-ink-muted">{rangeText(page, pageSize, total, 'enquiries')}</span>
-                    <Pagination page={page} pages={totalPages} onChange={setPage} />
-                  </div>
-                )} />
+                footer={<ListFooter page={page} pageSize={pageSize} total={total} noun="enquiries" onPage={setPage} />} />
             )}
     </div>
   );

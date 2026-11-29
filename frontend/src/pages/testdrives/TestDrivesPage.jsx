@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Globe, Monitor, Check, X, Clock } from "lucide-react";
 import { testDrivesApi } from "../../api/testDrivesApi";
-import { Alert, Badge, Button, DataTable, Modal, Pagination, SlantButton } from "../../ui/kit";
+import { Alert, Badge, Button, DataTable, Modal, SlantButton, pageSlice } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
@@ -16,8 +16,10 @@ import FormField from "../../components/common/FormField";
 import { formatDate, formatTime } from "../../utils/formatters";
 import { testDriveCountdown } from "../../utils/countdowns";
 import { emptyText, loadErrorText } from "../../utils/listText";
+import ListFooter from "../../components/common/ListFooter";
 
 const PAGE_SIZE = 10;
+const ALL_ROWS = 1000; // the endpoint has no total: fetch the list once and page it in the browser
 const STATUS_OPTIONS = ["", "Requested", "Scheduled", "Completed", "Cancelled", "No-Show", "Expired"];
 const LEAD_OPTIONS = ["", "New", "Interested", "Hot", "Converted", "Lost"];
 
@@ -36,11 +38,11 @@ export default function TestDrivesPage() {
   const [declineReason, setDeclineReason] = useState("");
 
   const { data: testDrives = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ["test-drives", record, statusFilter, leadFilter, page],
+    queryKey: ["test-drives", record, statusFilter, leadFilter],
     queryFn: () => record ? testDrivesApi.get(record).then(row => [row]) :
       testDrivesApi.list({
-        skip: (page - 1) * PAGE_SIZE,
-        limit: PAGE_SIZE,
+        skip: 0,
+        limit: ALL_ROWS,
         status: statusFilter || undefined,
         lead_status: leadFilter || undefined,
       }),
@@ -66,7 +68,7 @@ export default function TestDrivesPage() {
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(testDrives.length / PAGE_SIZE));
+  const paged = pageSlice(testDrives, page, PAGE_SIZE);
   const pending = testDrives.filter((td) => td.status === "Requested").length;
   const nameOf = (row) => `${row.customer_name ?? `Customer #${row.customer_id}`}, ${row.vehicle_info ?? `Vehicle #${row.vehicle_id}`}`;
 
@@ -138,11 +140,11 @@ export default function TestDrivesPage() {
         : isError ? <ErrorState message={loadErrorText(record ? "this test drive" : "test drives")} onRetry={() => refetch()} />
           : testDrives.length === 0 ? <EmptyState {...emptyText("test drives", { filter: Boolean(statusFilter || leadFilter), firstTime: { title: "No test drives found", message: "Book a test drive to get started." } })} />
             : (
-              <DataTable caption="Test drives" columns={columns} minTableWidth={760}
-                rows={testDrives} rowKey={(t) => t.test_drive_id}
+              <DataTable caption="Test drives" columns={columns}
+                rows={paged.rows} rowKey={(t) => t.test_drive_id}
                 onRowClick={(row) => navigate(canWrite ? `/test-drives/${row.test_drive_id}/edit` : `/test-drives?id=${row.test_drive_id}`)}
                 rowLabel={(row) => `Open test drive for ${nameOf(row)}`}
-                footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={setPage} /> : undefined} />
+                footer={<ListFooter page={paged.page} pageSize={PAGE_SIZE} total={paged.total} noun="test drives" onPage={setPage} />} />
             )}
 
       <Modal open={Boolean(declineId)} onClose={() => { setDeclineId(null); setDeclineReason(""); }} title="Decline test drive" size="sm"

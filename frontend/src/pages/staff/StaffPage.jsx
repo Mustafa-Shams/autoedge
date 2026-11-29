@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus, Users, Wrench } from "lucide-react";
+import { Plus, Users, Wrench } from "lucide-react";
 import { staffApi } from "../../api/staffApi";
 import { apiError } from "../../utils/apiError";
 import { STAFF_ROLES } from "../../utils/staffAccess";
 import { loadErrorText } from "../../utils/listText";
-import { Button, DataTable, SlantButton, Toast } from "../../ui/kit";
+import { DataTable, SlantButton, Toast, pageSlice } from "../../ui/kit";
 import PageHeader from "../../components/common/PageHeader";
 import FilterBar from "../../components/common/FilterBar";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
+import ListFooter from "../../components/common/ListFooter";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 10; // users endpoint: up to 200 fetched once (its maximum); technicians endpoint returns all
 const chip = (on) => `inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
   on ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-ink"}`;
 
@@ -24,13 +25,13 @@ export default function StaffPage() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const showTechnicians = params.get("tab") === "technicians";
-  const [page, setPage] = useState(0);
-  const listKey = ["staff-users", page];
+  const [page, setPage] = useState(1);
+  const listKey = ["staff-users"];
   const [notice, setNotice] = useState(null);
 
   const users = useQuery({
     queryKey: listKey,
-    queryFn: () => staffApi.list({ skip: page * PAGE_SIZE, limit: PAGE_SIZE + 1 }),
+    queryFn: () => staffApi.list({ skip: 0, limit: 200 }),
     enabled: !showTechnicians,
   });
   const technicians = useQuery({
@@ -64,7 +65,7 @@ export default function StaffPage() {
 
   const current = showTechnicians ? technicians : users;
   const rows = current.data ?? [];
-  const shown = showTechnicians ? rows : rows.slice(0, PAGE_SIZE);
+  const paged = pageSlice(rows, page, PAGE_SIZE);
   const open = (user) => navigate((showTechnicians ? "/staff/technicians/" : "/staff/") + user.user_id);
 
   const columns = [
@@ -101,10 +102,10 @@ export default function StaffPage() {
 
       <FilterBar>
         <div role="group" aria-label="Staff lists" className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={!showTechnicians} onClick={() => setParams({})} className={chip(!showTechnicians)}>
+          <button type="button" aria-pressed={!showTechnicians} onClick={() => { setParams({}); setPage(1); }} className={chip(!showTechnicians)}>
             <Users aria-hidden="true" className="h-4 w-4" />Staff users
           </button>
-          <button type="button" aria-pressed={showTechnicians} onClick={() => setParams({ tab: "technicians" })} className={chip(showTechnicians)}>
+          <button type="button" aria-pressed={showTechnicians} onClick={() => { setParams({ tab: "technicians" }); setPage(1); }} className={chip(showTechnicians)}>
             <Wrench aria-hidden="true" className="h-4 w-4" />Technicians
           </button>
         </div>
@@ -114,17 +115,9 @@ export default function StaffPage() {
         : current.isError ? <ErrorState message={loadErrorText(showTechnicians ? "technicians" : "staff")} onRetry={() => current.refetch()} />
           : current.isSuccess && !rows.length ? <EmptyState title={`No ${showTechnicians ? "technicians" : "staff users"} yet`} message={showTechnicians ? "Technician profiles appear here." : "Add the first staff account."} />
             : rows.length > 0 && (
-              <DataTable caption={showTechnicians ? "Technicians" : "Staff users"} columns={columns} rows={shown} rowKey={(u) => u.user_id} minTableWidth={640}
+              <DataTable caption={showTechnicians ? "Technicians" : "Staff users"} columns={columns} rows={paged.rows} rowKey={(u) => u.user_id}
                 onRowClick={open} rowLabel={(u) => `Open ${u.full_name}`}
-                footer={!showTechnicians && (page > 0 || rows.length > PAGE_SIZE) && (
-                  <nav aria-label="Staff pages" className="flex items-center justify-between gap-3">
-                    <span className="ae-tabular text-sm text-ink-muted">Page {page + 1}</span>
-                    <span className="flex gap-2">
-                      <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)} icon={<ChevronLeft aria-hidden="true" className="h-4 w-4" />}>Previous</Button>
-                      <Button variant="outline" size="sm" disabled={rows.length <= PAGE_SIZE} onClick={() => setPage(page + 1)} iconRight={<ChevronRight aria-hidden="true" className="h-4 w-4" />}>Next</Button>
-                    </span>
-                  </nav>
-                )} />
+                footer={<ListFooter page={paged.page} pageSize={PAGE_SIZE} total={paged.total} noun={showTechnicians ? "technicians" : "staff users"} onPage={setPage} />} />
             )}
 
       <Toast open={Boolean(notice)} tone={notice?.error ? "error" : "success"} onClose={() => setNotice(null)}>{notice?.text}</Toast>

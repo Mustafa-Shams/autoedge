@@ -6,7 +6,7 @@ import reservationsApi from "../../api/reservationsApi";
 import { useAuth } from "../../hooks/useAuth";
 import { formatCurrencyOrDash as formatCurrency, formatDate, formatDateTime } from "../../utils/formatters";
 import { reservationExpiryLabel as expiryLabel } from "../../utils/countdowns";
-import { Button, DataTable, Modal, Pagination, SlantButton, Toast, rangeText } from "../../ui/kit";
+import { Button, DataTable, Modal, SlantButton, Toast } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
 import PageHeader from "../../components/common/PageHeader";
 import FilterBar, { FilterSelect, SearchField } from "../../components/common/FilterBar";
@@ -16,6 +16,7 @@ import ErrorState from "../../components/common/ErrorState";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import DetailList from "../../components/common/DetailList";
 import { emptyText, loadErrorText } from "../../utils/listText";
+import ListFooter from "../../components/common/ListFooter";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -75,7 +76,6 @@ export default function ReservationsStaffPage() {
 
   const reservations = data?.data?.items ?? [];
   const total = data?.data?.total ?? 0;
-  const totalPages = Math.ceil(total / pageSize);
 
   const filtered = searchQuery
     ? reservations.filter((r) => {
@@ -133,14 +133,9 @@ export default function ReservationsStaffPage() {
         : isError ? <ErrorState message={loadErrorText("reservations")} onRetry={() => refetch()} />
           : filtered.length === 0 ? <EmptyState {...emptyText("reservations", { search: Boolean(searchQuery), filter: Boolean(statusFilter), firstTime: { title: "No reservations found", message: "Reservations from the storefront appear here." } })} />
             : (
-              <DataTable caption="Reservations" columns={columns} rows={filtered} rowKey={(r) => r.reservation_id} minTableWidth={760}
+              <DataTable caption="Reservations" columns={columns} rows={filtered} rowKey={(r) => r.reservation_id}
                 onRowClick={(r) => setSelectedReservation(r)} rowLabel={(r) => `View reservation #${r.reservation_id} for ${r.customer_name || "Unknown"}`}
-                footer={totalPages > 1 && (
-                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-                    <span className="ae-tabular text-sm text-ink-muted">{rangeText(page, pageSize, total, "reservations")}</span>
-                    <Pagination page={page} pages={totalPages} onChange={setPage} />
-                  </div>
-                )} />
+                footer={<ListFooter page={page} pageSize={pageSize} total={total} noun="reservations" onPage={setPage} />} />
             )}
 
       <Modal open={Boolean(sel)} onClose={() => setSelectedReservation(null)} size="md"

@@ -492,3 +492,21 @@ dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
 .ae-staff-drawer > aside { animation: ae-staff-drawer-in 200ms var(--ae-ease-out) both; }
 @keyframes ae-staff-drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ae-staff-drawer > aside { animation: none; } }
+
+/* ── Staff DataTable: table or cards is a CSS decision (Phase 9c fixes). The wrapper is a size container; the
+ * table shows at 880px and wider (1280 with the sidebar gives ~950px), cards below. hide-when-narrow columns are
+ * hidden under 1100px. No JavaScript measuring, so the layout cannot flip between loads. ── */
+.ae-dt { container-type: inline-size; }
+.ae-dt-table { display: none; }
+@container (min-width: 880px) {
+  .ae-dt-table { display: block; }
+  .ae-dt-cards { display: none; }
+}
+@container (max-width: 1099.98px) {
+  .ae-dt [data-hide-narrow] { display: none; }
+}
+/* Long cell text: one line with "…" in the table, up to two lines in the card list (full text in the title). */
+.ae-dt .ae-dt-cards .ae-cell-clip {
+  max-width: none; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+

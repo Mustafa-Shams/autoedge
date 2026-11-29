@@ -8,13 +8,15 @@ import ErrorState from "../../components/common/ErrorState";
 import PageHeader from "../../components/common/PageHeader";
 import Panel from "../../components/common/Panel";
 import TotalsList from "../../components/common/TotalsList";
-import { Alert, Button, DataTable, Pagination } from "../../ui/kit";
+import { Alert, Button, DataTable, pageSlice } from "../../ui/kit";
 import { useAuth } from "../../hooks/useAuth";
 import { formatCurrency, formatDate } from "../../utils/formatters";
 import { commissionTotals } from "../../utils/commissionTotals";
-import { emptyText, loadErrorText } from "../../utils/listText";
+import { loadErrorText } from "../../utils/listText";
+import ListFooter from "../../components/common/ListFooter";
 
 const PAGE_SIZE = 10;
+const ALL_ROWS = 1000; // the endpoint has no total: fetch the list once and page it in the browser
 
 /* Commissions (Phase 9b): same list, paging and manager Approve / Mark Paid; kit table and a totals block for the
  * commissions shown (worked out from the same list request; no new API call). */
@@ -24,9 +26,9 @@ export default function CommissionsPage() {
   const [page, setPage] = useState(1);
 
   const { data: commissions = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ["commissions", page],
+    queryKey: ["commissions"],
     queryFn: () =>
-      commissionsApi.list({ skip: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE }),
+      commissionsApi.list({ skip: 0, limit: ALL_ROWS }),
   });
 
   const approveMutation = useMutation({
@@ -35,8 +37,8 @@ export default function CommissionsPage() {
       queryClient.invalidateQueries({ queryKey: ["commissions"] }),
   });
 
-  const totalPages = Math.max(1, Math.ceil(commissions.length / PAGE_SIZE));
-  const totals = commissionTotals(commissions);
+  const paged = pageSlice(commissions, page, PAGE_SIZE);
+  const totals = commissionTotals(paged.rows);
   const label = (row) => `${row.staff_name ?? `Staff #${row.staff_id}`}, ${row.vehicle_info ?? `Sale #${row.sale_id}`}`;
 
   const columns = [
@@ -77,8 +79,8 @@ export default function CommissionsPage() {
           : commissions.length === 0 ? <EmptyState title="No commissions yet" message="Commissions are auto-created when a completed sale is recorded." />
             : (
               <div className="space-y-6">
-                <DataTable caption="Commissions" columns={columns} rows={commissions} rowKey={(c) => c.commission_id} minTableWidth={700}
-                  footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={setPage} /> : undefined} />
+                <DataTable caption="Commissions" columns={columns} rows={paged.rows} rowKey={(c) => c.commission_id}
+                  footer={<ListFooter page={paged.page} pageSize={PAGE_SIZE} total={paged.total} noun="commissions" onPage={setPage} />} />
                 <Panel title="Totals for this page" className="max-w-xl">
                   <TotalsList rows={[
                     { label: "Pending", amount: totals.Pending },

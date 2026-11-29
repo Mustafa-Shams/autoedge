@@ -12,7 +12,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { getEmailLog, retryEmail, sendTestEmail } from '../../api/emailLogApi';
 import { apiError } from '../../utils/apiError';
 import { RefreshCw, Send, RotateCcw } from 'lucide-react';
-import { Alert, Button, DataTable, Modal, Pagination, SlantButton, rangeText } from '../../ui/kit';
+import { Alert, Button, DataTable, Modal, SlantButton } from '../../ui/kit';
 import { formatDateTime } from '../../utils/formatters';
 import { emptyText, loadErrorText } from '../../utils/listText';
 import PageHeader from '../../components/common/PageHeader';
@@ -24,6 +24,7 @@ import ErrorState from '../../components/common/ErrorState';
 import DetailList from '../../components/common/DetailList';
 import FormField from '../../components/common/FormField';
 import Panel from '../../components/common/Panel';
+import ListFooter from '../../components/common/ListFooter';
 
 const STATUS_TABS = [
   { key: null, label: 'All' },
@@ -108,13 +109,12 @@ export default function EmailLogPage() {
     setPage(1);
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const message = (e) => e.error_message || (e.status === "Suppressed" ? "Email suppressed for a demo or test address." : e.status);
 
   const columns = [
     { key: 'subject', label: 'Email', primary: true, render: (e) => (
       <span className="block min-w-0">
-        <span className="block max-w-[14rem] truncate font-semibold text-ink" title={e.subject || undefined}>{e.subject || '—'}</span>
+        <span className="ae-cell-clip block max-w-[14rem] truncate font-semibold text-ink" title={e.subject || undefined}>{e.subject || '—'}</span>
         <span className="ae-tabular block text-xs text-ink-muted">#{e.email_id}
           {e.deal_id && <> · <Link className="ae-link" onClick={(ev) => ev.stopPropagation()} to={`/deals/${e.deal_id}`}>Deal #{e.deal_id}</Link></>}
         </span>
@@ -127,8 +127,8 @@ export default function EmailLogPage() {
       </span>
     ) },
     { key: 'status', label: 'Status', render: (e) => <StatusBadge status={e.status} /> },
-    { key: 'created_at', label: 'Created', nowrap: true, render: (e) => <span className="ae-tabular">{formatDateTime(e.created_at)}</span> },
-    { key: 'sent_at', label: 'Sent', nowrap: true, hideNarrow: true, render: (e) => <span className="ae-tabular">{e.sent_at ? formatDateTime(e.sent_at) : '—'}</span> },
+    { key: 'created_at', label: 'Created', nowrap: true, render: (e) => <span className="ae-tabular whitespace-nowrap">{formatDateTime(e.created_at)}</span> },
+    { key: 'sent_at', label: 'Sent', nowrap: true, hideNarrow: true, render: (e) => <span className="ae-tabular whitespace-nowrap">{e.sent_at ? formatDateTime(e.sent_at) : '—'}</span> },
   ];
 
   const open = emails.find((e) => e.email_id === openId) || null;
@@ -176,14 +176,9 @@ export default function EmailLogPage() {
         : error ? <ErrorState message={error} onRetry={fetchData} />
           : emails.length === 0 ? <EmptyState {...emptyText('emails', { filter: Boolean(statusFilter), firstTime: { title: 'No emails yet', message: 'No outgoing emails have been queued yet.' } })} />
             : (
-              <DataTable caption="Email log" columns={columns} rows={emails} rowKey={(e) => e.email_id} minTableWidth={720}
+              <DataTable caption="Email log" columns={columns} rows={emails} rowKey={(e) => e.email_id}
                 onRowClick={(e) => { setRetryError(null); setOpenId(e.email_id); }} rowLabel={(e) => `View email #${e.email_id}: ${e.subject}`}
-                footer={(
-                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-                    <span className="ae-tabular text-sm text-ink-muted">{rangeText(page, pageSize, total, 'emails')}</span>
-                    <Pagination page={page} pages={totalPages} onChange={setPage} />
-                  </div>
-                )} />
+                footer={<ListFooter page={page} pageSize={pageSize} total={total} noun="emails" onPage={setPage} />} />
             )}
 
       <Modal open={Boolean(open)} onClose={() => setOpenId(null)} size="md" eyebrow={open ? `Email #${open.email_id}` : ''} title={open?.subject || 'Email'}

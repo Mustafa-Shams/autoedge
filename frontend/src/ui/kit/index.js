@@ -30,7 +30,7 @@ export { default as Pagination } from './Pagination';
 export { default as DataTable } from './DataTable';
 export { default as StatCard } from './StatCard';
 export { default as EmptyState } from './EmptyState';
-export { nextSort, ariaSort, usesCardList, tableLayout, rangeText, pageWindow } from './table';
+export { nextSort, ariaSort, visibleColumns, pageSlice, rangeText, pageWindow } from './table';
 export { default as Logo, LogoMark } from './Logo';
 export { default as LogoLoader } from './LogoLoader';
 export { default as CarCard } from './CarCard';

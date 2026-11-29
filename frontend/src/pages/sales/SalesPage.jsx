@@ -5,7 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { hasModuleAccess } from "../../utils/staffAccess";
 import { Plus, Clock, MessageSquare, ChevronLeft } from "lucide-react";
 import { salesApi } from "../../api/salesApi";
-import { Alert, Button, DataTable, Pagination, SlantButton } from "../../ui/kit";
+import { Alert, Button, DataTable, SlantButton, pageSlice } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
@@ -17,8 +17,10 @@ import Disclosure from "../../components/common/Disclosure";
 import { formatCurrency, formatDate } from "../../utils/formatters";
 import { formatDisplayDateTime } from "../../utils/displayDates";
 import { emptyText, loadErrorText } from "../../utils/listText";
+import ListFooter from "../../components/common/ListFooter";
 
 const PAGE_SIZE = 10;
+const ALL_ROWS = 1000; // the endpoint has no total: fetch the list once and page it in the browser
 const STATUS_OPTIONS = ["", "Pending", "Completed", "Cancelled"];
 
 /* Sales and pickups (Phase 9b): same list, filters and pickup steps (payment, deadline, VIN handover, refund,
@@ -124,16 +126,16 @@ export default function SalesPage() {
   const [page, setPage] = useState(1);
 
   const { data: sales = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ["sales", user?.user_id, statusFilter, page, receipt],
+    queryKey: ["sales", user?.user_id, statusFilter, receipt],
     queryFn: () => receipt ? salesApi.get(receipt).then(s => [s]) :
       salesApi.list({
-        skip: (page - 1) * PAGE_SIZE,
-        limit: PAGE_SIZE + 1,
+        skip: 0,
+        limit: ALL_ROWS,
         status: statusFilter || undefined,
       }),
   });
 
-  const totalPages = page + (sales.length > PAGE_SIZE ? 1 : 0);
+  const paged = pageSlice(sales, page, PAGE_SIZE);
 
   if (receipt && isError) return (
     <div className="max-w-4xl">
@@ -162,10 +164,10 @@ export default function SalesPage() {
         : isError ? <ErrorState message={loadErrorText(receipt ? "this sale" : "sales")} onRetry={() => refetch()} />
           : sales.length === 0 ? <EmptyState {...emptyText("sales", { filter: Boolean(statusFilter) && !receipt, firstTime: { title: "No sales found", message: "Record your first sale to get started." } })} />
             : (
-              <DataTable caption="Sales and pickups" minTableWidth={760}
+              <DataTable caption="Sales and pickups"
                 columns={[...COLUMNS, { key: "pickup", label: "Pickup", wide: true, render: (sale) => <PickupCell sale={sale} user={user} refresh={refetch} /> }]}
-                rows={sales.slice(0, PAGE_SIZE)} rowKey={(s) => s.sale_id}
-                footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={setPage} /> : undefined} />
+                rows={paged.rows} rowKey={(s) => s.sale_id}
+                footer={!receipt && <ListFooter page={paged.page} pageSize={PAGE_SIZE} total={paged.total} noun="sales" onPage={setPage} />} />
             )}
     </div>
   );

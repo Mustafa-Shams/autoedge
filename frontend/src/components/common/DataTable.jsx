@@ -5,13 +5,13 @@ import { DataTable as KitDataTable, Pagination } from "../../ui/kit";
  * when the container is too narrow — never sideways scrolling) and kit Pagination. Same props as before: columns [{key, label, width,
  * render(value, row), align, hideNarrow}], data, page, totalPages, onPageChange, onRowClick.
  */
-export default function DataTable({ columns, data, page, totalPages, onPageChange, onRowClick, caption, minTableWidth }) {
+export default function DataTable({ columns, data, page, totalPages, onPageChange, onRowClick, caption }) {
   const cols = columns.map((c, i) => ({
     key: c.key, label: c.label, width: c.width, align: c.align, hideNarrow: c.hideNarrow, primary: i === 0,
     render: (row) => (c.render ? c.render(row[c.key], row) : (row[c.key] ?? "—")),
   }));
   return (
-    <KitDataTable columns={cols} rows={data} rowKey={(r, i) => r.id ?? i} onRowClick={onRowClick} caption={caption} minTableWidth={minTableWidth}
+    <KitDataTable columns={cols} rows={data} rowKey={(r, i) => r.id ?? i} onRowClick={onRowClick} caption={caption}
       footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={onPageChange} /> : undefined} />
   );
 }

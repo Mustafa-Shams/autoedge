@@ -9,7 +9,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { getReviews, setReviewVisibility } from '../../api/reviewsApi';
 import { apiError } from '../../utils/apiError';
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
-import { Alert, Button, DataTable, Modal, Pagination, SlantButton, rangeText } from '../../ui/kit';
+import { Alert, Button, DataTable, Modal, SlantButton } from '../../ui/kit';
 import { formatDate } from '../../utils/formatters';
 import { emptyText, loadErrorText } from '../../utils/listText';
 import PageHeader from '../../components/common/PageHeader';
@@ -20,6 +20,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import DetailList from '../../components/common/DetailList';
+import ListFooter from '../../components/common/ListFooter';
 
 export default function ReviewModerationPage() {
   const [reviews, setReviews] = useState([]);
@@ -73,7 +74,6 @@ export default function ReviewModerationPage() {
     }
   };
 
-  const totalPages = Math.ceil(total / pageSize);
   const vehicle = (r) => r.vehicle_label || `Vehicle #${r.vehicle_id}`;
   const toggleButton = (r, size = 'sm') => (
     <Button size={size} variant="outline" loading={togglingId === r.review_id}
@@ -132,14 +132,9 @@ export default function ReviewModerationPage() {
         : error ? <ErrorState message={error} onRetry={fetchReviews} />
           : reviews.length === 0 ? <EmptyState {...emptyText('reviews', { filter: Boolean(visibilityFilter || ratingFilter), firstTime: { title: 'No reviews yet', message: 'Customer reviews appear here.' } })} />
             : (
-              <DataTable caption="Reviews" columns={columns} rows={reviews} rowKey={(r) => r.review_id} minTableWidth={760}
+              <DataTable caption="Reviews" columns={columns} rows={reviews} rowKey={(r) => r.review_id}
                 onRowClick={(r) => setSelectedReview(r)} rowLabel={(r) => `View the review of ${vehicle(r)} by ${r.customer_name || 'Unknown'}`}
-                footer={totalPages > 1 && (
-                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-                    <span className="ae-tabular text-sm text-ink-muted">{rangeText(page, pageSize, total, 'reviews')}</span>
-                    <Pagination page={page} pages={totalPages} onChange={setPage} />
-                  </div>
-                )} />
+                footer={<ListFooter page={page} pageSize={pageSize} total={total} noun="reviews" onPage={setPage} />} />
             )}
 
       <Modal open={Boolean(s)} onClose={() => setSelectedReview(null)} size="md" eyebrow="Review" title={s?.title || 'Review detail'}

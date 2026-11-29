@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Clock, Link2 } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ChevronLeft, Clock, Link2 } from 'lucide-react';
 import api from '../../api/axiosInstance';
 import { useAuth } from '../../hooks/useAuth';
 import { formatCurrency } from '../../utils/formatters';
 import { formatDisplayDateTime } from '../../utils/displayDates';
-import { Alert, Button, DataTable } from '../../ui/kit';
+import { Alert, Button, DataTable, pageSlice } from '../../ui/kit';
+import ListFooter from '../../components/common/ListFooter';
 import PageHeader from '../../components/common/PageHeader';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
@@ -26,14 +27,25 @@ export default function DealsPage() {
   const navigate = useNavigate();
   const [linkError, setLinkError] = useState('');
   const [linking, setLinking] = useState(false);
-  const [params, setParams] = useSearchParams();
+  const [page, setPage] = useState(1);
   const viewer = useAuth().user?.user_id;
-  const offset = Math.max(0, Number(params.get('offset')) || 0);
-  const query = useQuery({ queryKey: ['deal-history', viewer, id, offset],
-    queryFn: async () => (await api.get(id ? endpoint + '/' + id : endpoint, { params: { offset } })).data });
+  // The list endpoint returns 50 deals at a time with a "more" flag and no total: read every chunk once and page
+  // the whole list in the browser (10 per page) so the count is exact. The detail request is unchanged.
+  const query = useQuery({ queryKey: ['deal-history', viewer, id],
+    queryFn: async () => {
+      if (id) return (await api.get(endpoint + '/' + id)).data;
+      const items = [];
+      for (let offset = 0; ; ) {
+        const data = (await api.get(endpoint, { params: { offset } })).data;
+        items.push(...data.items);
+        if (!data.more || !data.items.length) return { items };
+        offset += data.items.length;
+      }
+    } });
 
   if (!id) {
     const data = query.data;
+    const paged = pageSlice(data?.items, page, 10);
     return (
       <div>
         <PageHeader eyebrow="Sales" title="Deals" description="Every vehicle deal from first contact to pickup." />
@@ -41,7 +53,7 @@ export default function DealsPage() {
           : query.isError ? <ErrorState message={loadErrorText('deals')} onRetry={() => query.refetch()} />
             : !data.items.length ? <EmptyState {...emptyText('vehicle deals')} />
               : (
-                <DataTable caption="Deals" rows={data.items} rowKey={(d) => d.id}
+                <DataTable caption="Deals" rows={paged.rows} rowKey={(d) => d.id}
                   onRowClick={(d) => navigate(base + '/' + d.id)} rowLabel={(d) => `Open deal #${d.id}, ${d.vehicle}`}
                   columns={[
                     { key: 'id', label: 'Deal', primary: true, render: (d) => (
@@ -50,15 +62,7 @@ export default function DealsPage() {
                     { key: 'customer', label: 'Customer' },
                     { key: 'stage', label: 'Stage', render: (d) => <StatusBadge status={d.stage} /> },
                   ]}
-                  footer={(offset > 0 || data.more) && (
-                    <nav aria-label="Deal pages" className="flex items-center justify-between gap-3">
-                      <span className="ae-tabular text-sm text-ink-muted">Deals {offset + 1}–{offset + data.items.length}</span>
-                      <span className="flex gap-2">
-                        {offset > 0 && <Button variant="outline" size="sm" onClick={() => setParams({ offset: Math.max(0, offset - 50) })} icon={<ChevronLeft aria-hidden="true" className="h-4 w-4" />}>Previous</Button>}
-                        {data.more && <Button variant="outline" size="sm" onClick={() => setParams({ offset: offset + 50 })} iconRight={<ChevronRight aria-hidden="true" className="h-4 w-4" />}>Next</Button>}
-                      </span>
-                    </nav>
-                  )} />
+                  footer={<ListFooter page={paged.page} pageSize={10} total={paged.total} noun="deals" onPage={setPage} />} />
               )}
       </div>
     );

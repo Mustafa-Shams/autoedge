@@ -35,6 +35,8 @@
   .input:focus { @apply border-accent outline-none; box-shadow: 0 0 0 1px var(--ae-accent); }
   .input:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; }
   .input:disabled, .input[readonly] { @apply bg-ink/[0.04] text-ink-muted; }
+  /* A field with an error (aria-invalid) gets a red border; the message with its icon sits under it (FormField). */
+  .input[aria-invalid="true"] { @apply border-danger ring-1 ring-danger; }
 }
 
 :focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; }

@@ -18,6 +18,7 @@ import { loadErrorText } from "../../utils/listText";
 import { ACCESS_LABELS, MODULE_LABELS, STAFF_ROLES } from "../../utils/staffAccess";
 import { Alert, Button, SlantButton } from "../../ui/kit";
 import { StaffPasswordFields } from "./StaffFields";
+import { focusFirstError, passwordErrors } from "../../utils/staffValidation";
 
 /* Staff detail (Phase 9c): same data, password reset, deactivate/delete with the existing confirmation; dates via
  * the shared helper (API times are UTC); kit panels and buttons (destructive actions in red). */
@@ -34,6 +35,7 @@ export default function StaffDetailPage() {
   const [confirm, setConfirm] = useState("");
   const [issuedPassword, setIssuedPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [passwordFieldErrors, setPasswordFieldErrors] = useState({});
 
   const statusChange = useMutation({
     mutationFn: (action) => action === "delete" ? staffApi.remove(id) : staffApi.deactivate(id),
@@ -59,8 +61,10 @@ export default function StaffDetailPage() {
   function submitPassword(event) {
     event.preventDefault();
     setPasswordError("");
-    if (password !== confirm) {
-      setPasswordError("Passwords do not match.");
+    const errors = passwordErrors(password, confirm);
+    setPasswordFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      focusFirstError(event.currentTarget, errors);
       return;
     }
     reset.mutate({ password, confirm_password: confirm });
@@ -150,9 +154,9 @@ export default function StaffDetailPage() {
           </div>
           {statusChange.isError && <Alert tone="error" className="mt-4">{apiError(statusChange.error, "Could not update status.")}</Alert>}
           {resetting && (
-            <form className="mt-5 space-y-4 border-t border-line pt-5" onSubmit={submitPassword}>
-              <StaffPasswordFields temporary value={password} confirm={confirm}
-                onChange={(value, confirmationValue) => { setPassword(value); setConfirm(confirmationValue); }} />
+            <form noValidate className="mt-5 space-y-4 border-t border-line pt-5" onSubmit={submitPassword}>
+              <StaffPasswordFields temporary value={password} confirm={confirm} errors={passwordFieldErrors}
+                onChange={(value, confirmationValue) => { setPassword(value); setConfirm(confirmationValue); setPasswordFieldErrors({}); }} />
               {passwordError && <Alert tone="error">{passwordError}</Alert>}
               <div className="ae-modal-footer">
                 <SlantButton type="button" variant="outline" arrow={false}

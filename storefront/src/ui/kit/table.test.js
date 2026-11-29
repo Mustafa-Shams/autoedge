@@ -1,6 +1,6 @@
 // GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync.
 import { describe, expect, it } from 'vitest';
-import { ariaSort, nextSort, pageWindow, rangeText, tableLayout, usesCardList } from './table';
+import { ariaSort, nextSort, pageSlice, pageWindow, rangeText, visibleColumns } from './table';
 
 describe('DataTable helpers', () => {
   it('toggles sort on the same column and starts ascending on a new one', () => {
@@ -16,10 +16,8 @@ describe('DataTable helpers', () => {
     expect(ariaSort({ key: 'make', direction: 'asc' }, 'model')).toBe('none');
   });
 
-  it('uses a card list only for tables with more than four visible columns', () => {
-    expect(usesCardList([{}, {}, {}, {}])).toBe(false);
-    expect(usesCardList([{}, {}, {}, {}, {}])).toBe(true);
-    expect(usesCardList([{}, {}, {}, {}, { hidden: true }])).toBe(false);
+  it('keeps only visible columns (table vs cards is a CSS rule)', () => {
+    expect(visibleColumns([{ key: 'a' }, { key: 'b', hidden: true }, { key: 'c', hideNarrow: true }]).map((c) => c.key)).toEqual(['a', 'c']);
   });
 
   it('describes the visible range', () => {
@@ -34,13 +32,11 @@ describe('DataTable helpers', () => {
     expect(pageWindow(10, 10)).toEqual([6, 7, 8, 9, 10]);
   });
 
-  it('chooses cards or table from the container width, and drops hide-when-narrow columns', () => {
-    const cols = [{ key: 'a' }, { key: 'b' }, { key: 'c', hideNarrow: true }, { key: 'd' }, { key: 'e' }];
-    expect(tableLayout(cols, 700).cards).toBe(true);
-    expect(tableLayout(cols, 900).cols.map((c) => c.key)).toEqual(['a', 'b', 'd', 'e']);
-    expect(tableLayout(cols, 1100).cols.map((c) => c.key)).toEqual(['a', 'b', 'c', 'd', 'e']);
-    expect(tableLayout(cols, 900, { minTableWidth: 1000 }).cards).toBe(true);
-    expect(tableLayout(cols, 700, { minTableWidth: 1000 }).cols).toHaveLength(5);
-    expect(tableLayout([{ key: 'a' }, { key: 'b' }], 300).cards).toBe(false);
+  it('pages in the browser when the endpoint has no total', () => {
+    const rows = Array.from({ length: 25 }, (_, i) => i + 1);
+    expect(pageSlice(rows, 2, 10)).toEqual({ rows: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20], pages: 3, page: 2, total: 25 });
+    expect(pageSlice(rows, 3, 10).rows).toEqual([21, 22, 23, 24, 25]);
+    expect(pageSlice(rows, 9, 10).page).toBe(3);
+    expect(pageSlice([], 1, 10)).toEqual({ rows: [], pages: 1, page: 1, total: 0 });
   });
 });

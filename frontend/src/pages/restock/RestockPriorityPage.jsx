@@ -8,7 +8,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getRestockPriority, restockVehicle } from '../../api/restockApi';
 import { RefreshCw, Plus, Clock, Flame, TrendingUp, Minus } from 'lucide-react';
-import { Badge, Button, DataTable, Modal, SlantButton, Toast } from '../../ui/kit';
+import { Badge, Button, DataTable, Modal, SlantButton, Toast, pageSlice } from '../../ui/kit';
 import { formatCurrencyOrDash as formatPrice, formatDate } from '../../utils/formatters';
 import { loadErrorText } from '../../utils/listText';
 import PageHeader from '../../components/common/PageHeader';
@@ -16,6 +16,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import FormField from '../../components/common/FormField';
+import ListFooter from '../../components/common/ListFooter';
 
 /** Rank 1 is the top priority, 2–3 high, the rest normal: icon + text + colour. */
 function PriorityBadge({ rank }) {
@@ -32,6 +33,8 @@ function PriorityBadge({ rank }) {
 
 export default function RestockPriorityPage() {
   const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -113,11 +116,14 @@ export default function RestockPriorityPage() {
         : error ? <ErrorState message={error} onRetry={fetchData} />
           : items.length === 0 ? <EmptyState title="No restock requests" message="All vehicles are in stock or no customers have requested restocks." />
             : (
-              <DataTable caption="Restock priority" columns={columns} rows={items} rowKey={(item) => item.vehicle_id} minTableWidth={720}
+              <DataTable caption="Restock priority" columns={columns} rows={pageSlice(items, page, PAGE_SIZE).rows} rowKey={(item) => item.vehicle_id}
                 footer={(
+                  <div className="space-y-3">
+                  <ListFooter page={pageSlice(items, page, PAGE_SIZE).page} pageSize={PAGE_SIZE} total={items.length} noun="vehicles" onPage={setPage} />
                   <p className="ae-tabular text-sm text-ink-muted">
                     {items.length} out-of-stock vehicle{items.length !== 1 ? 's' : ''} with active requests — {items.reduce((sum, i) => sum + i.open_requests, 0)} total open requests
                   </p>
+                  </div>
                 )} />
             )}
 

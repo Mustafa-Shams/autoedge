@@ -143,7 +143,7 @@ export default function VehiclesPage() {
         <EmptyState title="No vehicles found" message="Try adjusting your filters or add a new vehicle."
           action={canAdd && !search && !statusFilter ? <SlantButton onClick={() => navigate("/vehicles/new")}>Add Vehicle</SlantButton> : undefined} />
       ) : (
-        <DataTable caption="Vehicle inventory" columns={columns} minTableWidth={760} rows={vehicles} rowKey={(v) => v.vehicle_id}
+        <DataTable caption="Vehicle inventory" columns={columns} rows={vehicles} rowKey={(v) => v.vehicle_id}
           sort={sort} onSort={(next) => { setSort(next); setPage(1); }}
           onRowClick={(v) => navigate(`/vehicles/${v.vehicle_id}`)} rowLabel={(v) => `Open ${vehicleName(v)}`}
           footer={(

@@ -41,13 +41,15 @@ export default function ServiceFormPage() {
     defaultValues: { status: "Pending" },
   });
 
+  // Fill the form only when the job AND its option lists are loaded: a select given a value before its options
+  // exist falls back to the first option ("Unassigned"), and saving would then unassign the technician.
   useEffect(() => {
-    if (existing)
+    if (existing && options)
       reset({
         ...existing,
         job_date: existing.job_date?.slice(0, 10),
       });
-  }, [existing, reset]);
+  }, [existing, options, reset]);
 
   const mutation = useMutation({
     mutationFn: (data) =>
@@ -90,7 +92,7 @@ export default function ServiceFormPage() {
         description={existing ? `${existing.vehicle_info} · ${existing.customer_name}` : "Book a job into the workshop."} />
 
       {optionsError && <Alert tone="error" className="mb-4">Could not load service job options.</Alert>}
-      {loadingOptions && <LoadingSpinner inline message="Loading vehicles, customers and technicians…" />}
+      {loadingOptions ? <LoadingSpinner message="Loading vehicles, customers and technicians…" rows={6} /> : <>
       <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-6 rounded-ae border border-line bg-surface p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {!isEdit && (
@@ -150,6 +152,7 @@ export default function ServiceFormPage() {
         </div>
       </form>
       {existing && <JobParts jobId={id} />}
+      </>}
     </div>
   );
 }
@@ -165,7 +168,7 @@ function JobParts({ jobId }) {
     <Panel title="Parts used" className="mt-6">
       {parts.isPending && <LoadingSpinner inline message="Loading parts…" />}
       {parts.isError && <ErrorState message={loadErrorText("parts")} onRetry={() => parts.refetch()} />}
-      {parts.data?.length === 0 && <p className="text-sm text-ink-muted">No parts recorded yet.</p>}
+      {parts.data?.length === 0 && <p className="mb-3 text-sm text-ink-muted">No parts recorded yet.</p>}
       {parts.data?.length > 0 && (
         <ul className="mb-5 divide-y divide-line rounded-ae border border-line">
           {parts.data.map(p => (
@@ -174,7 +177,7 @@ function JobParts({ jobId }) {
               <span className="flex items-center gap-3">
                 <span className="ae-tabular font-semibold text-ink">{formatCurrency(p.total_cost)}</span>
                 <Button size="sm" variant="ghost" className="!px-2" disabled={change.isPending} onClick={() => change.mutate({ removeId: p.part_id })}
-                  icon={<Trash2 aria-hidden="true" className="h-4 w-4" />}>Remove {p.part_name}</Button>
+                  aria-label={`Remove ${p.part_name}`} icon={<Trash2 aria-hidden="true" className="h-4 w-4" />}>Remove</Button>
               </span>
             </li>
           ))}

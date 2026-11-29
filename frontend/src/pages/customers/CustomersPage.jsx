@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { customersApi } from "../../api/customersApi";
 import { useDebounce } from "../../hooks/useDebounce";
-import { DataTable, Pagination, SlantButton } from "../../ui/kit";
+import { DataTable, SlantButton, pageSlice } from "../../ui/kit";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
@@ -12,8 +12,10 @@ import PageHeader from "../../components/common/PageHeader";
 import FilterBar, { SearchField } from "../../components/common/FilterBar";
 import { formatDate } from "../../utils/formatters";
 import { emptyText, loadErrorText } from "../../utils/listText";
+import ListFooter from "../../components/common/ListFooter";
 
 const PAGE_SIZE = 10;
+const ALL_ROWS = 1000;
 
 const COLUMNS = [
   { key: "full_name", label: "Customer", primary: true, render: (c) => (
@@ -33,17 +35,17 @@ export default function CustomersPage() {
 
   const debouncedSearch = useDebounce(search, 400);
 
+  // The endpoint has no total, so the whole (searched) list is fetched once and paged in the browser.
   const { data: customers = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ["customers", debouncedSearch, page],
+    queryKey: ["customers", debouncedSearch],
     queryFn: () =>
       customersApi.list({
-        skip: (page - 1) * PAGE_SIZE,
-        limit: PAGE_SIZE,
+        skip: 0,
+        limit: ALL_ROWS,
         search: debouncedSearch || undefined,
       }),
   });
-
-  const totalPages = Math.max(1, Math.ceil(customers.length / PAGE_SIZE));
+  const paged = pageSlice(customers, page, PAGE_SIZE);
 
   return (
     <div>
@@ -59,9 +61,9 @@ export default function CustomersPage() {
         : isError ? <ErrorState message={loadErrorText("customers")} onRetry={() => refetch()} />
           : customers.length === 0 ? <EmptyState {...emptyText("customers", { search: Boolean(search.trim()), firstTime: { title: "No customers found", message: "Add your first customer to get started." } })} />
             : (
-              <DataTable caption="Customers" columns={COLUMNS} rows={customers} rowKey={(c) => c.customer_id} minTableWidth={640}
+              <DataTable caption="Customers" columns={COLUMNS} rows={paged.rows} rowKey={(c) => c.customer_id}
                 onRowClick={(row) => navigate(`/customers/${row.customer_id}/edit`)} rowLabel={(row) => `Open ${row.full_name}`}
-                footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={setPage} /> : undefined} />
+                footer={<ListFooter page={paged.page} pageSize={PAGE_SIZE} total={paged.total} noun="customers" onPage={setPage} />} />
             )}
     </div>
   );

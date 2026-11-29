@@ -14,7 +14,7 @@ function generatePassword() {
   return "Ae9!" + Array.from(bytes, (value) => characters[value % characters.length]).join("");
 }
 
-export function StaffPasswordFields({ value, confirm, onChange, temporary = false }) {
+export function StaffPasswordFields({ value, confirm, onChange, temporary = false, errors = {} }) {
   const [show, setShow] = useState(false);
   const type = show ? "text" : "password";
   function generate() {
@@ -26,12 +26,12 @@ export function StaffPasswordFields({ value, confirm, onChange, temporary = fals
     <fieldset className="space-y-3">
       <legend className="sr-only">{temporary ? "Temporary password" : "Password"}</legend>
       <div className="grid gap-5 sm:grid-cols-2">
-        <StaffField label={temporary ? "Temporary password" : "Password"} required>
-          <input className="input" type={type} autoComplete="new-password" minLength={8} required
+        <StaffField label={temporary ? "Temporary password" : "Password"} required error={errors.password}>
+          <input className="input" type={type} name="password" autoComplete="new-password" minLength={8} required aria-invalid={Boolean(errors.password)}
             value={value} onChange={(event) => onChange(event.target.value, confirm)} />
         </StaffField>
-        <StaffField label="Confirm password" required>
-          <input className="input" type={type} autoComplete="new-password" minLength={8} required
+        <StaffField label="Confirm password" required error={errors.confirm_password}>
+          <input className="input" type={type} name="confirm_password" autoComplete="new-password" minLength={8} required aria-invalid={Boolean(errors.confirm_password)}
             value={confirm} onChange={(event) => onChange(value, event.target.value)} />
         </StaffField>
       </div>

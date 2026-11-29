@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { staffApi } from "../../api/staffApi";
@@ -14,6 +14,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { ACCESS_LABELS, MODULE_LABELS, STAFF_ROLES, roleAccess } from "../../utils/staffAccess";
 import { Alert, SlantButton } from "../../ui/kit";
 import { StaffField, StaffPasswordFields } from "./StaffFields";
+import { focusFirstError, validateStaffForm } from "../../utils/staffValidation";
 
 const defaults = {
   full_name: "", email: "", phone: "", role: "sales_executive", is_active: true,
@@ -42,6 +43,8 @@ function StaffForm({ id, existing }) {
   const { user } = useAuth();
   const [form, setForm] = useState({ ...defaults, ...existing });
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const formRef = useRef(null);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const ownAccount = existing?.user_id === user?.user_id;
   const fallback = id ? "/staff/" + id : "/staff";
@@ -59,6 +62,7 @@ function StaffForm({ id, existing }) {
 
   function setField(field, value) {
     setForm((previous) => ({ ...previous, [field]: value }));
+    if (fieldErrors[field]) setFieldErrors((previous) => ({ ...previous, [field]: undefined }));
   }
 
   function save() {
@@ -70,8 +74,11 @@ function StaffForm({ id, existing }) {
   function submit(event) {
     event.preventDefault();
     setError("");
-    if (!id && form.password !== form.confirm_password) {
-      setError("Passwords do not match.");
+    // Inline validation instead of the browser bubble (the form is noValidate); same rules as before.
+    const errors = validateStaffForm(form, { isNew: !id });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      focusFirstError(formRef.current, errors);
     } else if (existing?.is_active && !form.is_active) {
       setConfirmDeactivate(true);
     } else {
@@ -84,14 +91,16 @@ function StaffForm({ id, existing }) {
       <PageHeader back={<BackButton fallback={fallback} label={id ? "Back to staff member" : "Back to Staff"} className="mb-2" />}
         eyebrow="Administration" title={id ? "Edit staff member" : "Add staff member"}
         description={id ? existing?.full_name : "Create a staff account with a role and module access."} />
-      <form className="space-y-6" onSubmit={submit}>
+      <form ref={formRef} noValidate className="space-y-6" onSubmit={submit}>
         <Panel title="Account">
           <div className="grid gap-5 sm:grid-cols-2">
-            <StaffField label="Full name" required>
-              <input className="input" required maxLength={100} value={form.full_name} placeholder="e.g. Sarah Khan" onChange={(event) => setField("full_name", event.target.value)} />
+            <StaffField label="Full name" required error={fieldErrors.full_name}>
+              <input className="input" name="full_name" required maxLength={100} value={form.full_name} placeholder="e.g. Sarah Khan" aria-invalid={Boolean(fieldErrors.full_name)}
+                onChange={(event) => setField("full_name", event.target.value)} />
             </StaffField>
-            <StaffField label="Email" required={!id} hint={id ? "The sign-in email cannot be changed." : undefined}>
-              <input className="input read-only:bg-ink/[0.04]" type="email" required maxLength={150} readOnly={Boolean(id)} placeholder="e.g. sarah@autoedge.com"
+            <StaffField label="Email" required={!id} hint={id ? "The sign-in email cannot be changed." : undefined} error={fieldErrors.email}>
+              <input className="input read-only:bg-ink/[0.04]" name="email" type="email" required maxLength={150} readOnly={Boolean(id)} placeholder="e.g. sarah@autoedge.com"
+                aria-invalid={Boolean(fieldErrors.email)}
                 value={form.email} onChange={(event) => setField("email", event.target.value)} />
             </StaffField>
             <StaffField label="Phone">
@@ -121,8 +130,9 @@ function StaffForm({ id, existing }) {
           </div>
           {!id && (
             <div className="mt-5 border-t border-line pt-5">
-              <StaffPasswordFields value={form.password} confirm={form.confirm_password} onChange={(password, confirm_password) => {
+              <StaffPasswordFields value={form.password} confirm={form.confirm_password} errors={fieldErrors} onChange={(password, confirm_password) => {
                 setForm({ ...form, password, confirm_password });
+                setFieldErrors((previous) => ({ ...previous, password: undefined, confirm_password: undefined }));
               }} />
             </div>
           )}
@@ -130,6 +140,9 @@ function StaffForm({ id, existing }) {
         <Panel title="Module access">
           <fieldset>
             <legend className="sr-only">Module access</legend>
+            <p className="mb-4 text-sm text-ink-muted">
+              {form.role === "manager" ? "Managers always have full access to every module." : "Greyed modules are not available for this role."}
+            </p>
             <div className="grid gap-5 sm:grid-cols-2">
               {Object.entries(MODULE_LABELS).map(([module, label]) => {
                 const maximum = roleAccess(form.role, module);

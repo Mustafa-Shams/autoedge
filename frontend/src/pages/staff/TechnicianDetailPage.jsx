@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Plus, X } from "lucide-react";
@@ -13,6 +13,7 @@ import { apiError } from "../../utils/apiError";
 import { dateAtTime, loadErrorText, moneyInputValue } from "../../utils/listText";
 import { Alert, Button, SlantButton } from "../../ui/kit";
 import { StaffField } from "./StaffFields";
+import { focusFirstError, validateTechnicianProfile } from "../../utils/staffValidation";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const SPECIALTIES = ["General", "Mechanic", "Electrician", "AC Specialist", "Body & Paint", "Tyre & Alignment"];
@@ -37,6 +38,8 @@ function TechnicianProfile({ profile, back }) {
   const [form, setForm] = useState(profile);
   const [skill, setSkill] = useState("");
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [errors, setErrors] = useState({});
+  const formRef = useRef(null);
   const skills = (form.skills ?? "").split(",").map((item) => item.trim()).filter(Boolean);
   const days = (form.working_days ?? "").split(",").map((day) => day.trim());
   const specialties = Array.from(new Set([...SPECIALTIES, profile.specialty]));
@@ -54,6 +57,7 @@ function TechnicianProfile({ profile, back }) {
 
   function change(field, value) {
     setForm((previous) => ({ ...previous, [field]: value }));
+    if (errors[field]) setErrors((previous) => ({ ...previous, [field]: undefined }));
   }
 
   function addSkill() {
@@ -64,6 +68,12 @@ function TechnicianProfile({ profile, back }) {
 
   function submit(event) {
     event.preventDefault();
+    const found = validateTechnicianProfile(form);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      focusFirstError(formRef.current, found);
+      return;
+    }
     const fields = ["full_name", "phone", "specialty", "years_experience", "certifications", "skills",
       "working_days", "working_hours", "hourly_rate", "is_bookable", "photo_url", "bio"];
     const payload = Object.fromEntries(fields.map((field) => [field, form[field] === "" ? null : form[field]]));
@@ -75,13 +85,14 @@ function TechnicianProfile({ profile, back }) {
   return (
     <div className="max-w-4xl">
       <PageHeader back={back} eyebrow="Technician" title={profile.full_name} description={profile.specialty}
-        actions={<Link className="ae-link text-sm font-semibold" to={"/staff/" + profile.user_id}>Staff account</Link>} />
+        actions={<Link className="ae-link text-sm font-semibold" to={"/staff/" + profile.user_id}>View staff account ›</Link>} />
 
-      <form onSubmit={submit} className="space-y-6">
+      <form ref={formRef} noValidate onSubmit={submit} className="space-y-6">
         <Panel title="Technician profile">
           <div className="grid gap-5 sm:grid-cols-2">
-            <StaffField label="Full name" required>
-              <input className="input" value={form.full_name} required maxLength={100} placeholder="e.g. Tom Mechanic" onChange={(e) => change("full_name", e.target.value)} />
+            <StaffField label="Full name" required error={errors.full_name}>
+              <input className="input" name="full_name" value={form.full_name} required maxLength={100} placeholder="e.g. Tom Mechanic" aria-invalid={Boolean(errors.full_name)}
+                onChange={(e) => change("full_name", e.target.value)} />
             </StaffField>
             <StaffField label="Phone">
               <input className="input" type="tel" value={form.phone ?? ""} maxLength={20} placeholder="e.g. +1-555-0101" onChange={(e) => change("phone", e.target.value)} />
@@ -91,15 +102,16 @@ function TechnicianProfile({ profile, back }) {
                 {specialties.map((name) => <option key={name}>{name}</option>)}
               </select>
             </StaffField>
-            <StaffField label="Years of experience" required>
-              <input className="input" type="number" min="0" max="80" required value={form.years_experience} placeholder="e.g. 6"
+            <StaffField label="Years of experience" required error={errors.years_experience}>
+              <input className="input" name="years_experience" type="number" min="0" max="80" required value={form.years_experience} placeholder="e.g. 6"
+                aria-invalid={Boolean(errors.years_experience)}
                 onChange={(e) => change("years_experience", e.target.value)} />
             </StaffField>
             <StaffField label="Certifications">
               <input className="input" value={form.certifications ?? ""} maxLength={1000} placeholder="e.g. ASE Master Technician" onChange={(e) => change("certifications", e.target.value)} />
             </StaffField>
-            <StaffField label="Hourly rate (USD)">
-              <input className="input" type="number" min="0" max="99999999.99" step="0.01" value={form.hourly_rate ?? ""} placeholder="e.g. 45.00"
+            <StaffField label="Hourly rate (USD)" error={errors.hourly_rate}>
+              <input className="input" name="hourly_rate" aria-invalid={Boolean(errors.hourly_rate)} type="number" min="0" max="99999999.99" step="0.01" value={form.hourly_rate ?? ""} placeholder="e.g. 45.00"
                 onChange={(e) => change("hourly_rate", e.target.value)} onBlur={(e) => change("hourly_rate", moneyInputValue(e.target.value))} />
             </StaffField>
             <StaffField label="Working hours">
@@ -155,8 +167,8 @@ function TechnicianProfile({ profile, back }) {
           </div>
 
           <div className="mt-6 grid gap-5 sm:grid-cols-[1fr_auto] sm:items-start">
-            <StaffField label="Photo URL">
-              <input className="input" type="url" value={form.photo_url ?? ""} placeholder="e.g. https://…" onChange={(e) => {
+            <StaffField label="Photo URL" error={errors.photo_url}>
+              <input className="input" name="photo_url" aria-invalid={Boolean(errors.photo_url)} type="url" value={form.photo_url ?? ""} placeholder="e.g. https://…" onChange={(e) => {
                 setPhotoFailed(false);
                 change("photo_url", e.target.value);
               }} />

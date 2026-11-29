@@ -16,7 +16,7 @@ import { getServiceBookings, confirmServiceBooking } from '../../api/serviceBook
 import axiosInstance from '../../api/axiosInstance';
 import { useAuth } from '../../hooks/useAuth';
 import { RefreshCw, CheckCircle, Wrench } from 'lucide-react';
-import { Alert, Button, DataTable, Drawer, Modal, Pagination, SlantButton, Toast, rangeText } from '../../ui/kit';
+import { Alert, Button, DataTable, Modal, SlantButton, Toast } from '../../ui/kit';
 import { formatCurrencyOrDash as formatPrice, formatDateTime, formatTime } from '../../utils/formatters';
 import { dateAtTime, emptyText, loadErrorText } from '../../utils/listText';
 import PageHeader from '../../components/common/PageHeader';
@@ -27,6 +27,7 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import DetailList from '../../components/common/DetailList';
 import FormField from '../../components/common/FormField';
+import ListFooter from '../../components/common/ListFooter';
 
 const STATUS_TABS = [
   { key: null, label: 'All' },
@@ -98,7 +99,6 @@ export default function ServiceBookingsStaffPage() {
     setPage(1);
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const canConfirm = (b) => b.status === 'Booked' && ['manager', 'receptionist'].includes(role);
 
   const openConfirmModal = async (booking) => {
@@ -144,33 +144,29 @@ export default function ServiceBookingsStaffPage() {
 
   const columns = [
     { key: 'customer', label: 'Booking', primary: true, render: (b) => (
-      <span className="block min-w-0">
-        <span className="block font-semibold text-ink">{b.customer_name || '—'}</span>
-        <span className="ae-tabular block text-xs text-ink-muted">#{b.booking_id}{b.customer_phone ? ` · ${b.customer_phone}` : ''}</span>
-      </span>
-    ) },
-    { key: 'vehicle', label: 'Vehicle', render: (b) => (
-      <span className="block min-w-0">
-        <span className="block max-w-[11rem] truncate text-ink" title={b.vehicle_label || undefined}>{b.vehicle_label || '—'}</span>
-        {b.vehicle_plate && <span className="block text-xs text-ink-muted">{b.vehicle_plate}</span>}
+      <span className="block min-w-[9rem]">
+        <span className="block whitespace-nowrap font-semibold text-ink">{b.customer_name || '—'}</span>
+        <span className="ae-tabular block text-xs text-ink-muted">#{b.booking_id}{b.customer_phone && <> · <span className="whitespace-nowrap">{b.customer_phone}</span></>}</span>
       </span>
     ) },
     { key: 'service', label: 'Service', render: (b) => (
       <span className="block min-w-0">
-        <span className="block max-w-[10rem] truncate text-ink" title={b.service_type_name || undefined}>{b.service_type_name || '—'}</span>
-        {b.required_specialty && <span className="block text-xs text-ink-muted">Requires: {b.required_specialty}</span>}
+        <span className="ae-cell-clip block max-w-[9rem] truncate text-ink" title={b.service_type_name || undefined}>{b.service_type_name || '—'}</span>
+        <span className="ae-cell-clip block max-w-[9rem] truncate text-xs text-ink-muted" title={[b.vehicle_label, b.vehicle_plate].filter(Boolean).join(' · ') || undefined}>
+          {[b.vehicle_label, b.vehicle_plate].filter(Boolean).join(' · ') || '—'}</span>
       </span>
     ) },
+    { key: 'specialty', label: 'Requires', hideNarrow: true, render: (b) => b.required_specialty || '—' },
     { key: 'when', label: 'Date & time', nowrap: true, render: (b) => (
       <span className="ae-tabular block">{dateAtTime(b.booking_date)}<span className="block text-xs text-ink-muted">{b.time_slot ? formatTime(b.time_slot) : '—'}</span></span>
     ) },
-    { key: 'technician', label: 'Technician', hideNarrow: true, render: (b) => b.technician_name || <span className="text-ink-muted">Unassigned</span> },
+    { key: 'technician', label: 'Technician', render: (b) => <span className="whitespace-nowrap">{b.technician_name || <span className="text-ink-muted">Unassigned</span>}</span> },
     { key: 'fee', label: 'Fee', align: 'right', nowrap: true, hideNarrow: true, render: (b) => formatPrice(b.fee_amount) },
     { key: 'status', label: 'Status', render: (b) => <StatusBadge status={b.status} /> },
     { key: 'action', label: 'Action', render: (b) => (
       canConfirm(b) ? (
         <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-          <Button size="sm" className="whitespace-nowrap" onClick={() => openConfirmModal(b)} aria-label={`Confirm booking #${b.booking_id}`}
+          <Button size="sm" className="whitespace-nowrap !px-2" onClick={() => openConfirmModal(b)} aria-label={`Confirm booking #${b.booking_id}`}
             icon={<CheckCircle aria-hidden="true" className="h-4 w-4" />}>Confirm</Button>
         </span>
       ) : b.service_job_id ? <span className="ae-tabular whitespace-nowrap text-sm text-ink-muted">Job #{b.service_job_id}</span> : <span className="text-ink-muted">—</span>
@@ -202,20 +198,18 @@ export default function ServiceBookingsStaffPage() {
               title: 'No service bookings yet',
               message: role === 'technician' ? 'No bookings have been assigned to you yet.' : 'No online service bookings have been made yet.' } })} />
             : (
-              <DataTable caption="Service bookings" columns={columns} rows={bookings} rowKey={(b) => b.booking_id} minTableWidth={760}
+              <DataTable caption="Service bookings" columns={columns} rows={bookings} rowKey={(b) => b.booking_id}
                 onRowClick={(b) => setDetailBooking(b)} rowLabel={(b) => `View booking #${b.booking_id} for ${b.customer_name}`}
-                footer={(
-                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-                    <span className="ae-tabular text-sm text-ink-muted">{rangeText(page, pageSize, total, 'bookings')}</span>
-                    <Pagination page={page} pages={totalPages} onChange={setPage} />
-                  </div>
-                )} />
+                footer={<ListFooter page={page} pageSize={pageSize} total={total} noun="bookings" onPage={setPage} />} />
             )}
 
-      <Drawer open={Boolean(d)} onClose={() => setDetailBooking(null)} title={d ? `Booking #${d.booking_id}` : ''}
-        footer={d && canConfirm(d) ? (
-          <SlantButton className="w-full justify-center" onClick={() => { setDetailBooking(null); openConfirmModal(d); }}>Confirm this booking</SlantButton>
-        ) : undefined}>
+      <Modal open={Boolean(d)} onClose={() => setDetailBooking(null)} size="md" eyebrow="Service booking" title={d ? `Booking #${d.booking_id}` : ''}
+        footer={d && (
+          <>
+            <SlantButton variant="outline" arrow={false} onClick={() => setDetailBooking(null)}>Close</SlantButton>
+            {canConfirm(d) && <SlantButton onClick={() => { setDetailBooking(null); openConfirmModal(d); }}>Confirm this booking</SlantButton>}
+          </>
+        )}>
         {d && (
           <div className="space-y-5">
             <StatusBadge status={d.status} />
@@ -256,7 +250,7 @@ export default function ServiceBookingsStaffPage() {
             )}
           </div>
         )}
-      </Drawer>
+      </Modal>
 
       <Modal open={Boolean(c)} onClose={closeConfirmModal} size="md" title="Confirm service booking" dismissible={!confirming}
         description={c ? `Assign a technician to booking #${c.booking_id}. This will create a service job and update the booking status to Confirmed.` : ''}

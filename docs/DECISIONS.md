@@ -376,3 +376,12 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **Not added:** confirmations for actions that never had one (Hide review, trade-in Review/Make offer, restock, removing a part, confirming a booking already has its own dialog). Existing confirmations (deactivate/delete staff) keep their wording in the kit dialog.
 - **Access unavailable:** the page is rebuilt; the rule stays: a role that opens a module it cannot use is redirected to its home page, and only an account with no modules sees this page.
 - **Kit DataTable:** measures again after web fonts load.
+
+## November 29 — Phase 9c fixes
+
+- **Table or cards:** decided by a CSS container query (option a of the brief) because it is deterministic: table at 880px of content and wider, cards below; hide-when-narrow columns hidden by CSS under 1100px. Both views are rendered; the hidden one is display:none.
+- **Pagination:** lists whose endpoint has no total (or returns everything) read the whole list once and page in the browser so the count is exact; lists with an API total page on the server. The backend is unchanged.
+- **Staff forms:** inline validation replaces the browser bubbles; same rules (letter + number now checked in the browser, as the server already required).
+- **Service booking detail:** centred kit dialog instead of the side drawer, like the other detail dialogs.
+- **Test data:** pagination and behaviour checks ran on a throwaway copy of the local database (autoedge_demo_9cpag), dropped afterwards; the regular local database was not changed by this phase.
+
