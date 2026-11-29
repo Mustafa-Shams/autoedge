@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import { hasModuleAccess } from "../../utils/staffAccess";
-import { Plus, Clock, MessageSquare } from "lucide-react";
+import { Plus, Clock, MessageSquare, ChevronLeft } from "lucide-react";
 import { salesApi } from "../../api/salesApi";
 import { Alert, Button, DataTable, Pagination, SlantButton } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
@@ -134,6 +134,15 @@ export default function SalesPage() {
   });
 
   const totalPages = page + (sales.length > PAGE_SIZE ? 1 : 0);
+
+  if (receipt && isError) return (
+    <div className="max-w-4xl">
+      <PageHeader eyebrow="Sales" title={`Sale #${receipt}`}
+        back={<Link to="/sales" className="mb-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-ink-muted hover:text-ink">
+          <ChevronLeft aria-hidden="true" className="h-4 w-4" />Back to sales</Link>} />
+      <ErrorState message={loadErrorText("this sale")} onRetry={() => refetch()} />
+    </div>
+  );
 
   return (
     <div>

@@ -97,7 +97,7 @@ export default function EnquiriesPage() {
     { key: 'status', label: 'Status', render: (enq) => <StatusBadge status={enq.status} /> },
     { key: 'assigned_name', label: 'Assigned', nowrap: true, render: (enq) => enq.assigned_name || (
       <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-        <Button size="sm" variant="ghost" className="whitespace-nowrap !px-2" onClick={(e) => handleAssignToMe(enq.enquiry_id, e)} aria-label={`Assign "${enq.subject}" to me`} icon={<UserPlus aria-hidden="true" className="h-4 w-4" />}>Assign to me
+        <Button size="sm" variant="ghost" className="whitespace-nowrap !px-2" onClick={(e) => handleAssignToMe(enq.enquiry_id, e)} aria-label={`Assign to me: ${enq.subject}`} icon={<UserPlus aria-hidden="true" className="h-4 w-4" />}>Assign
         </Button>
       </span>
     ) },

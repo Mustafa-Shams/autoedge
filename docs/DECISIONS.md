@@ -367,3 +367,4 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **Disabled slanted buttons are clearly faded in the kit** (opacity 0.45). This also applies to disabled slanted buttons in the storefront, so both apps match.
 - **Thread box:** fits short threads (three messages or fewer); longer threads scroll inside and open at the newest message.
 - **Today dates:** only bare YYYY-MM-DD dates inside backend task text are reformatted in the frontend; the backend is untouched.
+- **9b fixes 2:** the Enquiries row action reads "Assign" (icon + accessible name "Assign to me: <subject>") so the table fits at 1280. The Today date check used one temporary local test drive (#6), deleted after the screenshots.

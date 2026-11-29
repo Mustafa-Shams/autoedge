@@ -576,3 +576,4 @@ Pages: Today; Deals (list + detail with timeline); Test drives (list + form); Sa
 - **Today:** a bare ISO date inside backend-written task text shows as "Dec 3, 2026" (`formatBareDatesInText` through `displayDates`/`apiDate`, calendar day, no zone shift; Vitest). Other backend text is untouched.
 - **Enquiry thread:** up to three messages the box fits its content; longer threads scroll inside the box (never the page) and open at the newest message with the top edge in view.
 - **Disabled slanted buttons** (kit, both apps): opacity 0.45 with a not-allowed cursor and `aria-disabled`; full colour once enabled (Send reply, Decline).
+- **9b fixes 2:** Enquiries is a table again at 1280 (row action "Assign" with an icon, accessible name "Assign to me: <subject>"); the sale receipt error page follows the detail pattern ("Back to sales", "Sale #<id>", error with Retry).
