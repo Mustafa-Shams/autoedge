@@ -1,39 +1,25 @@
-import ModalOverlay from './ModalOverlay';
-import { X } from "lucide-react";
+import { AlertTriangle, Info } from "lucide-react";
+import { Modal, SlantButton } from "../../ui/kit";
 
-export default function ConfirmDialog({ isOpen, title, message, onConfirm, onCancel, confirmLabel = "Confirm", danger = false }) {
-  if (!isOpen) return null;
-
+/*
+ * ConfirmDialog (staff) — Phase 9a: the kit Modal (focus trap, Esc, focus returns to the opener). The kit footer
+ * sizes buttons to their labels and stacks them below 480px with the primary on top. Same props as before;
+ * `isLoading` (optional) keeps it open and disables both buttons.
+ */
+export default function ConfirmDialog({ isOpen, title, message, onConfirm, onCancel, confirmLabel = "Confirm", cancelLabel = "Cancel", danger = false, isLoading = false }) {
+  const Icon = danger ? AlertTriangle : Info;
   return (
-    <ModalOverlay onDismiss={onCancel} aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="bg-bg-card border border-bg-border rounded-xl p-6 w-full max-w-md shadow-2xl">
-        <div className="flex items-start justify-between mb-4">
-          <h3 className="text-lg font-semibold text-text-primary">{title}</h3>
-          <button aria-label="Close dialog" onClick={onCancel} className="text-text-muted hover:text-text-primary">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <p className="text-sm text-text-secondary mb-6">{message}</p>
-        <div className="flex gap-3 justify-end">
-          <button
-            onClick={onCancel}
-            className="px-4 py-2 rounded-lg text-sm border border-bg-border text-text-secondary hover:bg-bg-elevated transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            className={`px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors ${
-              danger
-                ? "bg-status-cancelled hover:bg-red-600"
-                : "bg-accent-blue-strong hover:bg-accent-blue-strong-hover"
-            }`}
-          >
-            {confirmLabel}
-          </button>
-        </div>
+    <Modal open={isOpen} onClose={isLoading ? undefined : onCancel} title={title} size="md" dismissible={!isLoading} escClose={!isLoading}
+      footer={(
+        <>
+          <SlantButton variant="outline" arrow={false} onClick={onCancel} disabled={isLoading}>{cancelLabel}</SlantButton>
+          <SlantButton onClick={onConfirm} loading={isLoading} loadingLabel="Working…">{confirmLabel}</SlantButton>
+        </>
+      )}>
+      <div className="flex items-start gap-3">
+        <Icon aria-hidden="true" className={`mt-0.5 h-6 w-6 shrink-0 ${danger ? "text-danger" : "text-info"}`} />
+        <p className="text-base leading-relaxed text-ink">{message || title}</p>
       </div>
-    </ModalOverlay>
+    </Modal>
   );
 }
-

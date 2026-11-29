@@ -32,8 +32,9 @@ export default function PageWrapper() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-bg-primary">
-      {sidebarOpen && <ModalOverlay aria-label="Staff navigation" className="bg-black/60"
+    <div className="min-h-screen bg-paper text-ink">
+      {/* Below 1024px the sidebar is a drawer (modal dialog: focus stays inside, Esc and the backdrop close it). */}
+      {sidebarOpen && <ModalOverlay aria-label="Staff navigation" className="ae-staff-drawer bg-black/60"
         onDismiss={() => setSidebarOpen(false)} onClick={e => { if (e.target === e.currentTarget) setSidebarOpen(false); }}>
         <Sidebar onClose={() => setSidebarOpen(false)} />
       </ModalOverlay>}
@@ -44,9 +45,9 @@ export default function PageWrapper() {
       {/* Topbar */}
       <Topbar onMenuClick={() => setSidebarOpen(true)} />
 
-      {/* Main content */}
-      <main className="lg:ml-60 pt-16 min-h-screen">
-        <div className="p-4 sm:p-6"><ModuleTabs pathname={location.pathname} /><ErrorBoundary key={location.key}><Outlet /></ErrorBoundary></div>
+      {/* Main content (white) */}
+      <main id="main" className="min-h-screen pt-16 lg:ml-64">
+        <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8"><ModuleTabs pathname={location.pathname} /><ErrorBoundary key={location.key}><Outlet /></ErrorBoundary></div>
       </main>
     </div>
   );

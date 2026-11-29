@@ -17,6 +17,8 @@ import {
 import { vehiclesApi } from "../../api/vehiclesApi";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import BackButton from "../../components/common/BackButton";
+import PageHeader from "../../components/common/PageHeader";
+import { Alert, SlantButton } from "../../ui/kit";
 
 const CONDITION_TYPES = ["New", "Used", "Certified"];
 const FUEL_TYPES = ["Petrol", "Diesel", "Electric", "Hybrid"];
@@ -260,25 +262,18 @@ export default function VehicleFormPage() {
 
   return (
 
-      <div className="max-w-3xl space-y-5">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <BackButton fallback={isEdit ? `/vehicles/${id}` : "/vehicles"} label="Back" />
-          <h2 className="text-2xl font-bold text-text-primary">
-            {isEdit ? "Edit Vehicle" : "Add New Vehicle"}
-          </h2>
-        </div>
+      <div className="max-w-4xl">
+        <PageHeader back={<BackButton fallback={isEdit ? `/vehicles/${id}` : "/vehicles"} label="Back" className="mb-2" />}
+          eyebrow="Inventory" title={isEdit ? "Edit Vehicle" : "Add New Vehicle"} />
 
         {/* Form */}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="bg-bg-card border border-bg-border rounded-xl p-6 space-y-6"
+          className="space-y-8 rounded-ae border border-line bg-surface p-5 sm:p-8"
         >
           {/* Basic Info */}
           <div>
-            <h3 className="text-sm font-semibold text-text-primary mb-3 uppercase tracking-wide">
-              Basic Information
-            </h3>
+            <h2 className="ae-display mb-4 text-xl uppercase text-ink">Basic Information</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <Field label="Make" error={errors.make?.message}>
                 <input {...register("make", { required: "Make is required" })} placeholder="Toyota" className="input" />
@@ -286,10 +281,10 @@ export default function VehicleFormPage() {
               <Field label="Model" error={errors.model?.message}>
                 <input {...register("model", { required: "Model is required" })} placeholder="Camry" className="input" />
               </Field>
-              <Field label="Year" error={errors.year?.message}>
+              <Field label="Year" error={errors.year ? (errors.year.message || "Enter a year between 1900 and 2100.") : undefined}>
                 <input type="number" {...register("year", { required: true, min: 1900, max: 2100, valueAsNumber: true })} placeholder="2023" className="input" />
               </Field>
-              <Field label="Color">
+              <Field label="Colour">
                 <input {...register("color")} placeholder="Silver" className="input" />
               </Field>
               <Field label="Fuel Type">
@@ -334,9 +329,7 @@ export default function VehicleFormPage() {
 
           {/* Storefront Fields (P46) */}
           <div>
-            <h3 className="text-sm font-semibold text-text-primary mb-3 uppercase tracking-wide">
-              Storefront Details
-            </h3>
+            <h2 className="ae-display mb-4 text-xl uppercase text-ink">Storefront Details</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <Field label="Stock Quantity">
                 <input
@@ -384,9 +377,7 @@ export default function VehicleFormPage() {
 
           {/* ── Images Section (Decision #23) ────────────────────────── */}
           <div>
-            <h3 className="text-sm font-semibold text-text-primary mb-3 uppercase tracking-wide">
-              Images
-            </h3>
+            <h2 className="ae-display mb-4 text-xl uppercase text-ink">Images</h2>
 
             {/* Main image URL with thumbnail */}
             <Field label="Main Image URL (cover photo)">
@@ -397,9 +388,9 @@ export default function VehicleFormPage() {
 
             {/* Additional images */}
             <div className="mt-5">
-              <label className="block text-xs font-medium uppercase tracking-wide text-text-muted mb-2">
-                Additional Image URLs ({imageUrls.length}/{MAX_ADDITIONAL})
-              </label>
+              <p className="ae-label mb-2 text-ink-muted">
+                Additional image URLs <span className="ae-tabular">({imageUrls.length} of {MAX_ADDITIONAL})</span>
+              </p>
 
               {/* Image list */}
               <div className="space-y-2">
@@ -428,15 +419,16 @@ export default function VehicleFormPage() {
                             onChange={(e) => setEditValue(e.target.value)}
                             className="flex-1 input text-xs py-1"
                             autoFocus
+                            aria-label={`Image ${i + 1} URL`}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") { e.preventDefault(); confirmEdit(i); }
                               if (e.key === "Escape") cancelEdit();
                             }}
                           />
-                          <button type="button" onClick={() => confirmEdit(i)} className="p-1 text-status-available hover:text-status-available/80">
+                          <button type="button" onClick={() => confirmEdit(i)} aria-label={`Save image ${i + 1} URL`} className="inline-flex h-9 w-9 items-center justify-center text-status-available hover:text-status-available/80">
                             <Check className="w-3.5 h-3.5" />
                           </button>
-                          <button type="button" onClick={cancelEdit} className="p-1 text-text-muted hover:text-text-secondary">
+                          <button type="button" onClick={cancelEdit} aria-label="Cancel editing" className="inline-flex h-9 w-9 items-center justify-center text-text-muted hover:text-text-secondary">
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -450,13 +442,13 @@ export default function VehicleFormPage() {
 
                     {/* Actions */}
                     {editingIndex !== i && (
-                      <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-0.5">
                         {/* Make main */}
                         <button
                           type="button"
                           onClick={() => makeMain(i)}
-                          className="p-1.5 text-text-muted hover:text-amber-400 transition-colors"
-                          title="Make this the main image"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-amber-400 transition-colors"
+                          title="Make this the main image" aria-label={`Make this the main image, image ${i + 1}`}
                         >
                           <Star className="w-3.5 h-3.5" />
                         </button>
@@ -464,8 +456,8 @@ export default function VehicleFormPage() {
                         <button
                           type="button"
                           onClick={() => startEdit(i)}
-                          className="p-1.5 text-text-muted hover:text-accent-blue transition-colors"
-                          title="Edit URL"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-accent-blue transition-colors"
+                          title="Edit URL" aria-label={`Edit URL, image ${i + 1}`}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -474,8 +466,8 @@ export default function VehicleFormPage() {
                           type="button"
                           onClick={() => moveImage(i, -1)}
                           disabled={i === 0}
-                          className="p-1.5 text-text-muted hover:text-text-primary disabled:opacity-30 transition-colors"
-                          title="Move up"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-text-primary disabled:opacity-30 transition-colors"
+                          title="Move up" aria-label={`Move up, image ${i + 1}`}
                         >
                           <ChevronUp className="w-3.5 h-3.5" />
                         </button>
@@ -484,19 +476,19 @@ export default function VehicleFormPage() {
                           type="button"
                           onClick={() => moveImage(i, 1)}
                           disabled={i === imageUrls.length - 1}
-                          className="p-1.5 text-text-muted hover:text-text-primary disabled:opacity-30 transition-colors"
-                          title="Move down"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-text-primary disabled:opacity-30 transition-colors"
+                          title="Move down" aria-label={`Move down, image ${i + 1}`}
                         >
                           <ChevronDown className="w-3.5 h-3.5" />
                         </button>
                         {/* Delete */}
                         {deleteConfirm === i ? (
                           <div className="flex items-center gap-1 ml-1">
-                            <span className="text-[10px] text-status-cancelled">Delete?</span>
-                            <button type="button" onClick={() => removeImageUrl(i)} className="p-1 text-status-cancelled hover:text-status-cancelled/80">
+                            <span className="text-xs font-semibold text-status-cancelled">Delete?</span>
+                            <button type="button" onClick={() => removeImageUrl(i)} aria-label={`Confirm delete image ${i + 1}`} className="inline-flex h-9 w-9 items-center justify-center text-status-cancelled hover:text-status-cancelled/80">
                               <Check className="w-3.5 h-3.5" />
                             </button>
-                            <button type="button" onClick={() => setDeleteConfirm(null)} className="p-1 text-text-muted hover:text-text-secondary">
+                            <button type="button" onClick={() => setDeleteConfirm(null)} aria-label="Keep image" className="inline-flex h-9 w-9 items-center justify-center text-text-muted hover:text-text-secondary">
                               <X className="w-3.5 h-3.5" />
                             </button>
                           </div>
@@ -504,8 +496,8 @@ export default function VehicleFormPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteConfirm(i)}
-                            className="p-1.5 text-text-muted hover:text-status-cancelled transition-colors"
-                            title="Delete"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-text-muted hover:text-status-cancelled transition-colors"
+                            title="Delete" aria-label={`Delete, image ${i + 1}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -524,6 +516,7 @@ export default function VehicleFormPage() {
                       value={newImageUrl}
                       onChange={(e) => { setNewImageUrl(e.target.value); setUrlError(""); }}
                       placeholder="Paste image URL here..."
+                      aria-label="New image URL"
                       className="flex-1 input"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -536,7 +529,7 @@ export default function VehicleFormPage() {
                       type="button"
                       onClick={addImageUrl}
                       disabled={!newImageUrl.trim()}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm bg-bg-elevated border border-bg-border text-text-secondary hover:bg-bg-border disabled:opacity-40 transition-colors"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-ae-sm border border-ink px-4 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white disabled:opacity-40"
                     >
                       <Plus className="w-4 h-4" /> Add
                     </button>
@@ -546,13 +539,13 @@ export default function VehicleFormPage() {
 
               {/* URL validation error */}
               {urlError && (
-                <p className="text-xs text-status-cancelled mt-1">{urlError}</p>
+                <p className="mt-1.5 flex items-center gap-1.5 text-sm text-danger" role="alert"><AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />{urlError}</p>
               )}
 
               {/* Pending URL warning */}
               {newImageUrl.trim() && !urlError && (
-                <div className="flex items-center gap-1.5 mt-1.5 text-xs text-amber-400">
-                  <AlertTriangle className="w-3.5 h-3.5" />
+                <div className="mt-1.5 flex items-center gap-1.5 text-sm text-warning">
+                  <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
                   <span>This URL will be auto-added when you save.</span>
                 </div>
               )}
@@ -566,30 +559,16 @@ export default function VehicleFormPage() {
 
           {/* Error messages */}
           {(mutation.isError || imageSaveError) && (
-            <p className="text-sm text-status-cancelled">
-              {imageSaveError || mutation.error?.response?.data?.detail || "An error occurred."}
-            </p>
+            <Alert tone="error">
+              {imageSaveError || (typeof mutation.error?.response?.data?.detail === "string" ? mutation.error.response.data.detail : "") || "An error occurred."}
+            </Alert>
           )}
 
-          <div className="flex gap-3 justify-end pt-2">
-            <button
-              type="button"
-              onClick={() => navigate(isEdit ? `/vehicles/${id}` : "/vehicles")}
-              className="px-4 py-2 rounded-lg text-sm border border-bg-border text-text-secondary hover:bg-bg-elevated"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving || mutation.isPending}
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white disabled:opacity-60"
-            >
-              {saving || mutation.isPending
-                ? "Saving..."
-                : isEdit
-                ? "Update Vehicle"
-                : "Add Vehicle"}
-            </button>
+          <div className="flex flex-col-reverse gap-4 border-t border-line pt-6 sm:flex-row sm:justify-end">
+            <SlantButton variant="outline" arrow={false} onClick={() => navigate(isEdit ? `/vehicles/${id}` : "/vehicles")} className="justify-center">Cancel</SlantButton>
+            <SlantButton type="submit" loading={saving || mutation.isPending} loadingLabel="Saving..." className="justify-center">
+              {isEdit ? "Update Vehicle" : "Add Vehicle"}
+            </SlantButton>
           </div>
         </form>
       </div>
@@ -627,7 +606,7 @@ function MainImagePreview({ getValues }) {
           onError={(e) => { e.target.style.display = "none"; }}
         />
       </div>
-      <span className="text-[10px] text-text-muted">Main image preview</span>
+      <span className="text-xs text-ink-muted">Main image preview</span>
     </div>
   );
 }
@@ -637,11 +616,15 @@ function MainImagePreview({ getValues }) {
 function Field({ label, error, children }) {
   return (
     <div>
-      <label className="block text-xs font-medium uppercase tracking-wide text-text-muted mb-1.5">
-        {label}
+      <label className="block">
+        <span className="ae-label mb-1.5 block text-ink-muted">{label}</span>
+        {children}
       </label>
-      {children}
-      {error && <p className="text-xs text-status-cancelled mt-1">{error}</p>}
+      {error && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-danger" role="alert">
+          <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />{error}
+        </p>
+      )}
     </div>
   );
 }

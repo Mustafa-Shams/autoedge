@@ -1,9 +1,9 @@
 /**
  * BackButton — navigates to the previous page, or to a fallback route
- * if there's no browser history to go back to.
+ * if there's no browser history to go back to. (Phase 9a: kit label link, 44px target.)
  */
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 export default function BackButton({ fallback = "/", label = "Back", className = "", onClick }) {
   const navigate = useNavigate();
@@ -22,9 +22,9 @@ export default function BackButton({ fallback = "/", label = "Back", className =
     <button
       type="button"
       onClick={handleClick}
-      className={`inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors ${className}`}
+      className={`ae-label inline-flex min-h-[44px] items-center gap-1.5 text-ink-muted transition-colors hover:text-accent ${className}`}
     >
-      <ArrowLeft className="w-4 h-4" />
+      <ChevronLeft aria-hidden="true" className="h-4 w-4" />
       {label}
     </button>
   );

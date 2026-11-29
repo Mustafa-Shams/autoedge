@@ -489,3 +489,54 @@ Kit dialog footer sizes buttons to their labels (stack below 480px). Shared `.ae
 ### 18.5 Phase 8c
 
 Confirm dialogs at medium width (buttons side by side from 480px); phone dialogs are content-height bottom sheets. Lining numerals on the whole document. `formatAccountTime` for API clock strings; `formatPurchaseDate` for purchase cards. Converted badge = success; receipts use StatusBadge. Purchase terms in an `.ae-disclosure` (chevron, Show/Hide). Wishlist stock badge from the kit. See DECISIONS.md.
+
+## 19. Staff portal (`frontend/`) — Phase 9 audit and plan
+
+Direction: no earlier decision fixed the staff look beyond "light theme with the same tokens, left sidebar grouped as today" (section 4.3), so the owner's default applies: **night sidebar with the shield lockup, white content area, red active marker**, slanted buttons (split primary), Playfair page titles with lining numerals, Inter everywhere else; tabular figures only on the sans font (tables, money).
+
+### 19.1 Pages and roles (routes unchanged)
+
+Roles: M manager, S sales_executive, T technician, R receptionist (route guards in `router/AppRouter.jsx`, menu filtered by `hasModuleAccess`).
+
+| Route | Page | Roles | Phase |
+|---|---|---|---|
+| /login | LoginPage | public | 9a |
+| /change-password | ChangePasswordPage | signed in | 9a |
+| shell (sidebar, top bar, module tabs) | PageWrapper / Sidebar / Topbar | all | 9a |
+| /dashboard | DashboardPage (KPIs, monthly revenue chart, top sales staff) | M | 9a |
+| /vehicles, /vehicles/:id, /vehicles/new, /vehicles/:id/edit | VehiclesPage, VehicleDetailPage (delete: M), VehicleFormPage (M, S) | all / M S | 9a (model page) |
+| /today | TodayPage (task queue) | all | 9b |
+| /customers (+ new, :id/edit) | CustomersPage, CustomerFormPage | M S R | 9b |
+| /test-drives (+ new, :id/edit) | TestDrivesPage, TestDriveFormPage | M S R | 9b |
+| /deals, /deals/:id | DealsPage | M S | 9b |
+| /sales, /sales/new | SalesPage, SaleFormPage (+ SalesAssistance) | M S | 9b |
+| /reservations | ReservationsStaffPage | M S R | 9b |
+| /service (+ new, :id/edit) | ServicePage, ServiceFormPage | M T R (edit M T) | 9b |
+| /service-bookings | ServiceBookingsStaffPage | M T R | 9b |
+| /commissions | CommissionsPage (+ CommissionLineChart) | M S | 9b |
+| /trade-ins | TradeInsPage (+ AcquisitionPanel) | M S | 9b |
+| /restock-priority | RestockPriorityPage | M S | 9b |
+| /reviews | ReviewModerationPage | M | 9b |
+| /enquiries, /enquiries/:id | EnquiriesPage, EnquiryThreadPage | M S R | 9b |
+| /email-log | EmailLogPage | M | 9b |
+| /staff (+ new, :id, :id/edit, technicians/:id) | StaffPage, StaffDetailPage, StaffFormPage, TechnicianDetailPage | M | 9b |
+| /access-unavailable | inline message | signed in | 9b |
+
+### 19.2 Shared patterns (built once in 9a)
+
+- **Kit (packages/ui-kit, synced):** `DataTable` (sticky header, hairline rows, hover, right-aligned tabular money, sortable headers with aria-sort, keyboard-openable rows, card list below 768px when more than four columns), `StatCard` (serif value with lining numerals), `EmptyState`, helpers `nextSort / ariaSort / usesCardList / rangeText / pageWindow` (Vitest), `utils/displayDates.js` (one display format for both apps; Vitest). Existing kit pieces used: SlantButton, Input/PasswordInput (underline on login), boxed `.input` look, Modal, Alert, Toast, Badge, Skeleton, IconButton, Pagination, Logo.
+- **Staff components (frontend/src/components):** `PageHeader` (single serif h1, eyebrow, description, actions), `FilterBar` + `SearchField` + `FilterSelect`, `ErrorState` (Alert + Retry), and the legacy components rebuilt with the same props so 9b pages inherit them: `DataTable` (→ kit DataTable + Pagination), `StatusBadge` (kit Badge, icon + text), `EmptyState`, `LoadingSpinner` (skeleton rows), `ConfirmDialog` (kit Modal), `BackButton`, `ErrorBoundary`.
+- **Palette switch:** the legacy Tailwind names (`bg-*`, `text-*`, `accent-blue*`, `status-*`) point at the light palette; old light "-400" text shades are darkened, so 9b pages are already light and readable before their rebuild.
+
+### 19.3 Problems found (before 9a)
+
+- Dark theme throughout; blue accent; emoji-free but icon-only buttons in places (image list actions had only `title`).
+- Two titles per page (the top bar rendered an `h1` and most pages another heading); top bar titles only for 7 routes ("AutoEdge" elsewhere). Several pages have no `h1`, `DealsPage` has two.
+- Dates through `new Date(x).toLocale…` (naive UTC read as local time) in `utils/formatters.js` and 36 direct calls; `hour: "2-digit"` gave "09:00 AM".
+- Lists had no error state (a failed load looked like an empty list); vehicle delete failures were silent.
+- Form labels not associated with inputs (VehicleFormPage `Field`), errors text-only.
+- Leftover Vite template CSS (`App.css`, not imported).
+
+### 19.4 9a as built
+
+Shell (night sidebar with Logo lockup, red left marker on the active item, module search, user block; drawer below 1024px; white top bar with the section title as plain text, user name, role badge, Logout), Login and Change password (storefront split layout, wrong credentials on the password field with an icon), Dashboard (kit StatCards, recoloured charts, per-widget loading / empty / error with Retry), Vehicles list / detail / form (DataTable, FilterBar, page-size select and page buttons, publish toggle with a Toast, delete confirmation in the kit Modal with an error Alert when the delete fails). `formatters.formatDate/formatDateTime` now use `displayDates` ("Nov 28, 2026" / "Nov 28, 2026, 4:53 PM", local time), so every page that used them is converted.

@@ -1,35 +1,40 @@
-const STATUS_STYLES = {
-  // Vehicle status
-  Available: "bg-status-available/20 text-status-available",
-  Reserved: "bg-status-reserved/20 text-status-reserved",
-  Sold: "bg-status-sold/20 text-status-sold",
+/*
+ * StatusBadge (staff) — Phase 9a: kit Badge with an icon plus the status text for every status (never colour
+ * alone). Same prop and the same status names as before; unknown statuses are neutral with an info icon.
+ */
+import { CheckCircle2, Clock, Info, XCircle, Ban, Star, Eye } from "lucide-react";
+import { Badge } from "../../ui/kit";
+
+const T = {
+  good: { tone: "success", icon: CheckCircle2 },
+  wait: { tone: "warning", icon: Clock },
+  info: { tone: "info", icon: Info },
+  bad: { tone: "danger", icon: XCircle },
+  stop: { tone: "neutral", icon: Ban },
+  star: { tone: "accent", icon: Star },
+  seen: { tone: "info", icon: Eye },
+};
+
+const STATUS = {
+  // Vehicles
+  Available: T.good, Reserved: T.wait, Sold: T.star,
   // General
-  Pending: "bg-status-reserved/20 text-status-reserved",
-  Completed: "bg-status-available/20 text-status-available",
-  Cancelled: "bg-status-cancelled/20 text-status-cancelled",
-  "In Progress": "bg-status-scheduled/20 text-status-scheduled",
-  // Test drive status
-  Scheduled: "bg-status-scheduled/20 text-status-scheduled",
-  "No-Show": "bg-status-cancelled/20 text-status-cancelled",
-  // Lead status
-  New: "bg-bg-elevated text-text-secondary",
-  Interested: "bg-accent-blue/20 text-accent-blue",
-  Hot: "bg-status-reserved/20 text-status-reserved",
-  Converted: "bg-status-available/20 text-status-available",
-  Lost: "bg-status-cancelled/20 text-status-cancelled",
-  // Commission status
-  Approved: "bg-status-scheduled/20 text-status-scheduled",
-  Paid: "bg-status-available/20 text-status-available",
+  Pending: T.wait, Completed: T.good, Cancelled: T.bad, "In Progress": T.info,
+  // Test drives
+  Scheduled: T.info, "No-Show": T.bad, Requested: T.wait, Confirmed: T.info, Declined: T.bad,
+  // Leads
+  New: T.info, Interested: T.seen, Hot: T.wait, Converted: T.good, Lost: T.stop,
+  // Commissions
+  Approved: T.info, Paid: T.good,
 };
 
 export default function StatusBadge({ status }) {
-  const style = STATUS_STYLES[status] ?? "bg-bg-elevated text-text-muted";
+  if (!status) return null;
+  const s = STATUS[status] || T.info;
+  const Icon = s.icon;
   return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${style}`}
-    >
-      {status}
-    </span>
+    <Badge tone={s.tone} icon={false} className="whitespace-nowrap">
+      <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />{status}
+    </Badge>
   );
 }
-

@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Filter, Eye, EyeOff, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Eye, EyeOff, ChevronLeft, ChevronRight } from "lucide-react";
 import { vehiclesApi } from "../../api/vehiclesApi";
 import { useDebounce } from "../../hooks/useDebounce";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
+import ErrorState from "../../components/common/ErrorState";
+import PageHeader from "../../components/common/PageHeader";
+import FilterBar, { FilterSelect, SearchField } from "../../components/common/FilterBar";
+import { Badge, DataTable, IconButton, SlantButton, Toast, pageWindow, rangeText } from "../../ui/kit";
 import { hasModuleAccess } from "../../utils/staffAccess";
 import { useAuth } from "../../hooks/useAuth";
 import { formatCurrency } from "../../utils/formatters";
@@ -27,7 +31,7 @@ export default function VehiclesPage() {
   // Debounce search so we don't fire on every keystroke
   const debouncedSearch = useDebounce(search, 400);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["vehicles", debouncedSearch, statusFilter, page, pageSize, sort],
     queryFn: () =>
       vehiclesApi.list({
@@ -47,17 +51,16 @@ export default function VehiclesPage() {
   const canEdit = hasModuleAccess(user, "vehicles", true);
   const canAdd = canEdit;
 
-  // Range display
-  const rangeStart = totalVehicles === 0 ? 0 : (page - 1) * pageSize + 1;
-  const rangeEnd = Math.min(page * pageSize, totalVehicles);
-
   // Published toggle mutation
+  const [toast, setToast] = useState(null);
   const togglePublishMutation = useMutation({
     mutationFn: ({ vehicleId, is_published }) =>
       vehiclesApi.update(vehicleId, { is_published }),
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      setToast({ tone: "success", text: vars.is_published ? "The vehicle is now live on the storefront." : "The vehicle is now hidden from the storefront." });
     },
+    onError: () => setToast({ tone: "error", text: "The storefront visibility could not be changed. Try again." }),
   });
 
   function handleTogglePublish(e, vehicle) {
@@ -68,268 +71,95 @@ export default function VehiclesPage() {
     });
   }
 
-  // Page numbers to display (window of up to 5 centered on current)
-  function getPageNumbers() {
-    const pages = [];
-    let start = Math.max(1, page - 2);
-    let end = Math.min(totalPages, start + 4);
-    start = Math.max(1, end - 4);
-    for (let i = start; i <= end; i++) pages.push(i);
-    return pages;
-  }
-
-  // Build columns with Stock and Published
-  const COLUMNS = [
-    { key: "make", label: "Make" },
-    { key: "model", label: "Model" },
-    { key: "year", label: "Year", width: 80 },
-    { key: "color", label: "Color" },
-    { key: "condition_type", label: "Condition" },
-    {
-      key: "price",
-      label: "Price",
-      render: (val) => formatCurrency(val),
-    },
-    {
-      key: "stock_quantity",
-      label: "Stock",
-      width: 70,
-      render: (val) => (
-        <span
-          className={`text-sm font-semibold ${
-            val === 0
-              ? "text-status-cancelled"
-              : val <= 3
-              ? "text-yellow-400"
-              : "text-status-available"
-          }`}
-        >
-          {val}
+  const vehicleName = (v) => `${v.year} ${v.make} ${v.model}`;
+  const columns = [
+    { key: "make", label: "Make", sortable: true, primary: true,
+      render: (v) => <span className="font-semibold">{v.make}</span> },
+    { key: "model", label: "Model", sortable: true },
+    { key: "year", label: "Year", sortable: true, width: 80, align: "right" },
+    { key: "color", label: "Colour", sortable: true, render: (v) => v.color || "—" },
+    { key: "condition_type", label: "Condition", sortable: true },
+    { key: "price", label: "Price", sortable: true, align: "right", nowrap: true, render: (v) => formatCurrency(v.price) },
+    { key: "stock_quantity", label: "Stock", sortable: true, align: "right", width: 80,
+      render: (v) => (
+        <span className={v.stock_quantity === 0 ? "font-semibold text-danger" : v.stock_quantity <= 3 ? "font-semibold text-warning" : "font-semibold text-ink"}>
+          {v.stock_quantity}{v.stock_quantity === 0 && <span className="sr-only"> (out of stock)</span>}
         </span>
-      ),
-    },
-    {
-      key: "status",
-      label: "Status",
-      render: (val, vehicle) => (
+      ) },
+    { key: "status", label: "Status", sortable: true,
+      render: (v) => (
         <div className="flex flex-wrap items-center gap-1.5">
-          <StatusBadge status={val} />
-          {vehicle.active_reservation_count > 0 && (
-            <span className="rounded bg-status-reserved/15 px-2 py-0.5 text-xs text-status-reserved">
-              Reserved: {vehicle.active_reservation_count}
-            </span>
-          )}
+          <StatusBadge status={v.status} />
+          {v.active_reservation_count > 0 && <Badge tone="warning" icon={false}>Reserved: {v.active_reservation_count}</Badge>}
         </div>
-      ),
-    },
-    ...(canEdit
-      ? [
-          {
-            key: "is_published",
-            label: "Published",
-            width: 90,
-            render: (val, row) => (
-              <button
-                onClick={(e) => handleTogglePublish(e, row)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  val
-                    ? "bg-status-available/15 text-status-available hover:bg-status-available/25"
-                    : "bg-bg-elevated text-text-muted hover:bg-bg-border"
-                }`}
-                title={val ? "Click to unpublish" : "Click to publish"}
-              >
-                {val ? (
-                  <>
-                    <Eye className="w-3.5 h-3.5" /> Live
-                  </>
-                ) : (
-                  <>
-                    <EyeOff className="w-3.5 h-3.5" /> Hidden
-                  </>
-                )}
-              </button>
-            ),
-          },
-        ]
-      : []),
+      ) },
+    { key: "is_published", label: "Storefront", sortable: true, hidden: !canEdit, width: 120,
+      render: (v) => (
+        <button type="button" onClick={(e) => handleTogglePublish(e, v)} aria-pressed={Boolean(v.is_published)}
+          aria-label={`${v.is_published ? "Hide" : "Publish"} ${vehicleName(v)} ${v.is_published ? "from" : "on"} the storefront`}
+          title={v.is_published ? "Click to unpublish" : "Click to publish"}
+          className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-ae-sm border px-2.5 text-xs font-semibold transition-colors ${
+            v.is_published ? "border-success/30 bg-success/10 text-success hover:bg-success/15" : "border-line bg-ink/[0.04] text-ink-muted hover:border-ink"}`}>
+          {v.is_published ? <><Eye aria-hidden="true" className="h-3.5 w-3.5" /> Live</> : <><EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> Hidden</>}
+        </button>
+      ) },
   ];
 
   return (
+    <div>
+      <PageHeader eyebrow="Inventory" title="Vehicle inventory" description="Manage all vehicles in the showroom"
+        actions={canAdd && (
+          <SlantButton onClick={() => navigate("/vehicles/new")}><Plus aria-hidden="true" className="h-4 w-4" />Add Vehicle</SlantButton>
+        )} />
 
-      <div className="space-y-5">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold text-text-primary">
-              Vehicle Inventory
-            </h2>
-            <p className="text-sm text-text-secondary mt-0.5">
-              Manage all vehicles in the showroom
-            </p>
-          </div>
-          {canAdd && (
-            <button
-              onClick={() => navigate("/vehicles/new")}
-              className="flex items-center gap-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Add Vehicle
-            </button>
-          )}
-        </div>
+      <FilterBar>
+        <SearchField id="vehicle-search" label="Search vehicles" placeholder="Search make, model, year, colour or VIN"
+          value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="max-w-md" />
+        <FilterSelect id="vehicle-status" label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s || "All statuses"}</option>)}
+        </FilterSelect>
+      </FilterBar>
 
-        {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-            <input
-              type="text"
-              placeholder="Search make, model, year, color or VIN"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              className="w-full bg-bg-elevated border border-bg-border text-text-primary rounded-lg pl-9 pr-3 py-2 text-sm placeholder-text-muted focus:outline-none focus:border-accent-blue"
-            />
-          </div>
-          <div className="relative">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="bg-bg-elevated border border-bg-border text-text-primary rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:border-accent-blue appearance-none cursor-pointer"
-            >
-              {STATUS_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s || "All Statuses"}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Table */}
-        {isLoading ? (
-          <LoadingSpinner />
-        ) : vehicles.length === 0 ? (
-          <EmptyState
-            title="No vehicles found"
-            message="Try adjusting your filters or add a new vehicle."
-          />
-        ) : (
-          <div className="bg-bg-card border border-bg-border rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-bg-border">
-                    {COLUMNS.map((col) => (
-                      <th
-                        key={col.key}
-                        className="text-left px-4 py-3 text-xs font-medium uppercase tracking-wide text-text-muted"
-                        style={col.width ? { width: col.width } : {}}
-                      >
-                        <button type="button" onClick={() => {
-                          setSort({ key: col.key, direction: sort.key === col.key && sort.direction === "asc" ? "desc" : "asc" });
-                          setPage(1);
-                        }}>
-                          {col.label} {sort.key === col.key && (sort.direction === "asc" ? "↑" : "↓")}
-                        </button>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {vehicles.map((row, i) => (
-                    <tr
-                      key={row.vehicle_id ?? i}
-                      onClick={() => navigate(`/vehicles/${row.vehicle_id}`)}
-                      className={`border-b border-bg-border last:border-0 transition-colors ${
-                        i % 2 === 0 ? "bg-bg-card" : "bg-bg-elevated/30"
-                      } cursor-pointer hover:bg-bg-elevated`}
-                    >
-                      {COLUMNS.map((col) => (
-                        <td key={col.key} className="px-4 py-3 text-text-primary">
-                          {col.render ? col.render(row[col.key], row) : row[col.key]}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination Footer */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-bg-border">
-              {/* Showing info */}
-              <div className="flex items-center gap-4">
-                <span className="text-xs text-text-muted">
-                  Showing {rangeStart}–{rangeEnd} of {totalVehicles} vehicles
-                </span>
-                {/* Page size selector */}
-                <div className="flex items-center gap-1.5">
-                  <label className="text-xs text-text-muted" htmlFor="page-size">
-                    Per page:
-                  </label>
-                  <select
-                    id="page-size"
-                    value={pageSize}
-                    onChange={(e) => {
-                      setPageSize(Number(e.target.value));
-                      setPage(1);
-                    }}
-                    className="bg-bg-elevated border border-bg-border text-text-primary rounded-md px-2 py-1 text-xs focus:outline-none focus:border-accent-blue appearance-none cursor-pointer"
-                  >
-                    {PAGE_SIZE_OPTIONS.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
+      {isLoading ? (
+        <LoadingSpinner message="Loading vehicles…" rows={6} />
+      ) : isError ? (
+        <ErrorState message="The vehicle list could not load." onRetry={() => refetch()} />
+      ) : vehicles.length === 0 ? (
+        <EmptyState title="No vehicles found" message="Try adjusting your filters or add a new vehicle."
+          action={canAdd && !search && !statusFilter ? <SlantButton onClick={() => navigate("/vehicles/new")}>Add Vehicle</SlantButton> : undefined} />
+      ) : (
+        <DataTable caption="Vehicle inventory" columns={columns} rows={vehicles} rowKey={(v) => v.vehicle_id}
+          sort={sort} onSort={(next) => { setSort(next); setPage(1); }}
+          onRowClick={(v) => navigate(`/vehicles/${v.vehicle_id}`)} rowLabel={(v) => `Open ${vehicleName(v)}`}
+          footer={(
+            <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="ae-tabular text-sm text-ink-muted" aria-live="polite">{rangeText(page, pageSize, totalVehicles, "vehicles")}</span>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm text-ink-muted" htmlFor="page-size">Per page</label>
+                  <select id="page-size" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                    className="input min-h-[36px] w-auto py-1 pr-8">
+                    {PAGE_SIZE_OPTIONS.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
               </div>
-
-              {/* Page controls */}
               {totalPages > 1 && (
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page <= 1}
-                    className="p-1.5 rounded-lg border border-bg-border text-text-secondary hover:bg-bg-elevated disabled:opacity-40 disabled:cursor-not-allowed"
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  {getPageNumbers().map((pn) => (
-                    <button
-                      key={pn}
-                      onClick={() => setPage(pn)}
-                      className={`min-w-[2rem] h-8 rounded-lg text-xs font-medium transition-colors ${
-                        pn === page
-                          ? "bg-accent-blue-strong text-white"
-                          : "border border-bg-border text-text-secondary hover:bg-bg-elevated"
-                      }`}
-                    >
-                      {pn}
-                    </button>
+                <nav aria-label="Pages" className="flex items-center gap-1">
+                  <IconButton label="Previous page" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}><ChevronLeft className="h-4 w-4" /></IconButton>
+                  {pageWindow(page, totalPages).map((pn) => (
+                    <button key={pn} type="button" onClick={() => setPage(pn)} aria-current={pn === page ? "page" : undefined}
+                      aria-label={`Page ${pn}`}
+                      className={`ae-tabular inline-flex h-10 min-w-[2.5rem] items-center justify-center rounded-ae-sm text-sm font-semibold transition-colors ${
+                        pn === page ? "bg-ink text-white" : "text-ink hover:bg-ink/[0.05]"}`}>{pn}</button>
                   ))}
-                  <button
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={page >= totalPages}
-                    className="p-1.5 rounded-lg border border-bg-border text-text-secondary hover:bg-bg-elevated disabled:opacity-40 disabled:cursor-not-allowed"
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+                  <IconButton label="Next page" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}><ChevronRight className="h-4 w-4" /></IconButton>
+                </nav>
               )}
             </div>
-          </div>
-        )}
-      </div>
+          )} />
+      )}
 
+      <Toast open={Boolean(toast)} tone={toast?.tone} onClose={() => setToast(null)}>{toast?.text}</Toast>
+    </div>
   );
 }

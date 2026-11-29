@@ -20,12 +20,12 @@ export default class ErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <div className="flex items-center justify-center p-6">
-          <div className="bg-bg-card border border-bg-border rounded-2xl p-8 max-w-md w-full text-center space-y-5">
-            <div className="mx-auto w-14 h-14 bg-red-900/20 rounded-full flex items-center justify-center">
+          <div className="w-full max-w-md space-y-5 rounded-ae border border-line bg-surface p-8 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-danger/10">
               <AlertTriangle className="w-7 h-7 text-status-cancelled" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-text-primary mb-2">
+              <h2 className="ae-display mb-2 text-2xl uppercase text-ink">
                 Something went wrong
               </h2>
               <p className="text-sm text-text-muted">
@@ -37,7 +37,7 @@ export default class ErrorBoundary extends Component {
               <BackButton fallback="/dashboard" />
               <button
                 onClick={() => window.location.reload()}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white transition-colors"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-ae-sm bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
               >
                 <RotateCcw className="w-4 h-4" />
                 Reload

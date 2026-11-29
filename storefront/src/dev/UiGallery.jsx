@@ -9,9 +9,10 @@ import {
   Alert, PasswordInput, RadioGroup, StarRatingInput, Toast,
   Badge, Button, Card, Carousel, Checkbox, Drawer, IconButton, Icons, Input, Lightbox, MenuSquare, Modal,
   Pagination, Reveal, SectionTitle, Select, ShowMore, Skeleton, SkeletonCard, SlantButton, Spinner, StageTracker,
-  Tag, TextLink, Textarea, Logo, LogoLoader, CarCard,
+  Tag, TextLink, Textarea, Logo, LogoLoader, CarCard, DataTable, StatCard, EmptyState,
 } from '../ui/kit';
 import { formatApiDateTime } from '../utils/apiDate';
+import { formatDisplayDateTime, formatDisplayTime } from '../utils/displayDates';
 
 const AE_UI_GALLERY_MARKER = 'AE_UI_GALLERY_MARKER';
 
@@ -64,6 +65,25 @@ function Row({ label, children }) {
       {label && <span className="w-24 shrink-0 text-xs text-ink-muted">{label}</span>}
       {children}
     </div>
+  );
+}
+
+function GalleryTable() {
+  const [sort, setSort] = useState({ key: 'make', direction: 'asc' });
+  const rows = [
+    { id: 1, make: 'Toyota', model: 'Camry', year: 2023, price: '$28,500', status: 'Available' },
+    { id: 2, make: 'BMW', model: 'M4 Competition', year: 2021, price: '$82,000', status: 'Reserved' },
+  ];
+  return (
+    <DataTable caption="Example vehicles" sort={sort} onSort={setSort} rows={rows} onRowClick={() => {}} rowLabel={(r) => `Open ${r.make} ${r.model}`}
+      columns={[
+        { key: 'make', label: 'Make', sortable: true, primary: true },
+        { key: 'model', label: 'Model', sortable: true },
+        { key: 'year', label: 'Year', sortable: true },
+        { key: 'price', label: 'Price', align: 'right', sortable: true },
+        { key: 'status', label: 'Status', render: (r) => <Badge tone={r.status === 'Available' ? 'success' : 'warning'}>{r.status}</Badge> },
+      ]}
+      footer={<Pagination page={1} pages={3} onChange={() => {}} />} />
   );
 }
 
@@ -351,6 +371,17 @@ export default function UiGallery() {
         <Row><Tag tone="onDark">Label on dark (accent-on-dark)</Tag><a href="#top" className="text-sm text-accent-on-dark underline">Link on dark</a></Row>
         <SectionTitle tone="dark" eyebrow="Dark section">Why AutoEdge</SectionTitle>
         <p className="mt-4 text-night-muted">Secondary text on night uses night-muted (9.0:1).</p>
+      </Block>
+
+      <Block title="Staff patterns (Phase 9a): stat cards, data table, empty state, display dates">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatCard label="Units in stock" value={57} icon={Icons.Key} />
+          <StatCard label="Revenue (month)" value="$312,450" hint="12 sales" icon={Icons.Wallet} tone="success" />
+          <StatCard label="Pending service" value={5} icon={Icons.Wrench} tone="warning" />
+        </div>
+        <GalleryTable />
+        <EmptyState title="No vehicles found" description="Try adjusting your filters." action={<SlantButton>Add vehicle</SlantButton>} />
+        <p className="text-sm text-ink-muted">{formatDisplayDateTime('2026-11-28T11:53:00')} · {formatDisplayTime('09:00')}</p>
       </Block>
 
       <Block title="Central date util (form 1, naive UTC from the API)">
