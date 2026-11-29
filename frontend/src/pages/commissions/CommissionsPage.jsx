@@ -12,6 +12,7 @@ import { Alert, Button, DataTable, Pagination } from "../../ui/kit";
 import { useAuth } from "../../hooks/useAuth";
 import { formatCurrency, formatDate } from "../../utils/formatters";
 import { commissionTotals } from "../../utils/commissionTotals";
+import { emptyText, loadErrorText } from "../../utils/listText";
 
 const PAGE_SIZE = 10;
 
@@ -72,14 +73,13 @@ export default function CommissionsPage() {
       {approveMutation.isError && <Alert tone="error" className="mb-4">{approveMutation.error?.response?.data?.detail ?? "The commission could not be updated."}</Alert>}
 
       {isLoading ? <LoadingSpinner message="Loading commissions…" rows={6} />
-        : isError ? <ErrorState message="Commissions could not load." onRetry={() => refetch()} />
+        : isError ? <ErrorState message={loadErrorText("commissions")} onRetry={() => refetch()} />
           : commissions.length === 0 ? <EmptyState title="No commissions yet" message="Commissions are auto-created when a completed sale is recorded." />
             : (
               <div className="space-y-6">
                 <DataTable caption="Commissions" columns={columns} rows={commissions} rowKey={(c) => c.commission_id} minTableWidth={700}
                   footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={setPage} /> : undefined} />
-                <Panel title="Totals" className="max-w-xl">
-                  <p className="mb-3 text-sm text-ink-muted">For the {commissions.length} commission{commissions.length === 1 ? "" : "s"} on this page.</p>
+                <Panel title="Totals for this page" className="max-w-xl">
                   <TotalsList rows={[
                     { label: "Pending", amount: totals.Pending },
                     { label: "Approved", amount: totals.Approved },

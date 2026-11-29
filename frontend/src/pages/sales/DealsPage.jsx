@@ -15,6 +15,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Panel from '../../components/common/Panel';
 import TotalsList from '../../components/common/TotalsList';
 import FormField from '../../components/common/FormField';
+import { emptyText, loadErrorText } from '../../utils/listText';
 
 const base = '/deals';
 const endpoint = '/api/v1/deals';
@@ -37,8 +38,8 @@ export default function DealsPage() {
       <div>
         <PageHeader eyebrow="Sales" title="Deals" description="Every vehicle deal from first contact to pickup." />
         {query.isPending ? <LoadingSpinner message="Loading deals…" rows={6} />
-          : query.isError ? <ErrorState message="Could not load this deal history." onRetry={() => query.refetch()} />
-            : !data.items.length ? <EmptyState title="No deals" message="No vehicle deals on this page." />
+          : query.isError ? <ErrorState message={loadErrorText('deals')} onRetry={() => query.refetch()} />
+            : !data.items.length ? <EmptyState {...emptyText('vehicle deals')} />
               : (
                 <DataTable caption="Deals" rows={data.items} rowKey={(d) => d.id}
                   onRowClick={(d) => navigate(base + '/' + d.id)} rowLabel={(d) => `Open deal #${d.id}, ${d.vehicle}`}
@@ -69,7 +70,12 @@ export default function DealsPage() {
     </Link>
   );
   if (query.isPending) return <div>{back}<LoadingSpinner message="Loading this deal…" rows={6} /></div>;
-  if (query.isError) return <div>{back}<ErrorState message="Could not load this deal history." onRetry={() => query.refetch()} /></div>;
+  if (query.isError) return (
+    <div className="max-w-4xl">
+      <PageHeader back={back} eyebrow="Deals" title={`Deal #${id}`} />
+      <ErrorState message={loadErrorText('this deal')} onRetry={() => query.refetch()} />
+    </div>
+  );
   const data = query.data;
   const money = [['Vehicle price', data.price], ['Deposit paid', data.deposit], ['Verified trade-in credit', data.credit],
     ['Remaining balance', data.due], ['Refund if hold is cancelled', data.refund]].filter(([, v]) => v != null);

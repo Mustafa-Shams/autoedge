@@ -14,6 +14,7 @@ import FormField from "../../components/common/FormField";
 import Panel from "../../components/common/Panel";
 import ErrorState from "../../components/common/ErrorState";
 import { Alert, Badge, Button, SlantButton } from "../../ui/kit";
+import { loadErrorText } from "../../utils/listText";
 
 /* Customer form (Phase 9b): same fields, rules, password set/reset, manager deactivate/delete with confirmation and
  * the same requests; kit fields with required marks and icon errors. */
@@ -61,7 +62,12 @@ export default function CustomerFormPage() {
   if (isEdit && isLoading) return <LoadingSpinner message="Loading this customer…" rows={6} />;
 
   if (isEdit && isError) {
-    return <div className="max-w-3xl">{back}<ErrorState message="Could not load this customer." onRetry={() => refetch()} /></div>;
+    return (
+      <div className="max-w-3xl">
+        <PageHeader back={back} eyebrow="Customers" title="Edit customer" />
+        <ErrorState message={loadErrorText("this customer")} onRetry={() => refetch()} />
+      </div>
+    );
   }
 
   return (

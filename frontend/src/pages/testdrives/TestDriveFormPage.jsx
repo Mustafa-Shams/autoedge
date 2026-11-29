@@ -9,6 +9,8 @@ import BackButton from "../../components/common/BackButton";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import PageHeader from "../../components/common/PageHeader";
 import FormField from "../../components/common/FormField";
+import ErrorState from "../../components/common/ErrorState";
+import { loadErrorText } from "../../utils/listText";
 import { Alert, SlantButton } from "../../ui/kit";
 
 const STATUS_OPTIONS = ["Scheduled", "Completed", "Cancelled", "No-Show"];
@@ -20,7 +22,7 @@ export default function TestDriveFormPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data: existing, isLoading: loadingExisting } = useQuery({
+  const { data: existing, isLoading: loadingExisting, isError: existingError, refetch } = useQuery({
     queryKey: ["test-drive", id],
     queryFn: () => testDrivesApi.get(id),
     enabled: isEdit,
@@ -76,6 +78,12 @@ export default function TestDriveFormPage() {
   });
 
   if (isEdit && loadingExisting) return <LoadingSpinner message="Loading this test drive…" rows={6} />;
+  if (isEdit && existingError) return (
+    <div className="max-w-3xl">
+      <PageHeader back={<BackButton fallback="/test-drives" label="Back to Test drives" className="mb-2" />} eyebrow="Sales" title="Update test drive" />
+      <ErrorState message={loadErrorText("this test drive")} onRetry={() => refetch()} />
+    </div>
+  );
 
   return (
     <div className="max-w-3xl">

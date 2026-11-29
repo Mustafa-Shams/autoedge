@@ -563,3 +563,16 @@ Pages: Today; Deals (list + detail with timeline); Test drives (list + form); Sa
 - **Buttons with icons** use the kit Button `icon` / `iconRight` props (an icon passed as a child stacks above the label). Form action rows reuse `.ae-modal-footer` (stack below 480px with the main button on top; side by side and sized to content from 480px).
 - **Dates:** Deals (hold expiry, history), Test drives (date, time, expiry countdown via `apiDate`), Sales (dates, pickup deadline), Record sale (reservation expiry), Reservations (all dates and the hold countdown), Enquiries list and thread (message times, created/updated) all use the shared helpers. Not convertible in the UI: Today task "detail" strings are composed by the backend and may contain a raw date ("Test drive #2 · 2026-12-03") or a 24-hour service time; the deal history "detail" text is also backend text.
 - **Commissions totals** are worked out from the commissions shown on the page (no new API call; the summary endpoint is manager-only and was never used by this page).
+- **Test-drive form date:** the native date control is intentional; it shows the date in the browser's own format.
+
+### 19.7 9b fixes
+
+- **Empty states** (`utils/listText.emptyText`, Vitest): an active search or filter says so ("No customers match your search.", "No sales match this filter."); the first-time text only shows without one. Deals: "No vehicle deals yet."
+- **Errors** (`utils/listText.loadErrorText`, Vitest): one shape, "<Things> could not load. Please try again." with Retry; no technical text. Detail pages (deal, enquiry thread, customer, test drive, sale receipt) keep their page header and Back link above the error. Count lines ("8 total reservations", "7 total enquiries") are hidden while loading or after a failed load.
+- **Commissions:** "Totals for this page".
+- **Enquiries:** "Assign to me" never wraps (compact button, no-wrap column).
+- **Tables:** no inner scroll area; the page scrolls and the header sticks below the top bar (`--ae-sticky-top`, 4rem in the staff shell). Emails truncate with "…" and show in full as a tooltip (Reservations, Customers); Reservations vehicle names stay on one line at 1280.
+- **Record sale:** Sale price and Discount show two decimals after leaving the field (`moneyInputValue`, Vitest); the number sent is unchanged.
+- **Today:** a bare ISO date inside backend-written task text shows as "Dec 3, 2026" (`formatBareDatesInText` through `displayDates`/`apiDate`, calendar day, no zone shift; Vitest). Other backend text is untouched.
+- **Enquiry thread:** up to three messages the box fits its content; longer threads scroll inside the box (never the page) and open at the newest message with the top edge in view.
+- **Disabled slanted buttons** (kit, both apps): opacity 0.45 with a not-allowed cursor and `aria-disabled`; full colour once enabled (Send reply, Decline).

@@ -16,6 +16,7 @@ import FormField from "../../components/common/FormField";
 import Disclosure from "../../components/common/Disclosure";
 import { formatCurrency, formatDate } from "../../utils/formatters";
 import { formatDisplayDateTime } from "../../utils/displayDates";
+import { emptyText, loadErrorText } from "../../utils/listText";
 
 const PAGE_SIZE = 10;
 const STATUS_OPTIONS = ["", "Pending", "Completed", "Cancelled"];
@@ -149,8 +150,8 @@ export default function SalesPage() {
       )}
 
       {isLoading ? <LoadingSpinner message="Loading sales…" rows={6} />
-        : isError ? <ErrorState message="Sales could not load." onRetry={() => refetch()} />
-          : sales.length === 0 ? <EmptyState title="No sales found" message="Record your first sale to get started." />
+        : isError ? <ErrorState message={loadErrorText(receipt ? "this sale" : "sales")} onRetry={() => refetch()} />
+          : sales.length === 0 ? <EmptyState {...emptyText("sales", { filter: Boolean(statusFilter) && !receipt, firstTime: { title: "No sales found", message: "Record your first sale to get started." } })} />
             : (
               <DataTable caption="Sales and pickups" minTableWidth={760}
                 columns={[...COLUMNS, { key: "pickup", label: "Pickup", wide: true, render: (sale) => <PickupCell sale={sale} user={user} refresh={refetch} /> }]}

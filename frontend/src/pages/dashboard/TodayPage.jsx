@@ -9,6 +9,7 @@ import ErrorState from "../../components/common/ErrorState";
 import EmptyState from "../../components/common/EmptyState";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import { taskArea } from "../../utils/countdowns";
+import { formatBareDatesInText, loadErrorText } from "../../utils/listText";
 
 /* Today (Phase 9b): the same queue, filter by ?deal= and links; kit cards with an area badge and the owner. */
 export default function TodayPage() {
@@ -25,7 +26,7 @@ export default function TodayPage() {
         back={deal ? <Link className="ae-link mb-2 inline-block text-sm font-semibold" to="/today">Back to Today</Link> : undefined} />
 
       {queue.isPending ? <LoadingSpinner message="Loading your work…" rows={4} />
-        : queue.isError ? <ErrorState message="Your work could not load." onRetry={() => queue.refetch()} />
+        : queue.isError ? <ErrorState message={loadErrorText("your work")} onRetry={() => queue.refetch()} />
           : tasks.length === 0 ? <EmptyState title="Nothing due" message="No actions are due for your role today." />
             : (
               <ul className="space-y-3" aria-label="Tasks">
@@ -40,7 +41,7 @@ export default function TodayPage() {
                             {needsManager && <Badge tone="warning" icon={false}><AlertTriangle aria-hidden="true" className="h-3 w-3" />Needs an owner</Badge>}
                           </span>
                           <span className="block font-semibold text-ink group-hover:text-accent">{task.action}</span>
-                          <span className="mt-1 block break-words text-sm text-ink-muted">{task.detail}</span>
+                          <span className="mt-1 block break-words text-sm text-ink-muted">{formatBareDatesInText(task.detail)}</span>
                           <span className="mt-2 flex items-center gap-1.5 text-sm text-ink-muted">
                             <User aria-hidden="true" className="h-4 w-4" /><span className="sr-only">Owner: </span>{task.owner}
                           </span>

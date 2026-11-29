@@ -15,6 +15,7 @@ import Panel from "../../components/common/Panel";
 import TotalsList from "../../components/common/TotalsList";
 import { Alert, SlantButton } from "../../ui/kit";
 import { formatCurrency, formatDate } from "../../utils/formatters";
+import { moneyInputValue } from "../../utils/listText";
 
 const PAYMENT_TYPES = ["Cash", "Finance", "Lease"];
 const STATUS_OPTIONS = ["Pending", "Completed", "Cancelled"];
@@ -136,10 +137,10 @@ export default function SaleFormPage() {
               </select>
             </FormField>
             <FormField label="Sale price (USD)" required error={errors.sale_price?.message}>
-              <input type="number" step="0.01" {...register("sale_price", { required: "Enter the sale price." })} placeholder="e.g. 28500.00" className="input" aria-invalid={Boolean(errors.sale_price)} />
+              <input type="number" step="0.01" {...register("sale_price", { required: "Enter the sale price.", onBlur: (e) => setValue("sale_price", moneyInputValue(e.target.value)) })} placeholder="e.g. 28500.00" className="input" aria-invalid={Boolean(errors.sale_price)} />
             </FormField>
             <FormField label="Discount (USD)">
-              <input type="number" step="0.01" {...register("discount")} placeholder="e.g. 500.00" className="input" />
+              <input type="number" step="0.01" {...register("discount", { onBlur: (e) => setValue("discount", moneyInputValue(e.target.value)) })} placeholder="e.g. 500.00" className="input" />
             </FormField>
             <FormField label="Payment type">
               <select {...register("payment_type")} className="input">

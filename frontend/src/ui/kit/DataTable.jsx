@@ -5,7 +5,8 @@ import { ChevronDown, ChevronRight } from './icons';
 import { ariaSort, nextSort, tableLayout } from './table';
 
 /**
- * DataTable (staff): hairline rows, sticky header, row hover, right-aligned money, sortable headers (aria-sort; the
+ * DataTable (staff): hairline rows, a header that sticks below `--ae-sticky-top` while the PAGE scrolls (no inner
+ * scroll area), row hover, right-aligned money, sortable headers (aria-sort; the
  * sort icon always sits right after the label), keyboard-openable rows with a visible "View" marker, and a card list
  * when the CONTAINER (not the screen) is narrower than `minTableWidth` — never a half-cut table.
  *
@@ -58,12 +59,12 @@ export default function DataTable({
   const open = (row) => onRowClick && onRowClick(row);
 
   return (
-    <div ref={wrap} className={cx('overflow-hidden rounded-ae border border-line bg-surface', className)} data-layout={cards ? 'cards' : 'table'}>
+    <div ref={wrap} className={cx('overflow-clip rounded-ae border border-line bg-surface', className)} data-layout={cards ? 'cards' : 'table'}>
       {!cards && (
-        <div className="max-h-[calc(100dvh-14rem)] min-h-0 overflow-auto">
+        <div data-table-scroll="">
           <table ref={tableRef} className="w-full border-collapse text-sm">
             {caption && <caption className="sr-only">{caption}</caption>}
-            <thead className="sticky top-0 z-10 bg-surface shadow-[inset_0_-1px_0_rgb(var(--ae-line-rgb))]">
+            <thead className="sticky top-[var(--ae-sticky-top,0px)] z-10 bg-surface shadow-[inset_0_-1px_0_rgb(var(--ae-line-rgb))]">
               <tr>
                 {cols.map((col) => (
                   <th key={col.key} scope="col" aria-sort={col.sortable ? ariaSort(sort, col.key) : undefined}

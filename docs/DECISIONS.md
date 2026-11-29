@@ -359,3 +359,11 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **Test-drive form:** it offers a date only (no time choice), so no time chips were added.
 - **Commission totals:** per page, from the same list request (the manager-only summary endpoint was not added to the page).
 - **Kit DataTable fixes found in 9b:** measurement tied to the column set (Reservations fell back to cards at 1280 although dropping "Reserved" made it fit); `wide` columns for the card list.
+
+## November 29 — Phase 9b fixes
+
+- **Owner-approved wording:** empty states name the active search or filter; load errors read "<Things> could not load. Please try again." with Retry and never show technical text; Deals empty is "No vehicle deals yet."; Commissions "Totals for this page".
+- **Tables scroll with the page** (no inner scroll area, header sticky under the top bar). This applies to every kit DataTable, including the 9a Vehicles list.
+- **Disabled slanted buttons are clearly faded in the kit** (opacity 0.45). This also applies to disabled slanted buttons in the storefront, so both apps match.
+- **Thread box:** fits short threads (three messages or fewer); longer threads scroll inside and open at the newest message.
+- **Today dates:** only bare YYYY-MM-DD dates inside backend task text are reformatted in the frontend; the backend is untouched.

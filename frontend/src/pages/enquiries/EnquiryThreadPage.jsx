@@ -22,6 +22,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import DetailList from '../../components/common/DetailList';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
+import { loadErrorText } from '../../utils/listText';
 
 export default function EnquiryThreadPage() {
   const { id } = useParams();
@@ -46,7 +47,7 @@ export default function EnquiryThreadPage() {
     } catch (err) {
       if (err.response?.status === 404) setError('Enquiry not found.');
       else if (err.response?.status === 403) setError('You do not have access to enquiries.');
-      else setError('Failed to load enquiry.');
+      else setError(loadErrorText('this enquiry'));
     } finally {
       setLoading(false);
     }
@@ -56,11 +57,11 @@ export default function EnquiryThreadPage() {
     fetchThread();
   }, [fetchThread]);
 
-  // Scroll to the newest message inside the thread box (not the whole page).
+  // Open a long thread at the newest message by scrolling the message box itself (never the page), so the box
+  // keeps its top edge in view. A short thread fits its content and does not scroll.
   useEffect(() => {
-    if (enquiry?.messages?.length) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+    const box = messagesEndRef.current;
+    if (box && enquiry?.messages?.length) box.scrollTop = box.scrollHeight;
   }, [enquiry?.messages?.length]);
 
   const handleReply = async (e) => {
@@ -120,10 +121,17 @@ export default function EnquiryThreadPage() {
   if (loading && !enquiry) return <div>{back}<LoadingSpinner message="Loading this enquiry…" rows={5} /></div>;
 
   if (error || !enquiry) {
-    return <div className="max-w-3xl">{back}<ErrorState message={error || 'Enquiry not found.'} onRetry={error === 'Failed to load enquiry.' ? fetchThread : undefined} /></div>;
+    return (
+      <div className="max-w-3xl">
+        <PageHeader back={back} eyebrow="Enquiries" title={`Enquiry #${id}`} />
+        <ErrorState message={error || 'Enquiry not found.'} onRetry={error === loadErrorText('this enquiry') ? fetchThread : undefined} />
+      </div>
+    );
   }
 
   const customerName = enquiry.customer?.full_name || 'Customer';
+  // Short threads fit their content; longer ones scroll inside the box and open at the newest message.
+  const longThread = (enquiry.messages || []).length > 3;
 
   return (
     <div>
@@ -134,7 +142,9 @@ export default function EnquiryThreadPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-4">
-          <section aria-label="Messages" className="max-h-[520px] space-y-4 overflow-y-auto rounded-ae border border-line bg-surface p-4 sm:p-5">
+          <section ref={messagesEndRef} aria-label="Messages" tabIndex={longThread ? 0 : undefined}
+            className={cx('space-y-4 rounded-ae border border-line bg-surface p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus sm:p-5',
+              longThread && 'max-h-[min(520px,70dvh)] overflow-y-auto')}>
             {(enquiry.messages || []).length === 0 && <p className="text-sm text-ink-muted">No messages yet.</p>}
             <ol className="space-y-4">
               {(enquiry.messages || []).map((msg) => {
@@ -157,7 +167,6 @@ export default function EnquiryThreadPage() {
                 );
               })}
             </ol>
-            <div ref={messagesEndRef} />
           </section>
 
           {canReply && (

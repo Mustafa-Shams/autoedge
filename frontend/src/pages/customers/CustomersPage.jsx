@@ -11,13 +11,14 @@ import ErrorState from "../../components/common/ErrorState";
 import PageHeader from "../../components/common/PageHeader";
 import FilterBar, { SearchField } from "../../components/common/FilterBar";
 import { formatDate } from "../../utils/formatters";
+import { emptyText, loadErrorText } from "../../utils/listText";
 
 const PAGE_SIZE = 10;
 
 const COLUMNS = [
   { key: "full_name", label: "Customer", primary: true, render: (c) => (
     <span className="block min-w-0"><span className="block font-semibold text-ink">{c.full_name}</span>
-      <span className="block break-all text-xs text-ink-muted">{c.email ?? "—"}</span></span>
+      <span className="block max-w-[14rem] truncate text-xs text-ink-muted" title={c.email || undefined}>{c.email ?? "—"}</span></span>
   ) },
   { key: "phone", label: "Phone", nowrap: true, render: (c) => <span className="ae-tabular">{c.phone || "—"}</span> },
   { key: "address", label: "Address", hideNarrow: true, render: (c) => c.address || "—" },
@@ -55,8 +56,8 @@ export default function CustomersPage() {
       </FilterBar>
 
       {isLoading ? <LoadingSpinner message="Loading customers…" rows={6} />
-        : isError ? <ErrorState message="Customers could not load." onRetry={() => refetch()} />
-          : customers.length === 0 ? <EmptyState title="No customers found" message={search ? "Try a different name, phone or email." : "Add your first customer to get started."} />
+        : isError ? <ErrorState message={loadErrorText("customers")} onRetry={() => refetch()} />
+          : customers.length === 0 ? <EmptyState {...emptyText("customers", { search: Boolean(search.trim()), firstTime: { title: "No customers found", message: "Add your first customer to get started." } })} />
             : (
               <DataTable caption="Customers" columns={COLUMNS} rows={customers} rowKey={(c) => c.customer_id} minTableWidth={640}
                 onRowClick={(row) => navigate(`/customers/${row.customer_id}/edit`)} rowLabel={(row) => `Open ${row.full_name}`}

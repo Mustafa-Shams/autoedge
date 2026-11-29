@@ -48,7 +48,7 @@ export default function PageWrapper() {
       <Topbar onMenuClick={() => setSidebarOpen(true)} />
 
       {/* Main content (white) */}
-      <main id="main" className="min-h-screen pt-16 lg:ml-64">
+      <main id="main" className="min-h-screen pt-16 lg:ml-64 [--ae-sticky-top:4rem]">
         <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8"><ModuleTabs pathname={location.pathname} /><ErrorBoundary key={location.key}><Outlet /></ErrorBoundary></div>
       </main>
     </div>

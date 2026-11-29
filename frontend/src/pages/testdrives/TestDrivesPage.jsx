@@ -15,6 +15,7 @@ import FilterBar, { FilterSelect } from "../../components/common/FilterBar";
 import FormField from "../../components/common/FormField";
 import { formatDate, formatTime } from "../../utils/formatters";
 import { testDriveCountdown } from "../../utils/countdowns";
+import { emptyText, loadErrorText } from "../../utils/listText";
 
 const PAGE_SIZE = 10;
 const STATUS_OPTIONS = ["", "Requested", "Scheduled", "Completed", "Cancelled", "No-Show", "Expired"];
@@ -134,8 +135,8 @@ export default function TestDrivesPage() {
       {confirmMutation.isError && <Alert tone="error" className="mb-4">{confirmMutation.error?.response?.data?.detail ?? "The test drive could not be confirmed."}</Alert>}
 
       {isLoading ? <LoadingSpinner message="Loading test drives…" rows={6} />
-        : isError ? <ErrorState message={record ? "Could not load this record." : "Test drives could not load."} onRetry={() => refetch()} />
-          : testDrives.length === 0 ? <EmptyState title="No test drives found" message="Book a test drive to get started." />
+        : isError ? <ErrorState message={loadErrorText(record ? "this test drive" : "test drives")} onRetry={() => refetch()} />
+          : testDrives.length === 0 ? <EmptyState {...emptyText("test drives", { filter: Boolean(statusFilter || leadFilter), firstTime: { title: "No test drives found", message: "Book a test drive to get started." } })} />
             : (
               <DataTable caption="Test drives" columns={columns} minTableWidth={760}
                 rows={testDrives} rowKey={(t) => t.test_drive_id}

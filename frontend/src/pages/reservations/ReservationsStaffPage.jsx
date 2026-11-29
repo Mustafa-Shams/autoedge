@@ -15,6 +15,7 @@ import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import DetailList from "../../components/common/DetailList";
+import { emptyText, loadErrorText } from "../../utils/listText";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -47,7 +48,7 @@ export default function ReservationsStaffPage() {
 
   const [cancelTarget, setCancelTarget] = useState(null);
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["staff-reservations", statusFilter, page, pageSize],
     queryFn: () =>
       reservationsApi.getAll({
@@ -91,12 +92,12 @@ export default function ReservationsStaffPage() {
     { key: "customer_name", label: "Reservation", primary: true, render: (r) => (
       <span className="block min-w-0">
         <span className="block font-semibold text-ink">{r.customer_name || "Unknown"}</span>
-        <span className="block break-all text-xs text-ink-muted">{r.customer_email || "—"}</span>
+        <span className="block max-w-[9rem] truncate text-xs text-ink-muted" title={r.customer_email || undefined}>{r.customer_email || "—"}</span>
         <span className="ae-tabular block text-xs text-ink-muted">#{r.reservation_id}</span>
       </span>
     ) },
     { key: "vehicle", label: "Vehicle", render: (r) => (
-      <span className="block">{vehicleOf(r)}
+      <span className="block"><span className="block whitespace-nowrap">{vehicleOf(r)}</span>
         {r.vehicle_price != null && <span className="ae-tabular block text-xs text-ink-muted">{formatCurrency(r.vehicle_price)}</span>}</span>
     ) },
     { key: "deposit_amount", label: "Deposit", align: "right", nowrap: true, render: (r) => formatCurrency(r.deposit_amount) },
@@ -108,7 +109,7 @@ export default function ReservationsStaffPage() {
     { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status} /> },
     { key: "actions", label: "Actions", hidden: role !== "manager", render: (r) => canCancel(r) ? (
       <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-        <Button size="sm" variant="ghost" onClick={() => setCancelTarget(r)} aria-label={`Cancel reservation #${r.reservation_id}`} icon={<XCircle aria-hidden="true" className="h-4 w-4" />}>Cancel
+        <Button size="sm" variant="ghost" className="!px-2" onClick={() => setCancelTarget(r)} aria-label={`Cancel reservation #${r.reservation_id}`} icon={<XCircle aria-hidden="true" className="h-4 w-4" />}>Cancel
         </Button>
       </span>
     ) : <span className="text-ink-muted">—</span> },
@@ -118,7 +119,7 @@ export default function ReservationsStaffPage() {
   return (
     <div>
       <PageHeader eyebrow="Sales" title="Reservations" description="Manage customer vehicle reservations"
-        actions={<span className="ae-tabular text-sm text-ink-muted">{total} total reservation{total !== 1 ? "s" : ""}</span>} />
+        actions={!isLoading && !isError && <span className="ae-tabular text-sm text-ink-muted">{total} total reservation{total !== 1 ? "s" : ""}</span>} />
 
       <FilterBar>
         <SearchField id="reservation-search" label="Search reservations" placeholder="Search by customer or vehicle"
@@ -129,8 +130,8 @@ export default function ReservationsStaffPage() {
       </FilterBar>
 
       {isLoading ? <LoadingSpinner message="Loading reservations…" rows={6} />
-        : isError ? <ErrorState message={`Failed to load reservations. ${error?.response?.data?.detail || error?.message || ""}`.trim()} onRetry={() => refetch()} />
-          : filtered.length === 0 ? <EmptyState title="No reservations found" message={searchQuery ? "Try a different name or vehicle." : "Reservations from the storefront appear here."} />
+        : isError ? <ErrorState message={loadErrorText("reservations")} onRetry={() => refetch()} />
+          : filtered.length === 0 ? <EmptyState {...emptyText("reservations", { search: Boolean(searchQuery), filter: Boolean(statusFilter), firstTime: { title: "No reservations found", message: "Reservations from the storefront appear here." } })} />
             : (
               <DataTable caption="Reservations" columns={columns} rows={filtered} rowKey={(r) => r.reservation_id} minTableWidth={760}
                 onRowClick={(r) => setSelectedReservation(r)} rowLabel={(r) => `View reservation #${r.reservation_id} for ${r.customer_name || "Unknown"}`}

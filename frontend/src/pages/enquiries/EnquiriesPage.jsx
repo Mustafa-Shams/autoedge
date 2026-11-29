@@ -20,6 +20,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
+import { emptyText, loadErrorText } from '../../utils/listText';
 
 const STATUS_FILTERS = [
   { value: '', label: 'All' },
@@ -57,8 +58,8 @@ export default function EnquiriesPage() {
       if (!Array.isArray(res.data.items)) throw new Error("Invalid enquiry list response");
       setEnquiries(res.data.items);
       setTotal(res.data.total || 0);
-    } catch (err) {
-      setError(apiError(err, "Could not load enquiries."));
+    } catch {
+      setError(loadErrorText("enquiries"));
       setEnquiries([]);
       setTotal(0);
     } finally {
@@ -94,9 +95,9 @@ export default function EnquiriesPage() {
     { key: 'category', label: 'Category', render: (enq) => <Badge tone="neutral" icon={false} className="whitespace-nowrap">{enq.category}</Badge> },
     { key: 'vehicle', label: 'Vehicle', hideNarrow: true, render: (enq) => enq.vehicle ? `${enq.vehicle.year} ${enq.vehicle.make} ${enq.vehicle.model}` : '—' },
     { key: 'status', label: 'Status', render: (enq) => <StatusBadge status={enq.status} /> },
-    { key: 'assigned_name', label: 'Assigned', render: (enq) => enq.assigned_name || (
+    { key: 'assigned_name', label: 'Assigned', nowrap: true, render: (enq) => enq.assigned_name || (
       <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-        <Button size="sm" variant="ghost" onClick={(e) => handleAssignToMe(enq.enquiry_id, e)} aria-label={`Assign "${enq.subject}" to me`} icon={<UserPlus aria-hidden="true" className="h-4 w-4" />}>Assign to me
+        <Button size="sm" variant="ghost" className="whitespace-nowrap !px-2" onClick={(e) => handleAssignToMe(enq.enquiry_id, e)} aria-label={`Assign "${enq.subject}" to me`} icon={<UserPlus aria-hidden="true" className="h-4 w-4" />}>Assign to me
         </Button>
       </span>
     ) },
@@ -106,7 +107,7 @@ export default function EnquiriesPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Sales" title="Enquiries" description={`${total} total enquiries`} />
+      <PageHeader eyebrow="Sales" title="Enquiries" description={!loading && !error ? `${total} total enquiries` : undefined} />
 
       <FilterBar>
         <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
@@ -127,7 +128,7 @@ export default function EnquiriesPage() {
 
       {loading ? <LoadingSpinner message="Loading enquiries…" rows={6} />
         : error ? <ErrorState message={error} onRetry={fetchData} />
-          : enquiries.length === 0 ? <EmptyState title={filtered ? 'No matches' : 'No enquiries yet'} message={filtered ? 'No enquiries match your filters.' : 'Customer messages appear here.'} />
+          : enquiries.length === 0 ? <EmptyState {...emptyText('enquiries', { filter: Boolean(filtered), firstTime: { title: 'No enquiries yet', message: 'Customer messages appear here.' } })} />
             : (
               <DataTable caption="Enquiries" columns={columns} rows={enquiries} rowKey={(enq) => enq.enquiry_id} minTableWidth={760}
                 onRowClick={(enq) => navigate(`/enquiries/${enq.enquiry_id}`)} rowLabel={(enq) => `Open enquiry: ${enq.subject}`}
