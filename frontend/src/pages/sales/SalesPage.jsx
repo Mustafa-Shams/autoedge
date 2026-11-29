@@ -3,37 +3,38 @@ import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import { hasModuleAccess } from "../../utils/staffAccess";
-import { Plus, Filter } from "lucide-react";
+import { Plus, Clock, MessageSquare } from "lucide-react";
 import { salesApi } from "../../api/salesApi";
-import DataTable from "../../components/common/DataTable";
+import { Alert, Button, DataTable, Pagination, SlantButton } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
+import ErrorState from "../../components/common/ErrorState";
+import PageHeader from "../../components/common/PageHeader";
+import FilterBar, { FilterSelect } from "../../components/common/FilterBar";
+import FormField from "../../components/common/FormField";
+import Disclosure from "../../components/common/Disclosure";
 import { formatCurrency, formatDate } from "../../utils/formatters";
+import { formatDisplayDateTime } from "../../utils/displayDates";
 
 const PAGE_SIZE = 10;
 const STATUS_OPTIONS = ["", "Pending", "Completed", "Cancelled"];
 
+/* Sales and pickups (Phase 9b): same list, filters and pickup steps (payment, deadline, VIN handover, refund,
+ * messages) with the same requests; kit table, disclosures, fields and alerts. */
 const COLUMNS = [
-  {
-    key: "vehicle_info",
-    label: "Vehicle",
-    render: (v, row) => v ?? `Vehicle #${row.vehicle_id}`,
-  },
-  {
-    key: "customer_name",
-    label: "Customer",
-    render: (v, row) => v ?? `Customer #${row.customer_id}`,
-  },
-  {
-    key: "staff_name",
-    label: "Staff",
-    render: (v, row) => v ?? (row.staff_id ? `Staff #${row.staff_id}` : "Self-service"),
-  },
-  { key: "sale_price", label: "Price", render: (v) => formatCurrency(v) },
-  { key: "payment_type", label: "Payment" },
-  { key: "sale_date", label: "Date", render: (v) => formatDate(v) },
-  { key: "status", label: "Status", render: (v) => <StatusBadge status={v} /> },
+  { key: "vehicle_info", label: "Sale", primary: true, render: (row) => (
+    <span className="block min-w-0">
+      <span className="block font-semibold text-ink">{row.vehicle_info ?? `Vehicle #${row.vehicle_id}`}</span>
+      <span className="block text-xs text-ink-muted">{row.customer_name ?? `Customer #${row.customer_id}`} · <span className="ae-tabular">Sale #{row.sale_id}</span></span>
+    </span>
+  ) },
+  { key: "staff_name", label: "Staff", hideNarrow: true,
+    render: (row) => row.staff_name ?? (row.staff_id ? `Staff #${row.staff_id}` : "Self-service") },
+  { key: "sale_price", label: "Price", align: "right", nowrap: true, render: (row) => formatCurrency(row.sale_price) },
+  { key: "payment_type", label: "Payment", hideNarrow: true },
+  { key: "sale_date", label: "Date", nowrap: true, render: (row) => <span className="ae-tabular">{formatDate(row.sale_date)}</span> },
+  { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} /> },
 ];
 
 function PickupCell({ sale, user, refresh }) {
@@ -72,41 +73,44 @@ function PickupCell({ sale, user, refresh }) {
   if (!sale.pickup_status) return "—";
   const awaiting = sale.pickup_status === "Awaiting pickup";
   const canWrite = hasModuleAccess(user, "sales", true);
-  return <div className="min-w-48 space-y-2">
-    {sale.deal_id && <Link className="underline" to={`/deals/${sale.deal_id}`}>Deal #{sale.deal_id}</Link>}
-    {sale.commission_details && <details><summary>Commission {formatCurrency(sale.commission_details.amount)}</summary>
-      <p>{sale.commission_details.owner} · {sale.commission_details.rate}% · {sale.commission_details.status}</p>
-      <p>{sale.commission_details.evidence}</p></details>}
-    {!sale.staff_id && sale.pickup_status === "Collected" && <p>Self-service · no individual commission</p>}
-    <p>{awaiting && !sale.payment_verified ? "Awaiting payment verification" : sale.pickup_status}</p>
-    {awaiting && canWrite && !sale.payment_verified && <details><summary>Verify showroom payment</summary>
-      <form className="space-y-2" onSubmit={e => submit(e, "payment")}>
-        <p>Remaining balance {formatCurrency(sale.balance_due_at_showroom)}</p>
-        <label className="block">Cash received<input className="input" type="number" name="cash" min="0" step="0.01" required /></label>
-        {sale.payment_type !== "Cash" && <label className="block">Confirmed lender funding<input className="input" type="number" name="funding" min="0" step="0.01" required /></label>}
-        <label className="block">Receipt or funding reference<input className="input" name="reference" required maxLength={100} /></label>
-        {sale.trade_in_id && <label className="block"><input type="checkbox" required name="trade" /> I verified physical custody of trade-in #{sale.trade_in_id}.</label>}
-        <button className="underline" disabled={busy}>Verify payment received</button>
-      </form></details>}
-    {awaiting && !sale.refund_requested && canWrite && <details><summary>Pickup arrangements</summary>
-      {sale.pickup_deadline && <p>Collect by {new Date(sale.pickup_deadline).toLocaleString()}</p>}
-      <form className="space-y-2" onSubmit={e => submit(e, "deadline")}>
-        <label className="block">Collect by (local time)<input className="input" name="deadline" required type="datetime-local" /></label>
-        <button className="underline" disabled={busy}>Save pickup deadline</button>
+  const label = `sale #${sale.sale_id}`;
+  return <div className="min-w-0 space-y-2 md:min-w-[14rem] md:max-w-xs">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <StatusBadge status={awaiting && !sale.payment_verified ? "Awaiting payment verification" : sale.pickup_status} />
+      {sale.deal_id && <Link className="ae-link text-sm font-semibold" to={`/deals/${sale.deal_id}`}>Deal #{sale.deal_id}</Link>}
+    </div>
+    {sale.commission_details && <Disclosure summary={<>Commission <span className="ae-tabular">{formatCurrency(sale.commission_details.amount)}</span></>}>
+      <p className="text-sm text-ink">{sale.commission_details.owner} · <span className="ae-tabular">{sale.commission_details.rate}%</span> · {sale.commission_details.status}</p>
+      <p className="text-sm text-ink-muted">{sale.commission_details.evidence}</p></Disclosure>}
+    {!sale.staff_id && sale.pickup_status === "Collected" && <p className="text-sm text-ink-muted">Self-service · no individual commission</p>}
+    {awaiting && canWrite && !sale.payment_verified && <Disclosure summary="Verify showroom payment">
+      <form className="space-y-3" onSubmit={e => submit(e, "payment")}>
+        <p className="text-sm text-ink">Remaining balance <span className="ae-tabular font-semibold">{formatCurrency(sale.balance_due_at_showroom)}</span></p>
+        <FormField label="Cash received" required><input className="input" type="number" name="cash" min="0" step="0.01" required placeholder="e.g. 1500.00" /></FormField>
+        {sale.payment_type !== "Cash" && <FormField label="Confirmed lender funding" required><input className="input" type="number" name="funding" min="0" step="0.01" required placeholder="e.g. 20000.00" /></FormField>}
+        <FormField label="Receipt or funding reference" required><input className="input" name="reference" required maxLength={100} placeholder="e.g. RCPT-1042" /></FormField>
+        {sale.trade_in_id && <label className="flex items-start gap-2 text-sm text-ink"><input type="checkbox" required name="trade" className="mt-0.5 h-5 w-5 accent-accent" /> I verified physical custody of trade-in #{sale.trade_in_id}.</label>}
+        <Button type="submit" size="sm" loading={busy} aria-label={`Verify payment received for ${label}`}>Verify payment received</Button>
+      </form></Disclosure>}
+    {awaiting && !sale.refund_requested && canWrite && <Disclosure summary="Pickup arrangements">
+      {sale.pickup_deadline && <p className="text-sm text-ink">Collect by <span className="ae-tabular">{formatDisplayDateTime(sale.pickup_deadline)}</span></p>}
+      <form className="space-y-3" onSubmit={e => submit(e, "deadline")}>
+        <FormField label="Collect by (local time)" required><input className="input" name="deadline" required type="datetime-local" /></FormField>
+        <Button type="submit" size="sm" variant="outline" loading={busy}>Save pickup deadline</Button>
       </form>
-      {sale.payment_verified && <form className="mt-3 space-y-2" onSubmit={e => submit(e, "handover")}>
-        {Number(sale.excess_at_pickup) > 0 && <label className="block">Receipt for separate payment of {formatCurrency(sale.excess_at_pickup)} to the customer<input className="input" name="settlement" maxLength={100} required /></label>}
-        <label className="block">VIN on unit #{sale.unit_id}<input className="input uppercase" name="vin" required maxLength={17} pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="17 characters excluding I, O and Q" /></label>
-        <button className="underline" disabled={busy}>Verify VIN and confirm pickup</button>
-      </form>}</details>}
-    {awaiting && sale.refund_requested && <p>Cancellation awaiting manager approval.</p>}
-    {awaiting && sale.refund_requested && user.role === "manager" && <form onSubmit={e => submit(e, "refund")}>
-      {sale.trade_in_id && <label className="block"><input type="checkbox" name="trade" required /> I agree to the settlement and confirm return of trade-in #{sale.trade_in_id} to its owner.</label>}
-      <button className="underline" disabled={busy}>Approve 20% refund and release car</button>
+      {sale.payment_verified && <form className="space-y-3 border-t border-line pt-3" onSubmit={e => submit(e, "handover")}>
+        {Number(sale.excess_at_pickup) > 0 && <FormField label={<>Receipt for separate payment of <span className="ae-tabular">{formatCurrency(sale.excess_at_pickup)}</span> to the customer</>} required><input className="input" name="settlement" maxLength={100} required placeholder="e.g. RCPT-1043" /></FormField>}
+        <FormField label={`VIN on unit #${sale.unit_id}`} required hint="17 characters, without I, O or Q."><input className="input uppercase" name="vin" required maxLength={17} pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="17 characters excluding I, O and Q" placeholder="e.g. 17-character VIN" /></FormField>
+        <Button type="submit" size="sm" loading={busy}>Verify VIN and confirm pickup</Button>
+      </form>}</Disclosure>}
+    {awaiting && sale.refund_requested && <p className="flex items-center gap-1.5 text-sm text-warning"><Clock aria-hidden="true" className="h-4 w-4 shrink-0" />Cancellation awaiting manager approval.</p>}
+    {awaiting && sale.refund_requested && user.role === "manager" && <form className="space-y-2" onSubmit={e => submit(e, "refund")}>
+      {sale.trade_in_id && <label className="flex items-start gap-2 text-sm text-ink"><input type="checkbox" name="trade" required className="mt-0.5 h-5 w-5 accent-accent" /> I agree to the settlement and confirm return of trade-in #{sale.trade_in_id} to its owner.</label>}
+      <Button type="submit" size="sm" variant="outline" loading={busy}>Approve 20% refund and release car</Button>
     </form>}
     {hasModuleAccess(user, "enquiries", !sale.enquiry_id) && (sale.enquiry_id || canWrite) &&
-      <button disabled={busy} className="text-accent-blue" onClick={e => submit(e, "message")}>Purchase messages</button>}
-    {error && <p role="alert">{error}</p>}
+      <Button size="sm" variant="ghost" disabled={busy} onClick={e => submit(e, "message")} icon={<MessageSquare aria-hidden="true" className="h-4 w-4" />}>Purchase messages</Button>}
+    {error && <Alert tone="error">{error}</Alert>}
   </div>;
 }
 
@@ -131,62 +135,28 @@ export default function SalesPage() {
   const totalPages = page + (sales.length > PAGE_SIZE ? 1 : 0);
 
   return (
+    <div>
+      <PageHeader eyebrow="Sales" title="Sales and pickups" description="Vehicle sales records, payment checks and pickups"
+        back={receipt ? <Link to="/sales" className="ae-link mb-2 inline-block text-sm font-semibold">View all sales</Link> : undefined}
+        actions={<SlantButton onClick={() => navigate("/sales/new")}><Plus aria-hidden="true" className="h-4 w-4" />Record sale</SlantButton>} />
 
-      <div className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold text-text-primary">Sales</h2>
-            <p className="text-sm text-text-secondary mt-0.5">
-              Vehicle sales records
-            </p>
-          </div>
-          <button
-            onClick={() => navigate("/sales/new")}
-            className="flex items-center gap-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-          >
-            <Plus className="w-4 h-4" /> Record Sale
-          </button>
-        </div>
+      {!receipt && (
+        <FilterBar>
+          <FilterSelect id="sales-status" label="Filter sales by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+            {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s || "All statuses"}</option>)}
+          </FilterSelect>
+        </FilterBar>
+      )}
 
-        {receipt && <Link to="/sales" className="text-accent-blue">View all sales</Link>}
-        {!receipt && <div className="relative w-52">
-          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-          <select aria-label="Filter sales by status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            className="w-full bg-bg-elevated border border-bg-border text-text-primary rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:border-accent-blue appearance-none"
-          >
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s || "All Statuses"}
-              </option>
-            ))}
-          </select>
-        </div>}
-
-        {isLoading ? (
-          <LoadingSpinner />
-        ) : isError ? (
-          <p role="alert">Sales could not load. <button onClick={() => refetch()}>Retry</button></p>
-        ) : sales.length === 0 ? (
-          <EmptyState
-            title="No sales found"
-            message="Record your first sale to get started."
-          />
-        ) : (
-          <DataTable
-            columns={[...COLUMNS, { key: "pickup", label: "Pickup", render: (_, sale) =>
-              <PickupCell sale={sale} user={user} refresh={refetch} /> }]}
-            data={sales.slice(0, PAGE_SIZE).map((s) => ({ ...s, id: s.sale_id }))}
-            page={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
-        )}
-      </div>
-
+      {isLoading ? <LoadingSpinner message="Loading sales…" rows={6} />
+        : isError ? <ErrorState message="Sales could not load." onRetry={() => refetch()} />
+          : sales.length === 0 ? <EmptyState title="No sales found" message="Record your first sale to get started." />
+            : (
+              <DataTable caption="Sales and pickups" minTableWidth={760}
+                columns={[...COLUMNS, { key: "pickup", label: "Pickup", wide: true, render: (sale) => <PickupCell sale={sale} user={user} refresh={refetch} /> }]}
+                rows={sales.slice(0, PAGE_SIZE)} rowKey={(s) => s.sale_id}
+                footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={setPage} /> : undefined} />
+            )}
+    </div>
   );
 }

@@ -1,127 +1,43 @@
-import ModalOverlay from '../../components/common/ModalOverlay';
-import BackButton from "../../components/common/BackButton";
 import { useSearchParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Bookmark,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertTriangle,
-  X,
-  Car,
-  User,
-  DollarSign,
-  Calendar,
-  Eye,
-  ArrowUpDown,
-} from "lucide-react";
+import { XCircle } from "lucide-react";
 import reservationsApi from "../../api/reservationsApi";
 import { useAuth } from "../../hooks/useAuth";
-import { formatCurrencyOrDash } from '../../utils/formatters';
+import { formatCurrencyOrDash as formatCurrency, formatDate, formatDateTime } from "../../utils/formatters";
+import { reservationExpiryLabel as expiryLabel } from "../../utils/countdowns";
+import { Button, DataTable, Modal, Pagination, SlantButton, Toast, rangeText } from "../../ui/kit";
+import StatusBadge from "../../components/common/StatusBadge";
+import PageHeader from "../../components/common/PageHeader";
+import FilterBar, { FilterSelect, SearchField } from "../../components/common/FilterBar";
+import LoadingSpinner from "../../components/common/LoadingSpinner";
+import EmptyState from "../../components/common/EmptyState";
+import ErrorState from "../../components/common/ErrorState";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
+import DetailList from "../../components/common/DetailList";
 
 const STATUS_OPTIONS = [
-  { value: "", label: "All Statuses" },
+  { value: "", label: "All statuses" },
   { value: "Active", label: "Active" },
   { value: "Completed", label: "Completed" },
   { value: "Cancelled", label: "Cancelled" },
   { value: "Expired", label: "Expired" },
 ];
 
-const STATUS_CONFIG = {
-  Active: {
-    icon: Clock,
-    bgClass: "bg-blue-900/30",
-    textClass: "text-accent-blue",
-    borderClass: "border-accent-blue/30",
-  },
-  Completed: {
-    icon: CheckCircle,
-    bgClass: "bg-green-900/30",
-    textClass: "text-status-active",
-    borderClass: "border-status-active/30",
-  },
-  Cancelled: {
-    icon: XCircle,
-    bgClass: "bg-red-900/30",
-    textClass: "text-status-cancelled",
-    borderClass: "border-status-cancelled/30",
-  },
-  Expired: {
-    icon: AlertTriangle,
-    bgClass: "bg-yellow-900/30",
-    textClass: "text-status-pending",
-    borderClass: "border-status-pending/30",
-  },
-};
+const vehicleOf = (r) => [r.vehicle_year, r.vehicle_make, r.vehicle_model].filter(Boolean).join(" ") || "Unknown";
 
-function StatusBadge({ status }) {
-  const config = STATUS_CONFIG[status] || STATUS_CONFIG.Active;
-  const Icon = config.icon;
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${config.bgClass} ${config.textClass} ${config.borderClass}`}
-    >
-      <Icon className="w-3 h-3" />
-      {status}
-    </span>
-  );
-}
-
-const formatCurrency = formatCurrencyOrDash;
-
-function formatDate(isoStr) {
-  if (!isoStr) return "—";
-  const d = new Date(isoStr);
-  return d.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatDateTime(isoStr) {
-  if (!isoStr) return "—";
-  const d = new Date(isoStr);
-  return d.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function expiryLabel(expiresAt, status) {
-  if (!expiresAt || !["Active", "Expired"].includes(status)) return null;
-  const elapsedHours = (Date.now() - new Date(expiresAt).getTime()) / 3_600_000;
-  if (elapsedHours >= 0) {
-    const hours = Math.floor(elapsedHours);
-    if (!hours) return "Expired just now";
-    if (hours < 24) return 'Expired ' + hours + ' hour' + (hours === 1 ? '' : 's') + ' ago';
-    const days = Math.floor(hours / 24);
-    return 'Expired ' + days + ' day' + (days === 1 ? '' : 's') + ' ago';
-  }
-  const days = Math.ceil(-elapsedHours / 24);
-  return days === 1 ? "Expiring today" : days + " days left";
-}
-
+/* Reservations (Phase 9b): same list, filters, client search, 60 s refresh, details and manager cancel + refund.
+ * The result message that was a browser alert() is now a kit Toast with the same text. */
 export default function ReservationsStaffPage() {
   const { role } = useAuth();
   const queryClient = useQueryClient();
 
-  // Filters
   const [statusFilter, setStatusFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 15;
+  const [toast, setToast] = useState(null);
 
-  // Detail modal
   const [selectedReservation, setSelectedReservation] = useState(null);
   const [params] = useSearchParams();
   const recordId = params.get("id");
@@ -129,10 +45,9 @@ export default function ReservationsStaffPage() {
     queryFn: () => reservationsApi.getById(recordId).then(r => r.data)});
   useEffect(() => { if (record.data) setSelectedReservation(record.data); }, [record.data]);
 
-  // Cancel confirmation
   const [cancelTarget, setCancelTarget] = useState(null);
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["staff-reservations", statusFilter, page, pageSize],
     queryFn: () =>
       reservationsApi.getAll({
@@ -149,13 +64,11 @@ export default function ReservationsStaffPage() {
       queryClient.invalidateQueries({ queryKey: ["staff-reservations"] });
       setCancelTarget(null);
       setSelectedReservation(null);
-      // Show result message briefly
-      alert(response.data.message || "Reservation cancelled successfully.");
+      setToast({ tone: "success", text: response.data.message || "Reservation cancelled successfully." });
     },
     onError: (err) => {
-      alert(
-        err.response?.data?.detail || "Failed to cancel reservation."
-      );
+      setCancelTarget(null);
+      setToast({ tone: "error", text: err.response?.data?.detail || "Failed to cancel reservation." });
     },
   });
 
@@ -163,7 +76,6 @@ export default function ReservationsStaffPage() {
   const total = data?.data?.total ?? 0;
   const totalPages = Math.ceil(total / pageSize);
 
-  // Client-side search filter (customer name, vehicle)
   const filtered = searchQuery
     ? reservations.filter((r) => {
         const q = searchQuery.toLowerCase();
@@ -174,455 +86,121 @@ export default function ReservationsStaffPage() {
       })
     : reservations;
 
-  // Stats summary
-  const activeCount = statusFilter === "Active" ? total : null;
+  const canCancel = (r) => role === "manager" && r.status === "Active";
+  const columns = [
+    { key: "customer_name", label: "Reservation", primary: true, render: (r) => (
+      <span className="block min-w-0">
+        <span className="block font-semibold text-ink">{r.customer_name || "Unknown"}</span>
+        <span className="block break-all text-xs text-ink-muted">{r.customer_email || "—"}</span>
+        <span className="ae-tabular block text-xs text-ink-muted">#{r.reservation_id}</span>
+      </span>
+    ) },
+    { key: "vehicle", label: "Vehicle", render: (r) => (
+      <span className="block">{vehicleOf(r)}
+        {r.vehicle_price != null && <span className="ae-tabular block text-xs text-ink-muted">{formatCurrency(r.vehicle_price)}</span>}</span>
+    ) },
+    { key: "deposit_amount", label: "Deposit", align: "right", nowrap: true, render: (r) => formatCurrency(r.deposit_amount) },
+    { key: "reserved_at", label: "Reserved", nowrap: true, hideNarrow: true, render: (r) => <span className="ae-tabular">{formatDate(r.reserved_at)}</span> },
+    { key: "expires_at", label: "Expires", nowrap: true, render: (r) => {
+      const deadline = expiryLabel(r.expires_at, r.status);
+      return <span className="ae-tabular block">{formatDate(r.expires_at)}{deadline && <span className="block text-xs text-ink-muted">{deadline}</span>}</span>;
+    } },
+    { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status} /> },
+    { key: "actions", label: "Actions", hidden: role !== "manager", render: (r) => canCancel(r) ? (
+      <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <Button size="sm" variant="ghost" onClick={() => setCancelTarget(r)} aria-label={`Cancel reservation #${r.reservation_id}`} icon={<XCircle aria-hidden="true" className="h-4 w-4" />}>Cancel
+        </Button>
+      </span>
+    ) : <span className="text-ink-muted">—</span> },
+  ];
 
+  const sel = selectedReservation;
   return (
+    <div>
+      <PageHeader eyebrow="Sales" title="Reservations" description="Manage customer vehicle reservations"
+        actions={<span className="ae-tabular text-sm text-ink-muted">{total} total reservation{total !== 1 ? "s" : ""}</span>} />
 
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-accent-blue/10 rounded-lg">
-            <Bookmark className="w-6 h-6 text-accent-blue" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-text-primary">
-              Reservations
-            </h1>
-            <p className="text-sm text-text-muted">
-              Manage customer vehicle reservations
-            </p>
-          </div>
-        </div>
-        <div className="text-sm text-text-muted">
-          {total} total reservation{total !== 1 ? "s" : ""}
-        </div>
-      </div>
+      <FilterBar>
+        <SearchField id="reservation-search" label="Search reservations" placeholder="Search by customer or vehicle"
+          value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="max-w-md" />
+        <FilterSelect id="reservation-status" label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+          {STATUS_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+        </FilterSelect>
+      </FilterBar>
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by customer or vehicle..."
-            className="w-full pl-10 pr-4 py-2.5 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue/50"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+      {isLoading ? <LoadingSpinner message="Loading reservations…" rows={6} />
+        : isError ? <ErrorState message={`Failed to load reservations. ${error?.response?.data?.detail || error?.message || ""}`.trim()} onRetry={() => refetch()} />
+          : filtered.length === 0 ? <EmptyState title="No reservations found" message={searchQuery ? "Try a different name or vehicle." : "Reservations from the storefront appear here."} />
+            : (
+              <DataTable caption="Reservations" columns={columns} rows={filtered} rowKey={(r) => r.reservation_id} minTableWidth={760}
+                onRowClick={(r) => setSelectedReservation(r)} rowLabel={(r) => `View reservation #${r.reservation_id} for ${r.customer_name || "Unknown"}`}
+                footer={totalPages > 1 && (
+                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+                    <span className="ae-tabular text-sm text-ink-muted">{rangeText(page, pageSize, total, "reservations")}</span>
+                    <Pagination page={page} pages={totalPages} onChange={setPage} />
+                  </div>
+                )} />
+            )}
 
-        {/* Status filter */}
-        <select
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-          className="px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-blue/50"
-        >
-          {STATUS_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Table */}
-      <div className="bg-bg-card border border-bg-border rounded-xl overflow-hidden">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent-blue" />
-          </div>
-        ) : isError ? (
-          <div className="text-center py-20 text-status-cancelled">
-            <p>Failed to load reservations.</p>
-            <p className="text-sm text-text-muted mt-1">
-              {error?.response?.data?.detail || error?.message}
-            </p>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-20">
-            <Bookmark className="w-10 h-10 text-text-muted mx-auto mb-3" />
-            <p className="text-text-muted">No reservations found.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-bg-elevated border-b border-bg-border">
-                  <th className="text-left px-4 py-3 text-text-muted font-medium">
-                    ID
-                  </th>
-                  <th className="text-left px-4 py-3 text-text-muted font-medium">
-                    Customer
-                  </th>
-                  <th className="text-left px-4 py-3 text-text-muted font-medium">
-                    Vehicle
-                  </th>
-                  <th className="text-left px-4 py-3 text-text-muted font-medium">
-                    Deposit
-                  </th>
-                  <th className="text-left px-4 py-3 text-text-muted font-medium">
-                    Reserved
-                  </th>
-                  <th className="text-left px-4 py-3 text-text-muted font-medium">
-                    Expires
-                  </th>
-                  <th className="text-left px-4 py-3 text-text-muted font-medium">
-                    Status
-                  </th>
-                  <th className="text-left px-4 py-3 text-text-muted font-medium">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-bg-border">
-                {filtered.map((r) => {
-                  const deadline = expiryLabel(r.expires_at, r.status);
-                  const vehicleLabel = [
-                    r.vehicle_year,
-                    r.vehicle_make,
-                    r.vehicle_model,
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-
-                  return (
-                    <tr
-                      key={r.reservation_id}
-                      className="hover:bg-bg-elevated/50 transition-colors cursor-pointer"
-                      onClick={() => setSelectedReservation(r)}
-                    >
-                      <td className="px-4 py-3 text-text-secondary font-mono">
-                        #{r.reservation_id}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-text-primary font-medium">
-                          {r.customer_name || "Unknown"}
-                        </div>
-                        <div className="text-xs text-text-muted">
-                          {r.customer_email || "—"}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-text-primary">
-                          {vehicleLabel || "Unknown"}
-                        </div>
-                        {r.vehicle_price != null && (
-                          <div className="text-xs text-text-muted">
-                            {formatCurrency(r.vehicle_price)}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-text-primary font-medium">
-                        {formatCurrency(r.deposit_amount)}
-                      </td>
-                      <td className="px-4 py-3 text-text-secondary">
-                        {formatDate(r.reserved_at)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-text-secondary">
-                          {formatDate(r.expires_at)}
-                        </div>
-                        {deadline && (
-                          <div className="mt-0.5 text-xs text-text-muted">{deadline}</div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={r.status} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedReservation(r);
-                            }}
-                            className="p-1.5 text-text-muted hover:text-accent-blue hover:bg-bg-elevated rounded-lg transition-colors"
-                            title="View details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                          {role === "manager" && r.status === "Active" && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setCancelTarget(r);
-                              }}
-                              className="p-1.5 text-text-muted hover:text-status-cancelled hover:bg-red-900/20 rounded-lg transition-colors"
-                              title="Cancel reservation"
-                            >
-                              <XCircle className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      <Modal open={Boolean(sel)} onClose={() => setSelectedReservation(null)} size="md"
+        eyebrow="Reservation" title={sel ? `Reservation #${sel.reservation_id}` : ""}
+        footer={sel && canCancel(sel) ? (
+          <>
+            <SlantButton variant="outline" arrow={false} onClick={() => setSelectedReservation(null)}>Close</SlantButton>
+            <SlantButton onClick={() => setCancelTarget(sel)}>Cancel reservation &amp; refund</SlantButton>
+          </>
+        ) : undefined}>
+        {sel && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusBadge status={sel.status} />
+              {["Active", "Expired"].includes(sel.status) && (
+                <span className={`text-sm ${sel.status === "Expired" ? "text-danger" : "text-ink-muted"}`}>{expiryLabel(sel.expires_at, sel.status) || ""}</span>
+              )}
+            </div>
+            <section aria-label="Customer">
+              <p className="ae-label mb-1 text-ink-muted">Customer</p>
+              <DetailList className="!grid-cols-1" items={[
+                { label: "Name", value: sel.customer_name || "Unknown" },
+                { label: "Email", value: sel.customer_email },
+                { label: "Phone", value: sel.customer_phone },
+              ]} />
+            </section>
+            <section aria-label="Vehicle and money">
+              <p className="ae-label mb-1 text-ink-muted">Vehicle and deposit</p>
+              <DetailList className="!grid-cols-1" items={[
+                { label: "Vehicle", value: vehicleOf(sel) },
+                { label: "Vehicle price", value: sel.vehicle_price != null ? formatCurrency(sel.vehicle_price) : null, tabular: true },
+                { label: "Deposit", value: formatCurrency(sel.deposit_amount), tabular: true },
+                { label: "Hold period", value: sel.hold_days != null ? `${sel.hold_days} days` : null },
+              ]} />
+            </section>
+            <section aria-label="Timeline">
+              <p className="ae-label mb-1 text-ink-muted">Timeline</p>
+              <DetailList className="!grid-cols-1" items={[
+                { label: "Reserved", value: formatDateTime(sel.reserved_at), tabular: true },
+                { label: "Expires", value: formatDateTime(sel.expires_at), tabular: true },
+                ...(sel.closed_at ? [{ label: "Closed", value: formatDateTime(sel.closed_at), tabular: true }] : []),
+              ]} />
+            </section>
+            {sel.notes && (
+              <section aria-label="Notes">
+                <p className="ae-label mb-1 text-ink-muted">Notes</p>
+                <p className="whitespace-pre-line text-sm text-ink">{sel.notes}</p>
+              </section>
+            )}
           </div>
         )}
-      </div>
+      </Modal>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-text-muted">
-            Showing {(page - 1) * pageSize + 1}–
-            {Math.min(page * pageSize, total)} of {total}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="p-2 rounded-lg border border-bg-border text-text-secondary hover:bg-bg-elevated disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="text-sm text-text-secondary px-3">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="p-2 rounded-lg border border-bg-border text-text-secondary hover:bg-bg-elevated disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog isOpen={Boolean(cancelTarget)} danger isLoading={cancelMutation.isPending}
+        title="Cancel reservation?"
+        message={cancelTarget ? `Are you sure you want to cancel reservation #${cancelTarget.reservation_id} for ${cancelTarget.customer_name}? A refund (minus cancellation fee) will be credited to the customer's bank account.` : ""}
+        cancelLabel="Keep active" confirmLabel="Cancel & refund"
+        onCancel={() => setCancelTarget(null)}
+        onConfirm={() => cancelMutation.mutate(cancelTarget.reservation_id)} />
 
-      {/* Detail Modal */}
-      {selectedReservation && (
-        <ModalOverlay onDismiss={() => setSelectedReservation(null)} aria-label="Reservation details"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-          onClick={() => setSelectedReservation(null)}
-        >
-          <div
-            className="bg-bg-card border border-bg-border rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-bg-border">
-              <div className="flex items-center gap-3">
-                <BackButton onClick={() => setSelectedReservation(null)} />
-                <h2 className="text-lg font-bold text-text-primary">
-                  Reservation #{selectedReservation.reservation_id}
-                </h2>
-              </div>
-              <button
-                onClick={() => setSelectedReservation(null)}
-                className="text-text-muted hover:text-text-primary p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-6 space-y-5">
-              {/* Status */}
-              <div className="flex items-center gap-3">
-                <StatusBadge status={selectedReservation.status} />
-                {selectedReservation.status === "Active" && (
-                  <span className="text-sm text-text-muted">
-                    {expiryLabel(selectedReservation.expires_at, selectedReservation.status) || ""}
-                  </span>
-                )}
-                {selectedReservation.status === "Expired" && (
-                  <span className="text-sm text-status-cancelled">
-                    {expiryLabel(selectedReservation.expires_at, selectedReservation.status) || ""}
-                  </span>
-                )}
-              </div>
-
-              {/* Customer Info */}
-              <div className="bg-bg-elevated rounded-xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-text-muted text-xs font-medium uppercase tracking-wider">
-                  <User className="w-3.5 h-3.5" />
-                  Customer
-                </div>
-                <p className="text-text-primary font-medium">
-                  {selectedReservation.customer_name || "Unknown"}
-                </p>
-                {selectedReservation.customer_email && (
-                  <p className="text-sm text-text-secondary">
-                    {selectedReservation.customer_email}
-                  </p>
-                )}
-                {selectedReservation.customer_phone && (
-                  <p className="text-sm text-text-secondary">
-                    {selectedReservation.customer_phone}
-                  </p>
-                )}
-              </div>
-
-              {/* Vehicle Info */}
-              <div className="bg-bg-elevated rounded-xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-text-muted text-xs font-medium uppercase tracking-wider">
-                  <Car className="w-3.5 h-3.5" />
-                  Vehicle
-                </div>
-                <p className="text-text-primary font-medium">
-                  {[
-                    selectedReservation.vehicle_year,
-                    selectedReservation.vehicle_make,
-                    selectedReservation.vehicle_model,
-                  ]
-                    .filter(Boolean)
-                    .join(" ") || "Unknown"}
-                </p>
-                {selectedReservation.vehicle_price != null && (
-                  <p className="text-sm text-status-active font-medium">
-                    {formatCurrency(selectedReservation.vehicle_price)}
-                  </p>
-                )}
-              </div>
-
-              {/* Financial Info */}
-              <div className="bg-bg-elevated rounded-xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-text-muted text-xs font-medium uppercase tracking-wider">
-                  <DollarSign className="w-3.5 h-3.5" />
-                  Financial
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="text-xs text-text-muted">Deposit</p>
-                    <p className="text-text-primary font-medium">
-                      {formatCurrency(selectedReservation.deposit_amount)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-text-muted">Hold Period</p>
-                    <p className="text-text-primary font-medium">
-                      {selectedReservation.hold_days} days
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Dates */}
-              <div className="bg-bg-elevated rounded-xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-text-muted text-xs font-medium uppercase tracking-wider">
-                  <Calendar className="w-3.5 h-3.5" />
-                  Timeline
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="text-xs text-text-muted">Reserved</p>
-                    <p className="text-sm text-text-primary">
-                      {formatDateTime(selectedReservation.reserved_at)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-text-muted">Expires</p>
-                    <p className="text-sm text-text-primary">
-                      {formatDateTime(selectedReservation.expires_at)}
-                    </p>
-                  </div>
-                  {selectedReservation.closed_at && (
-                    <div className="col-span-2">
-                      <p className="text-xs text-text-muted">Closed</p>
-                      <p className="text-sm text-text-primary">
-                        {formatDateTime(selectedReservation.closed_at)}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Notes */}
-              {selectedReservation.notes && (
-                <div className="bg-bg-elevated rounded-xl p-4 space-y-2">
-                  <p className="text-xs text-text-muted font-medium uppercase tracking-wider">
-                    Notes
-                  </p>
-                  <p className="text-sm text-text-secondary">
-                    {selectedReservation.notes}
-                  </p>
-                </div>
-              )}
-
-              {/* Cancel Button (manager only, Active only) */}
-              {role === "manager" &&
-                selectedReservation.status === "Active" && (
-                  <button
-                    onClick={() => setCancelTarget(selectedReservation)}
-                    className="w-full py-2.5 bg-status-cancelled/10 text-status-cancelled border border-status-cancelled/30 rounded-lg text-sm font-medium hover:bg-status-cancelled/20 transition-colors"
-                  >
-                    Cancel Reservation & Refund
-                  </button>
-                )}
-            </div>
-          </div>
-        </ModalOverlay>
-      )}
-
-      {/* Cancel Confirmation Modal */}
-      {cancelTarget && (
-        <ModalOverlay onDismiss={() => setCancelTarget(null)} aria-label="Cancel reservation"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm"
-          onClick={() => setCancelTarget(null)}
-        >
-          <div
-            className="bg-bg-card border border-bg-border rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-red-900/20 rounded-full">
-                <AlertTriangle className="w-5 h-5 text-status-cancelled" />
-              </div>
-              <h3 className="text-lg font-bold text-text-primary">
-                Cancel Reservation?
-              </h3>
-            </div>
-
-            <p className="text-sm text-text-secondary mb-2">
-              Are you sure you want to cancel reservation{" "}
-              <strong>#{cancelTarget.reservation_id}</strong> for{" "}
-              <strong>{cancelTarget.customer_name}</strong>?
-            </p>
-            <p className="text-sm text-text-muted mb-5">
-              A refund (minus cancellation fee) will be credited to the
-              customer's bank account.
-            </p>
-
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setCancelTarget(null)}
-                disabled={cancelMutation.isPending}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-text-secondary hover:bg-bg-elevated border border-bg-border transition-colors"
-              >
-                Keep Active
-              </button>
-              <button
-                onClick={() => cancelMutation.mutate(cancelTarget.reservation_id)}
-                disabled={cancelMutation.isPending}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-status-cancelled text-white hover:bg-red-600 transition-colors disabled:opacity-50"
-              >
-                {cancelMutation.isPending
-                  ? "Cancelling..."
-                  : "Cancel & Refund"}
-              </button>
-            </div>
-          </div>
-        </ModalOverlay>
-      )}
+      <Toast open={Boolean(toast)} tone={toast?.tone} onClose={() => setToast(null)}>{toast?.text}</Toast>
     </div>
-
   );
 }

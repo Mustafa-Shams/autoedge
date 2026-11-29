@@ -8,7 +8,8 @@ import { ariaSort, nextSort, tableLayout } from './table';
  * sort icon always sits right after the label), keyboard-openable rows with a visible "View" marker, and a card list
  * when the CONTAINER (not the screen) is narrower than `minTableWidth` — never a half-cut table.
  *
- * columns: [{ key, label, align: 'left'|'right', width, render(row), sortable, primary, hidden, hideNarrow, nowrap }]
+ * columns: [{ key, label, align: 'left'|'right', width, render(row), sortable, primary, hidden, hideNarrow, nowrap, wide }]
+ *   - `wide` columns take the full card width in the card list (forms, action groups).
  *   - `primary` marks the column used as the card title; money columns use align 'right' (tabular sans figures).
  *   - `hideNarrow` columns are dropped while the container is narrower than `narrowWidth` (table mode only).
  * rows, rowKey(row), onRowClick(row), rowLabel(row) (accessible name for the row action),
@@ -34,20 +35,23 @@ export default function DataTable({
 
   // Safety net: in table mode, measure the table's narrowest possible width (min-content) for the current rows and
   // columns; whenever the container is narrower than that, show the card list instead of a sideways scroll.
-  // Not sticky: once the container is wide enough again, the table returns.
+  // Not sticky: once the container is wide enough again, the table returns. A measurement only counts for the column
+  // set it was taken with (hide-when-narrow columns change it), so a new set is measured as a table first.
   const tableRef = useRef(null);
-  const [needed, setNeeded] = useState(0);
+  const [needed, setNeeded] = useState({ key: '', rows: null, min: 0 });
   const layout = tableLayout(columns, width, { minTableWidth, narrowWidth });
-  const cards = layout.cards || width < needed;
   const { cols } = layout;
+  const colsKey = cols.map((c) => c.key).join('|');
+  const measured = needed.key === colsKey && needed.rows === rows;
+  const cards = layout.cards || (measured && width < needed.min);
   useLayoutEffect(() => {
     const table = tableRef.current;
     if (cards || !table) return;
     table.style.width = 'min-content';
     const min = Math.ceil(table.getBoundingClientRect().width);
     table.style.width = '';
-    setNeeded(min);
-  }, [cards, rows, cols.length]);
+    setNeeded((prev) => (prev.key === colsKey && prev.rows === rows && prev.min === min ? prev : { key: colsKey, rows, min }));
+  }, [cards, rows, colsKey]);
   const primary = cols.find((c) => c.primary) || cols[0];
   const cell = (col, row) => (col.render ? col.render(row) : row[col.key] ?? '—');
   const open = (row) => onRowClick && onRowClick(row);
@@ -119,7 +123,7 @@ export default function DataTable({
               ) : <div className="font-semibold text-ink">{cell(primary, row)}</div>}
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
                 {tableLayout(columns, Infinity).cols.filter((c) => c.key !== primary.key).map((col) => (
-                  <div key={col.key} className="min-w-0">
+                  <div key={col.key} className={cx('min-w-0', col.wide && 'col-span-2 sm:col-span-4')}>
                     <dt className="ae-label text-ink-muted">{col.label}</dt>
                     <dd className={cx('mt-0.5 break-words text-ink', col.align === 'right' && 'ae-tabular')}
                       onClick={(e) => e.stopPropagation()}>{cell(col, row)}</dd>

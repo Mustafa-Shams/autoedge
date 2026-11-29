@@ -553,3 +553,13 @@ Shell (night sidebar with Logo lockup, red left marker on the active item, modul
 - **Form placeholders** read "e.g. …" in the placeholder colour (`ink-muted`, 6:1 on white); typed values are full ink.
 - **Dark scroll areas:** `.ae-scroll-dark` (base.css) gives the sidebar and the drawer a thin dark scrollbar (track #14171C, thumb #3A3F47).
 - **Drawer:** the overlay can only mount below 1024px (`isDesktop` guard in PageWrapper), even when something opens it at desktop width.
+
+### 19.6 9b as built (sales side)
+
+Pages: Today; Deals (list + detail with timeline); Test drives (list + form); Sales and pickups; Record sale; Reservations; Commissions; Enquiries (list + thread); Customers (list + form). Every page has one h1 (PageHeader), kit DataTable lists (table at 1280, card list on narrow screens; secondary columns `hideNarrow`; "View ›" where rows open something), FilterBar, ErrorState instead of the list on load failure, EmptyState, skeleton loading.
+
+- **New shared staff pieces:** `FormField` (label wraps the control, red "*" plus "(required)" for screen readers, hint, icon + text error), `Panel` (white card with a serif h2), `Disclosure` (kit `<details>` with Show/Hide), `TotalsList` (storefront checkout totals ending in a bold total), `utils/countdowns.js` (`testDriveCountdown`, `reservationExpiryLabel`, `taskArea`; Vitest in both zones), `utils/commissionTotals.js` (Vitest). StatusBadge knows Active, Converted, Expired, Open, Answered, Closed, Awaiting pickup, Awaiting payment verification, Collected.
+- **Kit DataTable:** `wide` columns span the whole card in the card list (Sales "Pickup" forms). A width measurement only counts for the column set it was taken with, so dropping hide-when-narrow columns is tried before falling back to cards.
+- **Buttons with icons** use the kit Button `icon` / `iconRight` props (an icon passed as a child stacks above the label). Form action rows reuse `.ae-modal-footer` (stack below 480px with the main button on top; side by side and sized to content from 480px).
+- **Dates:** Deals (hold expiry, history), Test drives (date, time, expiry countdown via `apiDate`), Sales (dates, pickup deadline), Record sale (reservation expiry), Reservations (all dates and the hold countdown), Enquiries list and thread (message times, created/updated) all use the shared helpers. Not convertible in the UI: Today task "detail" strings are composed by the backend and may contain a raw date ("Test drive #2 · 2026-12-03") or a 24-hour service time; the deal history "detail" text is also backend text.
+- **Commissions totals** are worked out from the commissions shown on the page (no new API call; the summary endpoint is manager-only and was never used by this page).

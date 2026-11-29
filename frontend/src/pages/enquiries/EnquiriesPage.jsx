@@ -2,14 +2,24 @@
  * Staff EnquiriesPage — inbox list per spec 9 & 11.5.
  * Status filter, assign to me, pagination, customer + vehicle refs.
  * Only visible to managers and staff with handles_enquiries = true.
+ * Phase 9b: same requests, filters and "Assign to me"; kit table (card list on narrow screens), status and
+ * category badges, shared dates. A failed load shows only the error with Retry; a failed assignment shows an alert.
  */
 import { useState, useEffect, useCallback } from 'react';
 import { categoriesFor } from '../../utils/enquiryCategories';
 import { useNavigate } from 'react-router-dom';
+import { UserPlus } from 'lucide-react';
 import { getEnquiries, updateEnquiry } from '../../api/enquiriesApi';
 import { apiError } from '../../utils/apiError';
-import { hasModuleAccess } from '../../utils/staffAccess';
 import { useAuth } from '../../hooks/useAuth';
+import { formatDate } from '../../utils/formatters';
+import { Alert, Badge, Button, DataTable, Pagination, rangeText } from '../../ui/kit';
+import PageHeader from '../../components/common/PageHeader';
+import FilterBar, { FilterSelect } from '../../components/common/FilterBar';
+import StatusBadge from '../../components/common/StatusBadge';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
 
 const STATUS_FILTERS = [
   { value: '', label: 'All' },
@@ -18,17 +28,14 @@ const STATUS_FILTERS = [
   { value: 'Closed', label: 'Closed' },
 ];
 
-const STATUS_BADGE = {
-  Open: 'bg-blue-500/20 text-blue-400',
-  Answered: 'bg-green-500/20 text-green-400',
-  Closed: 'bg-gray-500/20 text-gray-400',
-};
+const chip = (on) => `inline-flex min-h-[40px] items-center rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+  on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:border-ink'}`;
 
 export default function EnquiriesPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const canReply = hasModuleAccess(user, "enquiries", true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [enquiries, setEnquiries] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -66,192 +73,71 @@ export default function EnquiriesPage() {
   const handleAssignToMe = async (enquiryId, e) => {
     e.stopPropagation();
     try {
+      setActionError("");
       await updateEnquiry(enquiryId, { assigned_to: user?.user_id });
       fetchData();
     } catch (err) {
-      setError(apiError(err, "Could not assign enquiry."));
+      setActionError(apiError(err, "Could not assign enquiry."));
     }
   };
 
   const totalPages = Math.ceil(total / pageSize);
+  const filtered = statusFilter || assignedFilter || categoryFilter;
+
+  const columns = [
+    { key: 'subject', label: 'Enquiry', primary: true, render: (enq) => (
+      <span className="block min-w-0">
+        <span className="block break-words font-semibold text-ink">{enq.subject}</span>
+        <span className="block text-xs text-ink-muted">{enq.customer?.full_name || `Customer #${enq.customer_id}`}</span>
+      </span>
+    ) },
+    { key: 'category', label: 'Category', render: (enq) => <Badge tone="neutral" icon={false} className="whitespace-nowrap">{enq.category}</Badge> },
+    { key: 'vehicle', label: 'Vehicle', hideNarrow: true, render: (enq) => enq.vehicle ? `${enq.vehicle.year} ${enq.vehicle.make} ${enq.vehicle.model}` : '—' },
+    { key: 'status', label: 'Status', render: (enq) => <StatusBadge status={enq.status} /> },
+    { key: 'assigned_name', label: 'Assigned', render: (enq) => enq.assigned_name || (
+      <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <Button size="sm" variant="ghost" onClick={(e) => handleAssignToMe(enq.enquiry_id, e)} aria-label={`Assign "${enq.subject}" to me`} icon={<UserPlus aria-hidden="true" className="h-4 w-4" />}>Assign to me
+        </Button>
+      </span>
+    ) },
+    { key: 'message_count', label: 'Messages', align: 'right', hideNarrow: true },
+    { key: 'updated_at', label: 'Updated', nowrap: true, render: (enq) => <span className="ae-tabular">{formatDate(enq.updated_at)}</span> },
+  ];
 
   return (
-    <section>
-      <h1 className="text-2xl font-bold text-text-primary">Enquiries</h1>
-      <p className="mb-5 text-sm text-text-secondary">{total} total enquiries</p>
-      {error && <p role="alert" className="mb-4 text-sm text-status-cancelled">{error}</p>}
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <div className="flex gap-2 flex-wrap">
+    <div>
+      <PageHeader eyebrow="Sales" title="Enquiries" description={`${total} total enquiries`} />
+
+      <FilterBar>
+        <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
           {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => { setStatusFilter(f.value); setPage(1); }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                statusFilter === f.value
-                  ? 'bg-accent-blue-strong text-white'
-                  : 'bg-bg-elevated border border-bg-border text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              {f.label}
-            </button>
+            <button key={f.value} type="button" aria-pressed={statusFilter === f.value} className={chip(statusFilter === f.value)}
+              onClick={() => { setStatusFilter(f.value); setPage(1); }}>{f.label}</button>
           ))}
         </div>
-        <div className="flex gap-2 ml-auto">
-          <select
-            aria-label="Filter by category"
-            value={categoryFilter}
-            onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
-            className="px-3 py-1.5 text-xs rounded-lg bg-bg-elevated border border-bg-border text-text-primary"
-          >
-            <option value="">All my categories</option>
-            {categoriesFor(user).map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <button
-            onClick={() => { setAssignedFilter(assignedFilter === 'mine' ? '' : 'mine'); setPage(1); }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-              assignedFilter === 'mine'
-                ? 'bg-accent-blue-strong text-white'
-                : 'bg-bg-elevated border border-bg-border text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            My Assigned
-          </button>
-        </div>
-      </div>
+        <FilterSelect id="enquiry-category" label="Filter by category" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}>
+          <option value="">All my categories</option>
+          {categoriesFor(user).map((c) => <option key={c} value={c}>{c}</option>)}
+        </FilterSelect>
+        <button type="button" aria-pressed={assignedFilter === 'mine'} className={chip(assignedFilter === 'mine')}
+          onClick={() => { setAssignedFilter(assignedFilter === 'mine' ? '' : 'mine'); setPage(1); }}>My assigned</button>
+      </FilterBar>
 
-      {/* Table */}
-      {loading ? (
-        <div className="text-center py-12 text-text-muted text-sm">Loading…</div>
-      ) : !error && enquiries.length === 0 ? (
-        <div className="bg-bg-card border border-bg-border rounded-xl p-12 text-center">
-          <p className="text-text-muted text-sm">
-            {statusFilter || assignedFilter || categoryFilter ? 'No enquiries match your filters.' : 'No enquiries yet.'}
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* Desktop table */}
-          <div className="hidden md:block bg-bg-card border border-bg-border rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-bg-border">
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Subject</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Category</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Customer</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Vehicle</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Status</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Assigned</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Messages</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Updated</th>
-                  <th className="px-4 py-3"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-bg-border">
-                {enquiries.map((enq) => (
-                  <tr
-                    key={enq.enquiry_id}
-                    onClick={() => navigate(`/enquiries/${enq.enquiry_id}`)}
-                    className="hover:bg-bg-elevated cursor-pointer transition-colors"
-                  >
-                    <td className="px-4 py-3">
-                      <span className="text-text-primary font-medium truncate block max-w-[200px]">{enq.subject}</span>
-                    </td>
-                    <td className="px-4 py-3"><span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full border border-bg-border text-text-secondary">{enq.category}</span></td>
-                    <td className="px-4 py-3 text-text-secondary">
-                      {enq.customer?.full_name || `Customer #${enq.customer_id}`}
-                    </td>
-                    <td className="px-4 py-3 text-text-secondary">
-                      {enq.vehicle
-                        ? `${enq.vehicle.year} ${enq.vehicle.make} ${enq.vehicle.model}`
-                        : '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full ${STATUS_BADGE[enq.status] || ''}`}>
-                        {enq.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-text-secondary text-xs">
-                      {enq.assigned_name || (
-                        <button
-                          onClick={(e) => handleAssignToMe(enq.enquiry_id, e)}
-                          className="text-accent-blue hover:text-accent-blue-hover text-xs font-medium"
-                        >
-                          Assign to me
-                        </button>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-text-muted">{enq.message_count}</td>
-                    <td className="px-4 py-3 text-text-muted text-xs whitespace-nowrap">
-                      {enq.updated_at ? new Date(enq.updated_at).toLocaleDateString() : '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <svg className="w-4 h-4 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                      </svg>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      {actionError && <Alert tone="error" className="mb-4" onDismiss={() => setActionError("")}>{actionError}</Alert>}
 
-          {/* Mobile cards */}
-          <div className="md:hidden space-y-3">
-            {enquiries.map((enq) => (
-              <div
-                key={enq.enquiry_id}
-                onClick={() => navigate(`/enquiries/${enq.enquiry_id}`)}
-                className="bg-bg-card border border-bg-border rounded-xl p-4 cursor-pointer hover:border-accent-blue/40 transition-colors"
-              >
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <h3 className="text-sm font-semibold text-text-primary truncate">{enq.subject}</h3>
-                  <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full shrink-0 ${STATUS_BADGE[enq.status] || ''}`}>
-                    {enq.status}
-                  </span>
-                </div>
-                <div className="text-xs text-text-muted space-y-1">
-                  <p>Category: {enq.category}</p>
-                  <p>Customer: {enq.customer?.full_name || `#${enq.customer_id}`}</p>
-                  {enq.vehicle && <p>Vehicle: {enq.vehicle.year} {enq.vehicle.make} {enq.vehicle.model}</p>}
-                  <p>{enq.message_count} messages · {enq.assigned_name ? `Assigned to ${enq.assigned_name}` : 'Unassigned'}</p>
-                </div>
-                {!enq.assigned_name && (
-                  <button
-                    onClick={(e) => handleAssignToMe(enq.enquiry_id, e)}
-                    className="mt-2 text-xs text-accent-blue font-medium"
-                  >
-                    Assign to me
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 mt-6">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="px-3 py-1.5 text-xs bg-bg-elevated border border-bg-border rounded-lg disabled:opacity-50 text-text-secondary hover:text-text-primary transition-colors"
-              >
-                Previous
-              </button>
-              <span className="text-xs text-text-muted">
-                Page {page} of {totalPages}
-              </span>
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="px-3 py-1.5 text-xs bg-bg-elevated border border-bg-border rounded-lg disabled:opacity-50 text-text-secondary hover:text-text-primary transition-colors"
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </>
-      )}
-    </section>
+      {loading ? <LoadingSpinner message="Loading enquiries…" rows={6} />
+        : error ? <ErrorState message={error} onRetry={fetchData} />
+          : enquiries.length === 0 ? <EmptyState title={filtered ? 'No matches' : 'No enquiries yet'} message={filtered ? 'No enquiries match your filters.' : 'Customer messages appear here.'} />
+            : (
+              <DataTable caption="Enquiries" columns={columns} rows={enquiries} rowKey={(enq) => enq.enquiry_id} minTableWidth={760}
+                onRowClick={(enq) => navigate(`/enquiries/${enq.enquiry_id}`)} rowLabel={(enq) => `Open enquiry: ${enq.subject}`}
+                footer={totalPages > 1 && (
+                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+                    <span className="ae-tabular text-sm text-ink-muted">{rangeText(page, pageSize, total, 'enquiries')}</span>
+                    <Pagination page={page} pages={totalPages} onChange={setPage} />
+                  </div>
+                )} />
+            )}
+    </div>
   );
 }

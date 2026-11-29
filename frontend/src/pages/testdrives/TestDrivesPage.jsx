@@ -1,43 +1,26 @@
-import ModalOverlay from '../../components/common/ModalOverlay';
 import { useAuth } from "../../hooks/useAuth";
 import { hasModuleAccess } from "../../utils/staffAccess";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Filter, Globe, Monitor, Check, X, Clock } from "lucide-react";
+import { Plus, Globe, Monitor, Check, X, Clock } from "lucide-react";
 import { testDrivesApi } from "../../api/testDrivesApi";
-import DataTable from "../../components/common/DataTable";
+import { Alert, Badge, Button, DataTable, Modal, Pagination, SlantButton } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
-import { formatDate } from "../../utils/formatters";
+import ErrorState from "../../components/common/ErrorState";
+import PageHeader from "../../components/common/PageHeader";
+import FilterBar, { FilterSelect } from "../../components/common/FilterBar";
+import FormField from "../../components/common/FormField";
+import { formatDate, formatTime } from "../../utils/formatters";
+import { testDriveCountdown } from "../../utils/countdowns";
 
 const PAGE_SIZE = 10;
 const STATUS_OPTIONS = ["", "Requested", "Scheduled", "Completed", "Cancelled", "No-Show", "Expired"];
 const LEAD_OPTIONS = ["", "New", "Interested", "Hot", "Converted", "Lost"];
 
-function formatTime(timeStr) {
-  if (!timeStr) return "—";
-  // timeStr could be "09:00:00" or "09:00"
-  const parts = timeStr.split(":");
-  const hour = parseInt(parts[0]);
-  const min = parts[1] || "00";
-  const ampm = hour >= 12 ? "PM" : "AM";
-  const displayHour = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
-  return `${displayHour}:${min} ${ampm}`;
-}
-
-function timeUntilExpiry(expiresAt) {
-  if (!expiresAt) return null;
-  const now = new Date();
-  const exp = new Date(expiresAt);
-  const diff = exp - now;
-  if (diff <= 0) return "Expired";
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-  return `${hours}h ${minutes}m left`;
-}
-
+/* Test drives (Phase 9b): same filters, requests, confirm/decline and countdown wording; kit table and dialog. */
 export default function TestDrivesPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -83,222 +66,101 @@ export default function TestDrivesPage() {
   }
 
   const totalPages = Math.max(1, Math.ceil(testDrives.length / PAGE_SIZE));
+  const pending = testDrives.filter((td) => td.status === "Requested").length;
+  const nameOf = (row) => `${row.customer_name ?? `Customer #${row.customer_id}`}, ${row.vehicle_info ?? `Vehicle #${row.vehicle_id}`}`;
 
-  const COLUMNS = [
-    {
-      key: "customer_name",
-      label: "Customer",
-      render: (v, row) => v ?? `Customer #${row.customer_id}`,
-    },
-    {
-      key: "vehicle_info",
-      label: "Vehicle",
-      render: (v, row) => v ?? `Vehicle #${row.vehicle_id}`,
-    },
-    {
-      key: "source",
-      label: "Source",
-      width: 90,
-      render: (v) =>
-        v === "Online" ? (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-accent-blue/15 text-accent-blue">
-            <Globe className="w-3 h-3" /> Online
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-bg-elevated text-text-muted">
-            <Monitor className="w-3 h-3" /> Staff
-          </span>
-        ),
-    },
-    {
-      key: "assigned_staff_name",
-      label: "Assigned To",
-      render: (v) => v ?? <span className="text-text-muted italic">Unassigned</span>,
-    },
-    { key: "scheduled_date", label: "Date", render: (v) => formatDate(v) },
-    {
-      key: "scheduled_time",
-      label: "Time",
-      width: 90,
-      render: (v) => <span className="text-text-secondary">{formatTime(v)}</span>,
-    },
-    {
-      key: "status",
-      label: "Status",
-      render: (v, row) => (
-        <div className="flex items-center gap-2">
-          <StatusBadge status={v} />
-          {v === "Requested" && row.expires_at && (
-            <span className="text-xs text-yellow-400 flex items-center gap-0.5">
-              <Clock className="w-3 h-3" />
-              {timeUntilExpiry(row.expires_at)}
-            </span>
-          )}
-        </div>
-      ),
-    },
-    { key: "lead_status", label: "Lead", render: (v) => <StatusBadge status={v} /> },
-    {
-      key: "actions",
-      label: "Actions",
-      width: 180,
-      render: (_, row) => {
-        if (!canWrite || row.status !== "Requested") return null;
-        return (
-          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-            <button
-              onClick={() => confirmMutation.mutate(row.test_drive_id)}
-              disabled={confirmMutation.isPending}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-status-available/15 text-status-available hover:bg-status-available/25 transition-colors disabled:opacity-50"
-            >
-              <Check className="w-3.5 h-3.5" /> Confirm
-            </button>
-            <button
-              onClick={() => setDeclineId(row.test_drive_id)}
-              disabled={declineMutation.isPending}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-status-cancelled/15 text-status-cancelled hover:bg-status-cancelled/25 transition-colors disabled:opacity-50"
-            >
-              <X className="w-3.5 h-3.5" /> Decline
-            </button>
-          </div>
-        );
-      },
-    },
+  const columns = [
+    { key: "customer_name", label: "Customer", primary: true, render: (row) => (
+      <span className="block min-w-0">
+        <span className="block font-semibold text-ink">{row.customer_name ?? `Customer #${row.customer_id}`}</span>
+        <span className="block text-xs text-ink-muted">{row.vehicle_info ?? `Vehicle #${row.vehicle_id}`}</span>
+      </span>
+    ) },
+    { key: "source", label: "Source", hideNarrow: true, render: (row) => row.source === "Online"
+      ? <Badge tone="info" icon={false}><Globe aria-hidden="true" className="h-3 w-3" />Online</Badge>
+      : <Badge tone="neutral" icon={false}><Monitor aria-hidden="true" className="h-3 w-3" />Staff</Badge> },
+    { key: "assigned_staff_name", label: "Assigned to", hideNarrow: true,
+      render: (row) => row.assigned_staff_name ?? <span className="text-ink-muted">Unassigned</span> },
+    { key: "scheduled_date", label: "When", nowrap: true, render: (row) => (
+      <span className="ae-tabular block">{formatDate(row.scheduled_date)}
+        <span className="block text-xs text-ink-muted">{row.scheduled_time ? formatTime(row.scheduled_time) : "—"}</span></span>
+    ) },
+    { key: "status", label: "Status", render: (row) => {
+      const left = row.status === "Requested" && row.expires_at ? testDriveCountdown(row.expires_at) : null;
+      return (
+        <span className="flex flex-col items-start gap-1">
+          <StatusBadge status={row.status} />
+          {left && <span className="ae-tabular inline-flex items-center gap-1 text-xs font-semibold text-warning"><Clock aria-hidden="true" className="h-3.5 w-3.5" />{left}</span>}
+        </span>
+      );
+    } },
+    { key: "lead_status", label: "Lead", render: (row) => <StatusBadge status={row.lead_status} /> },
+    { key: "actions", label: "Actions", hidden: !canWrite, render: (row) => {
+      if (!canWrite || row.status !== "Requested") return <span className="text-ink-muted">—</span>;
+      return (
+        <span className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <Button size="sm" variant="outline" onClick={() => confirmMutation.mutate(row.test_drive_id)} disabled={confirmMutation.isPending}
+            aria-label={`Confirm test drive for ${nameOf(row)}`} icon={<Check aria-hidden="true" className="h-4 w-4" />}>Confirm
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setDeclineId(row.test_drive_id)} disabled={declineMutation.isPending}
+            aria-label={`Decline test drive for ${nameOf(row)}`} icon={<X aria-hidden="true" className="h-4 w-4" />}>Decline
+          </Button>
+        </span>
+      );
+    } },
   ];
 
   return (
+    <div>
+      <PageHeader eyebrow="Sales" title="Test drives" description="Manage test drive bookings and online requests"
+        back={record ? <Link className="ae-link mb-2 inline-block text-sm font-semibold" to="/test-drives">View all records</Link> : undefined}
+        actions={canWrite && <SlantButton onClick={() => navigate("/test-drives/new")}><Plus aria-hidden="true" className="h-4 w-4" />Book test drive</SlantButton>} />
 
-      <div className="space-y-5">
-        {isError && <p role="alert">Could not load this record. <button className="underline" onClick={() => refetch()}>Retry</button></p>}
-        {record && <Link className="underline" to="/test-drives">View all records</Link>}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold text-text-primary">
-              Test Drives
-            </h2>
-            <p className="text-sm text-text-secondary mt-0.5">
-              Manage test drive bookings and online requests
-            </p>
-          </div>
-          {canWrite && <button
-            onClick={() => navigate("/test-drives/new")}
-            className="flex items-center gap-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-          >
-            <Plus className="w-4 h-4" /> Book Test Drive
-          </button>}
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="bg-bg-elevated border border-bg-border text-text-primary rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:border-accent-blue appearance-none"
-            >
-              {STATUS_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s || "All Statuses"}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="relative">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-            <select
-              value={leadFilter}
-              onChange={(e) => {
-                setLeadFilter(e.target.value);
-                setPage(1);
-              }}
-              className="bg-bg-elevated border border-bg-border text-text-primary rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:border-accent-blue appearance-none"
-            >
-              {LEAD_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s || "All Leads"}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Quick filter: show pending requests count */}
-          {testDrives.some((td) => td.status === "Requested") && !statusFilter && (
-            <button
-              onClick={() => setStatusFilter("Requested")}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-yellow-500/15 text-yellow-400 border border-yellow-500/30 hover:bg-yellow-500/25 transition-colors"
-            >
-              <Clock className="w-3.5 h-3.5" />
-              {testDrives.filter((td) => td.status === "Requested").length} pending request(s)
-            </button>
+      {!record && (
+        <FilterBar>
+          <FilterSelect id="td-status" label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+            {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s || "All statuses"}</option>)}
+          </FilterSelect>
+          <FilterSelect id="td-lead" label="Filter by lead" value={leadFilter} onChange={(e) => { setLeadFilter(e.target.value); setPage(1); }}>
+            {LEAD_OPTIONS.map((s) => <option key={s} value={s}>{s || "All leads"}</option>)}
+          </FilterSelect>
+          {pending > 0 && !statusFilter && (
+            <Button variant="outline" size="sm" onClick={() => setStatusFilter("Requested")} icon={<Clock aria-hidden="true" className="h-4 w-4 text-warning" />}>{pending} pending request(s)
+            </Button>
           )}
-        </div>
+        </FilterBar>
+      )}
 
-        {isLoading ? (
-          <LoadingSpinner />
-        ) : testDrives.length === 0 ? (
-          <EmptyState
-            title="No test drives found"
-            message="Book a test drive to get started."
-          />
-        ) : (
-          <DataTable
-            columns={COLUMNS}
-            data={testDrives.map((t) => ({ ...t, id: t.test_drive_id }))}
-            page={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            onRowClick={(row) =>
-              navigate(canWrite ? `/test-drives/${row.test_drive_id}/edit` : `/test-drives?id=${row.test_drive_id}`)
-            }
-          />
+      {confirmMutation.isError && <Alert tone="error" className="mb-4">{confirmMutation.error?.response?.data?.detail ?? "The test drive could not be confirmed."}</Alert>}
+
+      {isLoading ? <LoadingSpinner message="Loading test drives…" rows={6} />
+        : isError ? <ErrorState message={record ? "Could not load this record." : "Test drives could not load."} onRetry={() => refetch()} />
+          : testDrives.length === 0 ? <EmptyState title="No test drives found" message="Book a test drive to get started." />
+            : (
+              <DataTable caption="Test drives" columns={columns} minTableWidth={760}
+                rows={testDrives} rowKey={(t) => t.test_drive_id}
+                onRowClick={(row) => navigate(canWrite ? `/test-drives/${row.test_drive_id}/edit` : `/test-drives?id=${row.test_drive_id}`)}
+                rowLabel={(row) => `Open test drive for ${nameOf(row)}`}
+                footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={setPage} /> : undefined} />
+            )}
+
+      <Modal open={Boolean(declineId)} onClose={() => { setDeclineId(null); setDeclineReason(""); }} title="Decline test drive" size="sm"
+        description="Please provide a reason for declining this test drive request." dismissible={!declineMutation.isPending}
+        onSubmit={(e) => { e.preventDefault(); handleDeclineSubmit(declineId); }}
+        footer={(
+          <>
+            <SlantButton type="button" variant="outline" arrow={false} onClick={() => { setDeclineId(null); setDeclineReason(""); }}>Cancel</SlantButton>
+            <SlantButton type="submit" disabled={!declineReason.trim()} loading={declineMutation.isPending} loadingLabel="Declining…">Decline</SlantButton>
+          </>
+        )}>
+        <FormField label="Reason" required>
+          <textarea value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} rows={3} required autoFocus
+            placeholder="e.g. The car is booked for servicing that day" className="input resize-none" />
+        </FormField>
+        {declineMutation.isError && (
+          <Alert tone="error" className="mt-3">{declineMutation.error?.response?.data?.detail ?? "Failed to decline."}</Alert>
         )}
-
-        {/* Decline reason modal */}
-        {declineId && (
-          <ModalOverlay onDismiss={() => setDeclineId(null)} aria-label="Decline test drive" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={() => setDeclineId(null)}>
-            <div
-              className="bg-bg-card border border-bg-border rounded-xl p-6 w-full max-w-md space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-lg font-semibold text-text-primary">Decline Test Drive</h3>
-              <p className="text-sm text-text-secondary">
-                Please provide a reason for declining this test drive request.
-              </p>
-              <textarea
-                value={declineReason}
-                onChange={(e) => setDeclineReason(e.target.value)}
-                rows={3}
-                placeholder="Reason for declining..."
-                className="w-full bg-bg-elevated border border-bg-border text-text-primary rounded-lg px-3 py-2 text-sm placeholder-text-muted focus:outline-none focus:border-accent-blue resize-none"
-                autoFocus
-              />
-              {declineMutation.isError && (
-                <p className="text-xs text-status-cancelled">
-                  {declineMutation.error?.response?.data?.detail ?? "Failed to decline."}
-                </p>
-              )}
-              <div className="flex gap-3 justify-end">
-                <button
-                  onClick={() => { setDeclineId(null); setDeclineReason(""); }}
-                  className="px-4 py-2 rounded-lg text-sm border border-bg-border text-text-secondary hover:bg-bg-elevated"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => handleDeclineSubmit(declineId)}
-                  disabled={!declineReason.trim() || declineMutation.isPending}
-                  className="px-4 py-2 rounded-lg text-sm font-medium bg-status-cancelled hover:bg-status-cancelled/80 text-white disabled:opacity-50"
-                >
-                  {declineMutation.isPending ? "Declining..." : "Decline"}
-                </button>
-              </div>
-            </div>
-          </ModalOverlay>
-        )}
-      </div>
-
+      </Modal>
+    </div>
   );
 }

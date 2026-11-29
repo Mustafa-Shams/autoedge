@@ -350,3 +350,12 @@ Rules: errors always show an alert icon plus text (fields, badges, stage tracker
 - **Money:** two decimals everywhere in the staff portal; whole dollars only for big stat cards (`formatCurrencyWhole`, used by "Revenue (month)").
 - **Drawer at 1024:** the dimmed overlay in the earlier 1024 screenshot came from the test script, which clicked the hidden (`lg:hidden`) menu button with JavaScript. A real user cannot open it there. The drawer is now also guarded in code (only mounts below 1024px), and the check clicks the hidden button at 1024 and 1280 and confirms nothing mounts.
 - **Detail rows** use `DetailList` ("—" for any empty value); **placeholders** read "e.g. …"; **sidebar and drawer** use a thin dark scrollbar.
+
+## November 29 — Phase 9b (staff portal, sales side)
+
+- **Scope:** Today, Deals, Test drives, Sales and pickups, Record sale, Reservations, Commissions, Enquiries (list + thread), Customers (list + form). Requests, routes, roles and behaviours unchanged; backend untouched.
+- **Display-only changes (behaviour kept):** the reservation cancel result was a browser `alert()`; it is now a kit Toast with the same text. Enquiry assign/status failures were silent; they now show an error alert. A failed enquiry "Assign to me" no longer hides the list (separate from the load error). The test-drive decline reason box keeps the same rule (button disabled until a reason is typed).
+- **No new confirmation steps:** money and destructive actions that already had a confirmation keep it (reservation cancel + refund, customer deactivate/delete) in the kit dialog. Actions that never had one (test drive confirm, commission Approve / Mark paid, refund approval on a pickup) still run directly, so the workflow is unchanged. The owner can ask for confirmations later.
+- **Test-drive form:** it offers a date only (no time choice), so no time chips were added.
+- **Commission totals:** per page, from the same list request (the manager-only summary endpoint was not added to the page).
+- **Kit DataTable fixes found in 9b:** measurement tied to the column set (Reservations fell back to cards at 1280 although dropping "Reserved" made it fit); `wide` columns for the card list.

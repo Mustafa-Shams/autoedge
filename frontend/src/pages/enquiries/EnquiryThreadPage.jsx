@@ -2,20 +2,26 @@
  * Staff EnquiryThreadPage — thread detail with reply box per spec 11.5.
  * Shows customer info, vehicle reference, messages (customer vs staff styling),
  * "Assign to me" button, status updates, and reply box.
+ * Phase 9b: same requests and rules; each message says who sent it in words with the time (shared date format);
+ * kit reply box, badges and panels. Assign and status failures, which were silent, now show an error alert.
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Send, UserPlus, Lock, LockOpen } from 'lucide-react';
 import { getEnquiry, replyToEnquiry, updateEnquiry } from '../../api/enquiriesApi';
 import { ENQUIRY_CATEGORIES, canSeeCategory } from '../../utils/enquiryCategories';
 import { hasModuleAccess } from "../../utils/staffAccess";
 import { useAuth } from '../../hooks/useAuth';
+import { formatDate, formatDateTime } from '../../utils/formatters';
+import { Alert, Badge, Button, SlantButton, cx } from '../../ui/kit';
 import BackButton from '../../components/common/BackButton';
-
-const STATUS_BADGE = {
-  Open: 'bg-blue-500/20 text-blue-400',
-  Answered: 'bg-green-500/20 text-green-400',
-  Closed: 'bg-gray-500/20 text-gray-400',
-};
+import PageHeader from '../../components/common/PageHeader';
+import Panel from '../../components/common/Panel';
+import FormField from '../../components/common/FormField';
+import StatusBadge from '../../components/common/StatusBadge';
+import DetailList from '../../components/common/DetailList';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import ErrorState from '../../components/common/ErrorState';
 
 export default function EnquiryThreadPage() {
   const { id } = useParams();
@@ -28,6 +34,7 @@ export default function EnquiryThreadPage() {
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
   const [replyError, setReplyError] = useState(null);
+  const [actionError, setActionError] = useState(null);
   const messagesEndRef = useRef(null);
 
   const fetchThread = useCallback(async () => {
@@ -49,10 +56,10 @@ export default function EnquiryThreadPage() {
     fetchThread();
   }, [fetchThread]);
 
-  // Scroll to bottom on new messages
+  // Scroll to the newest message inside the thread box (not the whole page).
   useEffect(() => {
     if (enquiry?.messages?.length) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }, [enquiry?.messages?.length]);
 
@@ -79,10 +86,11 @@ export default function EnquiryThreadPage() {
 
   const handleAssignToMe = async () => {
     try {
+      setActionError(null);
       await updateEnquiry(id, { assigned_to: user?.user_id });
       await fetchThread();
     } catch {
-      // silently handle
+      setActionError('The enquiry could not be assigned to you. Try again.');
     }
   };
 
@@ -99,219 +107,139 @@ export default function EnquiryThreadPage() {
 
   const handleUpdateStatus = async (newStatus) => {
     try {
+      setActionError(null);
       await updateEnquiry(id, { status: newStatus });
       await fetchThread();
     } catch {
-      // silently handle
+      setActionError('The status could not be changed. Try again.');
     }
   };
 
-  if (loading) {
-    return (
-      <section>
-        <div className="text-center py-12 text-text-muted text-sm">Loading…</div>
-      </section>
-    );
-  }
+  const back = <BackButton fallback="/enquiries" label="Back to Enquiries" className="mb-2" />;
+
+  if (loading && !enquiry) return <div>{back}<LoadingSpinner message="Loading this enquiry…" rows={5} /></div>;
 
   if (error || !enquiry) {
-    return (
-      <section>
-        <div className="bg-bg-card border border-bg-border rounded-xl p-12 text-center">
-          <p className="text-text-muted text-sm mb-4">{error || 'Enquiry not found.'}</p>
-          <BackButton fallback="/enquiries" label="Back to enquiries" />
-        </div>
-      </section>
-    );
+    return <div className="max-w-3xl">{back}<ErrorState message={error || 'Enquiry not found.'} onRetry={error === 'Failed to load enquiry.' ? fetchThread : undefined} /></div>;
   }
 
+  const customerName = enquiry.customer?.full_name || 'Customer';
+
   return (
-    <section>
-        <div className="mb-5 flex items-center gap-3 flex-wrap">
-          <BackButton fallback="/enquiries" label="Back" />
-          <span className="text-text-muted">/</span>
-          <h1 className="text-2xl font-bold text-text-primary">{enquiry.subject}</h1>
-          <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full ${STATUS_BADGE[enquiry.status] || ''}`}>
-            {enquiry.status}
-          </span>
-          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full border border-bg-border text-text-secondary">{enquiry.category}</span>
-        </div>
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Left column — Thread */}
-        <div className="lg:col-span-3 space-y-4">
-          {/* Messages */}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-5 space-y-4 max-h-[500px] overflow-y-auto">
-            {(enquiry.messages || []).map((msg) => {
-              const isStaff = msg.sender_type === 'staff';
-              return (
-                <div
-                  key={msg.message_id}
-                  className={`flex ${isStaff ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div
-                    className={`max-w-[75%] rounded-2xl p-4 ${
-                      isStaff
-                        ? 'bg-accent-blue-strong text-white rounded-br-md'
-                        : 'bg-bg-elevated border border-bg-border text-text-primary rounded-bl-md'
-                    }`}
-                  >
-                    <p className={`text-xs font-semibold mb-1.5 ${isStaff ? 'text-white/70' : 'text-accent-blue'}`}>
-                      {isStaff ? `${msg.sender_name || 'Staff'}` : enquiry.customer?.full_name || 'Customer'}
-                    </p>
-                    <p className={`text-sm leading-relaxed whitespace-pre-line ${
-                      isStaff ? 'text-white' : 'text-text-secondary'
-                    }`}>
-                      {msg.body}
-                    </p>
-                    <p className={`text-[10px] mt-2 ${isStaff ? 'text-white/50' : 'text-text-muted'}`}>
-                      {msg.created_at ? new Date(msg.created_at).toLocaleString() : ''}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+    <div>
+      <PageHeader back={back} eyebrow={`Enquiry #${enquiry.enquiry_id}`} title={enquiry.subject}
+        actions={<span className="flex flex-wrap gap-2"><StatusBadge status={enquiry.status} /><Badge tone="neutral" icon={false}>{enquiry.category}</Badge></span>} />
+
+      {actionError && <Alert tone="error" className="mb-4" onDismiss={() => setActionError(null)}>{actionError}</Alert>}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-4">
+          <section aria-label="Messages" className="max-h-[520px] space-y-4 overflow-y-auto rounded-ae border border-line bg-surface p-4 sm:p-5">
+            {(enquiry.messages || []).length === 0 && <p className="text-sm text-ink-muted">No messages yet.</p>}
+            <ol className="space-y-4">
+              {(enquiry.messages || []).map((msg) => {
+                const isStaff = msg.sender_type === 'staff';
+                const who = isStaff ? (msg.sender_name || 'Staff') : customerName;
+                return (
+                  <li key={msg.message_id} className={cx('flex', isStaff ? 'justify-end' : 'justify-start')}>
+                    <article className={cx('max-w-[85%] rounded-ae border p-4 sm:max-w-[75%]',
+                      isStaff ? 'border-ink/15 bg-ink/[0.04]' : 'border-line bg-surface')}>
+                      <header className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs">
+                        <span className="font-semibold text-ink">{who}</span>
+                        <span className="text-ink-muted">{isStaff ? 'Staff' : 'Customer'}</span>
+                      </header>
+                      <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink">{msg.body}</p>
+                      <time dateTime={msg.created_at || undefined} className="ae-tabular mt-2 block text-xs text-ink-muted">
+                        {msg.created_at ? formatDateTime(msg.created_at) : ''}
+                      </time>
+                    </article>
+                  </li>
+                );
+              })}
+            </ol>
             <div ref={messagesEndRef} />
-          </div>
+          </section>
 
-          {canReply && <div className="bg-bg-card border border-bg-border rounded-xl p-4">
-            <form onSubmit={handleReply} className="space-y-3">
-              <textarea
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Type your reply to the customer…"
-                rows={3}
-                className="w-full px-4 py-2.5 bg-bg-elevated border border-bg-border rounded-xl text-sm text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue resize-none"
-              />
-              {replyError && (
-                <p className="text-xs text-red-400">{replyError}</p>
-              )}
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] text-text-muted">
-                  Your reply will set the status to "Answered" and notify the customer.
-                </p>
-                <button
-                  type="submit"
-                  disabled={sending || !replyText.trim()}
-                  className="px-5 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {sending ? 'Sending…' : 'Send Reply'}
-                </button>
-              </div>
-            </form>
-          </div>}
+          {canReply && (
+            <Panel title="Reply">
+              <form onSubmit={handleReply} className="space-y-3">
+                <FormField label="Your reply to the customer" error={replyError}
+                  hint={'Your reply will set the status to "Answered" and notify the customer.'}>
+                  <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} rows={4}
+                    placeholder="e.g. Thanks for your message. The car is available for a test drive on Saturday."
+                    className="input resize-y" aria-invalid={Boolean(replyError)} />
+                </FormField>
+                <div className="flex justify-end">
+                  <SlantButton type="submit" disabled={!replyText.trim()} loading={sending} loadingLabel="Sending…">
+                    <Send aria-hidden="true" className="h-4 w-4" />Send reply
+                  </SlantButton>
+                </div>
+              </form>
+            </Panel>
+          )}
         </div>
 
-        {/* Right column — Info panel */}
-        <div className="space-y-4">
-          {/* Customer info */}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-4">
-            <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">Customer</h3>
+        <aside className="space-y-4" aria-label="Enquiry details">
+          <Panel title="Customer">
             {enquiry.customer ? (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-accent-blue-strong flex items-center justify-center text-xs font-bold text-white">
-                    {enquiry.customer.full_name?.[0]?.toUpperCase() || 'C'}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-text-primary">{enquiry.customer.full_name}</p>
-                    <p className="text-xs text-text-muted">{enquiry.customer.email}</p>
-                  </div>
-                </div>
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night text-sm font-bold text-white">
+                  {enquiry.customer.full_name?.[0]?.toUpperCase() || 'C'}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink">{enquiry.customer.full_name}</span>
+                  <span className="block break-all text-xs text-ink-muted">{enquiry.customer.email}</span>
+                </span>
               </div>
-            ) : (
-              <p className="text-xs text-text-muted">Customer #{enquiry.customer_id}</p>
-            )}
-          </div>
+            ) : <p className="text-sm text-ink-muted">Customer #{enquiry.customer_id}</p>}
+          </Panel>
 
-          {/* Vehicle info */}
           {enquiry.vehicle && (
-            <div className="bg-bg-card border border-bg-border rounded-xl p-4">
-              <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">Vehicle</h3>
-              <p className="text-sm font-medium text-text-primary">
-                {enquiry.vehicle.year} {enquiry.vehicle.make} {enquiry.vehicle.model}
-              </p>
-            </div>
+            <Panel title="Vehicle">
+              <p className="text-sm font-semibold text-ink">{enquiry.vehicle.year} {enquiry.vehicle.make} {enquiry.vehicle.model}</p>
+            </Panel>
           )}
 
-          {/* Assignment */}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-4">
-            <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">Assigned To</h3>
-            {enquiry.assigned_name ? (
-              <p className="text-sm text-text-primary">{enquiry.assigned_name}</p>
-            ) : (
-              <div>
-                <p className="text-xs text-text-muted mb-2">Unassigned</p>
-                <button
-                  disabled={!canReply}
-                  onClick={handleAssignToMe}
-                  className="px-3 py-1.5 text-xs font-medium text-accent-blue bg-accent-blue/10 hover:bg-accent-blue/20 rounded-lg transition-colors"
-                >
+          <Panel title="Assigned to">
+            {enquiry.assigned_name ? <p className="text-sm text-ink">{enquiry.assigned_name}</p> : (
+              <div className="space-y-2">
+                <p className="text-sm text-ink-muted">Unassigned</p>
+                <Button size="sm" variant="outline" disabled={!canReply} onClick={handleAssignToMe} icon={<UserPlus aria-hidden="true" className="h-4 w-4" />}>
                   Assign to me
-                </button>
+                </Button>
               </div>
             )}
-          </div>
+          </Panel>
 
-          {canReply && <div className="bg-bg-card border border-bg-border rounded-xl p-4">
-            <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">Actions</h3>
-            <div className="space-y-2">
-              <label className="block text-xs text-text-secondary">
-                Category
-                <select
-                  value={enquiry.category}
-                  onChange={(e) => handleCategory(e.target.value)}
-                  className="mt-1 w-full px-3 py-2 text-xs rounded-lg bg-bg-elevated border border-bg-border text-text-primary"
-                >
-                  {ENQUIRY_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </label>
-              {enquiry.status !== 'Closed' && (
-                <button
-                  onClick={() => handleUpdateStatus('Closed')}
-                  className="w-full px-3 py-2 text-xs font-medium text-text-secondary bg-bg-elevated hover:bg-bg-border border border-bg-border rounded-lg transition-colors"
-                >
-                  Close Enquiry
-                </button>
-              )}
-              {enquiry.status === 'Closed' && (
-                <button
-                  onClick={() => handleUpdateStatus('Open')}
-                  className="w-full px-3 py-2 text-xs font-medium text-accent-blue bg-accent-blue/10 hover:bg-accent-blue/20 rounded-lg transition-colors"
-                >
-                  Re-open Enquiry
-                </button>
-              )}
-            </div>
-          </div>}
+          {canReply && (
+            <Panel title="Actions">
+              <div className="space-y-3">
+                <FormField label="Category">
+                  <select value={enquiry.category} onChange={(e) => handleCategory(e.target.value)} className="input">
+                    {ENQUIRY_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </FormField>
+                {enquiry.status !== 'Closed' ? (
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => handleUpdateStatus('Closed')} icon={<Lock aria-hidden="true" className="h-4 w-4" />}>Close enquiry
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => handleUpdateStatus('Open')} icon={<LockOpen aria-hidden="true" className="h-4 w-4" />}>Re-open enquiry
+                  </Button>
+                )}
+              </div>
+            </Panel>
+          )}
 
-          {/* Metadata */}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-4">
-            <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">Details</h3>
-            <div className="space-y-2 text-xs text-text-muted">
-              <div className="flex justify-between">
-                <span>Enquiry ID</span>
-                <span className="text-text-secondary">#{enquiry.enquiry_id}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Messages</span>
-                <span className="text-text-secondary">{enquiry.message_count}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Created</span>
-                <span className="text-text-secondary">
-                  {enquiry.created_at ? new Date(enquiry.created_at).toLocaleDateString() : '—'}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Updated</span>
-                <span className="text-text-secondary">
-                  {enquiry.updated_at ? new Date(enquiry.updated_at).toLocaleDateString() : '—'}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+          <Panel title="Details">
+            <DetailList className="!grid-cols-1" items={[
+              { label: 'Enquiry ID', value: `#${enquiry.enquiry_id}`, tabular: true },
+              { label: 'Messages', value: enquiry.message_count, tabular: true },
+              { label: 'Created', value: enquiry.created_at ? formatDate(enquiry.created_at) : null, tabular: true },
+              { label: 'Updated', value: enquiry.updated_at ? formatDate(enquiry.updated_at) : null, tabular: true },
+            ]} />
+          </Panel>
+        </aside>
       </div>
-    </section>
+    </div>
   );
 }

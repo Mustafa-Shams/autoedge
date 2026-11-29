@@ -2,7 +2,7 @@
  * StatusBadge (staff) — Phase 9a: kit Badge with an icon plus the status text for every status (never colour
  * alone). Same prop and the same status names as before; unknown statuses are neutral with an info icon.
  */
-import { CheckCircle2, Clock, Info, XCircle, Ban, Star, Eye } from "lucide-react";
+import { CheckCircle2, Clock, Info, XCircle, Ban, Star, Eye, AlertTriangle, MessageCircle, Package } from "lucide-react";
 import { Badge } from "../../ui/kit";
 
 const T = {
@@ -26,6 +26,12 @@ const STATUS = {
   New: T.info, Interested: T.seen, Hot: T.wait, Converted: T.good, Lost: T.stop,
   // Commissions
   Approved: T.info, Paid: T.good,
+  // Reservations (Phase 9b)
+  Active: { tone: "info", icon: Clock }, Converted: T.good, Expired: { tone: "warning", icon: AlertTriangle },
+  // Enquiries (Phase 9b)
+  Open: { tone: "info", icon: MessageCircle }, Answered: T.good, Closed: T.stop,
+  // Pickups (Phase 9b)
+  "Awaiting pickup": { tone: "warning", icon: Package }, "Awaiting payment verification": T.wait, Collected: T.good,
 };
 
 export default function StatusBadge({ status }) {
