@@ -30,7 +30,7 @@ const STATUS_FILTERS = [
   { value: 'Closed', label: 'Closed' },
 ];
 
-const chip = (on) => `inline-flex min-h-[40px] items-center rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+const chip = (on) => `inline-flex min-h-[44px] items-center rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
   on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:border-ink'}`;
 
 export default function EnquiriesPage() {

@@ -139,7 +139,7 @@ function NewestCars({ vehicles, loading, failed }) {
                       </p>
                     ) : (
                       <SlantButton variant="outline" onClick={() => requestCar(v.vehicle_id)} arrow={false}
-                        aria-label={`Request ${carName(v)}`}>Request this car</SlantButton>
+                        aria-label={`Request this car: ${carName(v)}`}>Request this car</SlantButton>
                     )}
                   />
                 );

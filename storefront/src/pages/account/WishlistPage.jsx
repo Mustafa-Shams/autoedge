@@ -64,7 +64,7 @@ export default function WishlistPage() {
         </div>
         <Link
           to="/cars"
-          className="text-sm text-accent-blue hover:text-accent-blue-hover transition-colors"
+          className="inline-flex min-h-[44px] items-center text-sm text-accent-blue hover:text-accent-blue-hover transition-colors"
         >
           Browse more cars →
         </Link>
@@ -90,7 +90,7 @@ export default function WishlistPage() {
         <div className="space-y-3">
           {items.map((item) => (
             <div key={item.vehicle_id} className="bg-bg-card border border-bg-border rounded-ae p-4 flex items-center gap-4">
-              <Link to={`/cars/${item.vehicle_id}`} className="flex-shrink-0">
+              <Link to={`/cars/${item.vehicle_id}`} className="flex-shrink-0" aria-label={`View ${item.year} ${item.make} ${item.model}`}>
                 <CarImage src={item.main_image_url} alt={`${item.year} ${item.make} ${item.model}`} width={320} sizes="128px" markHeight={28}
                   className="aspect-[4/3] w-24 rounded-ae-sm sm:w-32" />
               </Link>

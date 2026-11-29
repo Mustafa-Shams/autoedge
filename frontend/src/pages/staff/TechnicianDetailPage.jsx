@@ -85,7 +85,7 @@ function TechnicianProfile({ profile, back }) {
   return (
     <div className="max-w-4xl">
       <PageHeader back={back} eyebrow="Technician" title={profile.full_name} description={profile.specialty}
-        actions={<Link className="ae-link text-sm font-semibold" to={"/staff/" + profile.user_id}>View staff account ›</Link>} />
+        actions={<Link className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold" to={"/staff/" + profile.user_id}>View staff account ›</Link>} />
 
       <form ref={formRef} noValidate onSubmit={submit} className="space-y-6">
         <Panel title="Technician profile">
@@ -131,7 +131,7 @@ function TechnicianProfile({ profile, back }) {
               {DAYS.map((day) => {
                 const on = days.includes(day);
                 return (
-                  <label key={day} className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus ${
+                  <label key={day} className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus ${
                     on ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-ink"}`}>
                     <input type="checkbox" className="sr-only" checked={on} onChange={() => {
                       change("working_days", DAYS.filter((option) => option === day ? !days.includes(day) : days.includes(option)).join(", "));

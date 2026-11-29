@@ -263,7 +263,7 @@ export default function TradeInsPage() {
                   {(['Submitted', 'Under Review', 'Accepted', 'Offer Made'].includes(ti.status) && !ti.acquisition?.received) && (
                     <button
                       onClick={() => setActionTarget({ trade_in_id: ti.trade_in_id, action: 'cancel' })}
-                      className="px-3 py-1.5 text-xs text-status-cancelled hover:text-status-cancelled/80 transition-colors"
+                      className="inline-flex min-h-[44px] items-center px-3 py-1.5 text-xs text-status-cancelled hover:text-status-cancelled/80 transition-colors"
                     >
                       Cancel Request
                     </button>

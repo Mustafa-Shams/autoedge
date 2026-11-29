@@ -23,7 +23,7 @@ export default function Footer() {
   return (
     <footer className="ae-tiles mt-auto text-white">
       <div className="ae-container py-14 sm:py-16">
-        <Link to="/" className="mx-auto flex w-fit" aria-label="AutoEdge home">
+        <Link to="/" className="mx-auto flex min-h-[44px] w-fit items-center" aria-label="AutoEdge Car Showroom home">
           <Logo variant="lockup" size="lg" tone="dark" decorative />
         </Link>
 
@@ -42,7 +42,7 @@ export default function Footer() {
               <ul className="space-y-1">
                 {col.links.map(([to, label]) => (
                   <li key={to}>
-                    <Link to={to} className="inline-flex min-h-[32px] items-center text-sm text-night-muted transition-colors hover:text-white">{label}</Link>
+                    <Link to={to} className="inline-flex min-h-[44px] items-center text-sm text-night-muted transition-colors hover:text-white">{label}</Link>
                   </li>
                 ))}
               </ul>

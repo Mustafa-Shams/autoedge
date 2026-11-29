@@ -40,27 +40,27 @@ export default function ContactPage() {
         {/* Details */}
         <Reveal as="section" aria-labelledby="details-title">
           <h2 id="details-title" className="ae-display text-2xl uppercase">{SHOWROOM.name}</h2>
-          <dl className="mt-6 divide-y divide-line border-y border-line">
+          <div className="mt-6 divide-y divide-line border-y border-line">
             {DETAILS.map(({ icon: Icon, label, value }) => (
               <div key={label} className="flex items-start gap-4 py-4">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-                <div>
+                <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+                <dl>
                   <dt className="ae-label text-ink-muted">{label}</dt>
                   <dd className="mt-1 text-ink">{value}</dd>
-                </div>
+                </dl>
               </div>
             ))}
             <div className="flex items-start gap-4 py-4">
-              <Icons.Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-              <div>
+              <Icons.Info aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+              <dl>
                 <dt className="ae-label text-ink-muted">Enquiries</dt>
                 <dd className="mt-1 text-ink">
                   For vehicle-specific questions, use the{' '}
                   <Link to="/cars" className="ae-link font-semibold">enquiry feature</Link>{' '}on any car page.
                 </dd>
-              </div>
+              </dl>
             </div>
-          </dl>
+          </div>
           {/* Map placeholder: no external map is embedded in the demo. */}
           <div className="relative mt-8 flex aspect-[16/9] items-center justify-center overflow-hidden rounded-ae bg-night text-white" role="img"
             aria-label={`Map placeholder for ${SHOWROOM.address}`}>

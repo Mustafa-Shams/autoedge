@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { isExpiredSession } from './sessionExpiry';
+import { expiredLoginUrl } from '../utils/loginReturn';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -27,7 +28,7 @@ api.interceptors.response.use(
       sessionStorage.removeItem('customer');
       const currentPath = window.location.pathname;
       if (currentPath !== '/login' && currentPath !== '/signup') {
-        window.location.href = `/login?next=${encodeURIComponent(currentPath)}`;
+        window.location.href = expiredLoginUrl(window.location);
       }
     }
     return Promise.reject(error);

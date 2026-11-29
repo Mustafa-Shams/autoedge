@@ -102,7 +102,7 @@ export default function NotificationsPage() {
           <button
             onClick={handleMarkAllRead}
             disabled={markingAll}
-            className="text-sm text-accent-blue hover:text-accent-blue-hover transition-colors disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center text-sm text-accent-blue hover:text-accent-blue-hover transition-colors disabled:opacity-50"
           >
             {markingAll ? 'Marking…' : 'Mark all as read'}
           </button>

@@ -15,7 +15,8 @@ export default function ProtectedRoute({ children, allowedRoles, module, write }
   }
 
   if ((allowedRoles && !allowedRoles.includes(role)) || (module && !hasModuleAccess(user, module, write))) {
-    return <Navigate to={staffHome(user)} replace />;
+    // Phase 10: still sent to the role's home page (Phase 9c fixes decision), now with a short notice there.
+    return <Navigate to={staffHome(user)} replace state={{ accessDenied: true }} />;
   }
 
   return children;

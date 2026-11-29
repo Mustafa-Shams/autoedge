@@ -93,7 +93,7 @@ export default function ServiceBookingsPage() {
           <button
             key={s}
             onClick={() => { setStatusFilter(s); setPage(1); }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
+            className={`inline-flex min-h-[44px] items-center px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
               statusFilter === s
                 ? 'bg-accent-blue-strong text-white'
                 : 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
@@ -175,7 +175,7 @@ export default function ServiceBookingsPage() {
                       {b.reference_code && (
                         <Link
                           to={`/account/receipts/service/${b.booking_id}`}
-                          className="text-[11px] text-accent-blue hover:text-accent-blue-hover"
+                          className="inline-flex min-h-[44px] items-center text-xs text-accent-blue hover:text-accent-blue-hover"
                         >
                           View Receipt
                         </Link>
@@ -183,7 +183,7 @@ export default function ServiceBookingsPage() {
                       {(b.status === 'Booked' || b.status === 'Confirmed') && (
                         <button
                           onClick={() => setCancelTarget(b)}
-                          className="text-[11px] text-status-cancelled hover:text-status-cancelled/80"
+                          className="inline-flex min-h-[44px] items-center text-xs text-status-cancelled hover:text-status-cancelled/80"
                         >
                           Cancel
                         </button>

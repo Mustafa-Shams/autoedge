@@ -104,9 +104,9 @@ export default function VehiclesPage() {
     { key: "is_published", label: "Storefront", sortable: true, hidden: !canEdit, width: 120,
       render: (v) => (
         <button type="button" onClick={(e) => handleTogglePublish(e, v)} aria-pressed={Boolean(v.is_published)}
-          aria-label={`${v.is_published ? "Hide" : "Publish"} ${vehicleName(v)} ${v.is_published ? "from" : "on"} the storefront`}
+          aria-label={`${v.is_published ? "Live" : "Hidden"}: ${v.is_published ? "hide" : "publish"} ${vehicleName(v)} ${v.is_published ? "from" : "on"} the storefront`}
           title={v.is_published ? "Click to unpublish" : "Click to publish"}
-          className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-ae-sm border px-2.5 text-xs font-semibold transition-colors ${
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-ae-sm border px-2.5 min-[880px]:min-h-[32px] text-xs font-semibold transition-colors ${
             v.is_published ? "border-success/30 bg-success/10 text-success hover:bg-success/15" : "border-line bg-ink/[0.04] text-ink-muted hover:border-ink"}`}>
           {v.is_published ? <><Eye aria-hidden="true" className="h-3.5 w-3.5" /> Live</> : <><EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> Hidden</>}
         </button>
@@ -153,7 +153,7 @@ export default function VehiclesPage() {
                 <div className="flex items-center gap-2">
                   <label className="text-sm text-ink-muted" htmlFor="page-size">Per page</label>
                   <select id="page-size" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                    className="input min-h-[36px] w-auto py-1 pr-8">
+                    className="input min-h-[44px] w-auto py-1 pr-8 min-[880px]:min-h-[36px]">
                     {PAGE_SIZE_OPTIONS.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
@@ -164,7 +164,7 @@ export default function VehiclesPage() {
                   {pageWindow(page, totalPages).map((pn) => (
                     <button key={pn} type="button" onClick={() => setPage(pn)} aria-current={pn === page ? "page" : undefined}
                       aria-label={`Page ${pn}`}
-                      className={`ae-tabular inline-flex h-10 min-w-[2.5rem] items-center justify-center rounded-ae-sm text-sm font-semibold transition-colors ${
+                      className={`ae-tabular inline-flex h-11 min-w-[2.75rem] items-center justify-center rounded-ae-sm text-sm font-semibold transition-colors ${
                         pn === page ? "bg-ink text-white" : "text-ink hover:bg-ink/[0.05]"}`}>{pn}</button>
                   ))}
                   <IconButton label="Next page" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}><ChevronRight className="h-4 w-4" /></IconButton>

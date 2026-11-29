@@ -106,7 +106,7 @@ export default function DealsPage() {
           )}
           {data.links.length > 0 && (
             <nav aria-label="Deal records" className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              {data.links.map(l => <Link key={l.path} className="ae-link text-sm font-semibold" to={l.path}>{l.label}</Link>)}
+              {data.links.map(l => <Link key={l.path} className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold" to={l.path}>{l.label}</Link>)}
             </nav>
           )}
         </Panel>

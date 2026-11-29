@@ -33,7 +33,7 @@ export function ModuleTabs({ pathname }) {
 function SideLink({ to, onClose, icon: Icon, children }) {
   return (
     <NavLink to={to} onClick={onClose} className={({ isActive }) => cx(
-      "relative flex min-h-[40px] items-center gap-3 rounded-ae-sm px-3 text-sm transition-colors",
+      "relative flex min-h-[44px] lg:min-h-[40px] items-center gap-3 rounded-ae-sm px-3 text-sm transition-colors",
       isActive ? "bg-night-2 font-semibold text-white" : "text-night-muted hover:bg-night-2 hover:text-white")}>
       {({ isActive }) => (
         <>
@@ -76,7 +76,7 @@ export default function Sidebar({ onClose }) {
         <div className="relative my-3">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-night-muted" />
           <input aria-label="Find a staff module" placeholder="Find a module" type="search" value={search} onChange={e => setSearch(e.target.value)}
-            className="min-h-[40px] w-full rounded-ae-sm border border-white/15 bg-night-2 pl-9 pr-3 text-sm text-white placeholder:text-night-muted focus:border-accent-on-dark focus:outline-none" />
+            className="min-h-[44px] lg:min-h-[40px] w-full rounded-ae-sm border border-white/15 bg-night-2 pl-9 pr-3 text-sm text-white placeholder:text-night-muted focus:border-accent-on-dark focus:outline-none" />
         </div>
         {groups.map(([name, modules]) => {
           const items = visibleItems.filter(i => modules.includes(i.module) && (name + " " + i.label).toLowerCase().includes(search.trim().toLowerCase()));
@@ -101,7 +101,7 @@ export default function Sidebar({ onClose }) {
           </div>
         </div>
         <button onClick={handleLogout}
-          className="flex min-h-[40px] w-full items-center gap-2 rounded-ae-sm px-3 text-sm text-night-muted transition-colors hover:bg-night-2 hover:text-white">
+          className="flex min-h-[44px] lg:min-h-[40px] w-full items-center gap-2 rounded-ae-sm px-3 text-sm text-night-muted transition-colors hover:bg-night-2 hover:text-white">
           <LogOut aria-hidden="true" className="h-4 w-4" />
           Logout
         </button>

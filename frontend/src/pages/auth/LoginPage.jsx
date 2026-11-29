@@ -1,13 +1,20 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import axiosInstance from "../../api/axiosInstance";
 import { staffHome } from "../../utils/staffAccess";
+import { SESSION_EXPIRED_TEXT, safeNext } from "../../utils/loginReturn";
 import { authStore } from "../../store/authStore";
 import AuthLayout from "../../components/layout/AuthLayout";
 import { Alert, Input, PasswordInput, SlantButton } from "../../ui/kit";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const expired = params.get("expired") === "1";
+  // Where to return after signing in: ?next= (expired session) or the page ProtectedRoute sent us from.
+  const from = location.state?.from;
+  const returnTo = params.get("next") || (from ? from.pathname + (from.search || "") : null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -38,7 +45,7 @@ export default function LoginPage() {
 
       authStore.login(access_token, { ...meRes.data, role });
 
-      navigate(meRes.data.must_change_password ? "/change-password" : staffHome(meRes.data), { replace: true });
+      navigate(meRes.data.must_change_password ? "/change-password" : safeNext(returnTo, staffHome(meRes.data)), { replace: true });
     } catch (err) {
       // Always show a clear, user-friendly message — never leak server internals
       const status = err.response?.status;
@@ -61,6 +68,7 @@ export default function LoginPage() {
     <AuthLayout eyebrow="Staff portal" title="Sign in" intro="Enter your credentials to continue."
       footer="Contact your manager to get an account.">
       <form onSubmit={handleSubmit} className="space-y-6" noValidate={false}>
+        {expired && !error && <Alert tone="info" role="status">{SESSION_EXPIRED_TEXT}</Alert>}
         <Input id="staff-email" type="email" label="Email address" required autoComplete="username"
           value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@autoedge.com" />
         <PasswordInput id="staff-password" label="Password" required autoComplete="current-password"

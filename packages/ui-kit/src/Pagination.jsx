@@ -14,7 +14,7 @@ export default function Pagination({ page, pages, onChange, className = '' }) {
       <IconButton label="Previous page" onClick={() => onChange(page - 1)} disabled={page <= 1}><ChevronLeft /></IconButton>
       {pageWindow(page, pages).map((pn) => (
         <button key={pn} type="button" onClick={() => onChange(pn)} aria-current={pn === page ? 'page' : undefined} aria-label={`Page ${pn}`}
-          className={cx('ae-tabular inline-flex h-10 min-w-[2.5rem] items-center justify-center rounded-ae-sm text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+          className={cx('ae-tabular inline-flex h-11 min-w-[2.75rem] items-center justify-center rounded-ae-sm text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
             pn === page ? 'bg-ink text-white' : 'text-ink hover:bg-ink/[0.05]')}>{pn}</button>
       ))}
       <IconButton label="Next page" onClick={() => onChange(page + 1)} disabled={page >= pages}><ChevronRight /></IconButton>

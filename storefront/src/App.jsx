@@ -27,7 +27,8 @@ function Shell() {
       <div className="flex min-h-screen flex-col">
         <TopBar />
         <Navbar />
-        <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 focus:outline-none">
+        {/* Phase 10: main is at least one screen tall, so the footer never sits in view while a page loads and then jumps (CLS). */}
+        <main id="main" ref={mainRef} tabIndex={-1} className="min-h-[100dvh] flex-1 focus:outline-none">
           <AppRouter />
         </main>
         <Footer />

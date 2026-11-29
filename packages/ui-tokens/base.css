@@ -261,6 +261,9 @@ html { font-variant-numeric: lining-nums; }
   animation: ae-pulse 1.4s ease-in-out infinite;
 }
 
+/* ── Decorative numbers (section numbers, the 404): CSS content, so they are not read or contrast-checked as text ── */
+.ae-deco::before { content: attr(data-ae-deco); }
+
 /* ── Scroll reveal (toggled by the Reveal helper) ── */
 .ae-reveal {
   opacity: 0;

@@ -22,10 +22,9 @@ export default function SectionTitle({
   if (!number) return <div className={className}>{text}</div>;
   return (
     <div className={cx('flex items-end gap-4 sm:gap-6', align === 'center' && 'justify-center', className)}>
-      <span aria-hidden="true" className={cx('ae-display shrink-0 select-none leading-[0.8] text-[2.75rem] sm:text-[4rem]',
-        dark ? 'text-white/15' : 'text-ink/10')}>
-        {number}
-      </span>
+      {/* Decorative number: drawn with CSS content so it is not page text (screen readers and contrast checks skip it). */}
+      <span aria-hidden="true" data-ae-deco={number} className={cx('ae-deco ae-display shrink-0 select-none leading-[0.8] text-[2.75rem] sm:text-[4rem]',
+        dark ? 'text-white/15' : 'text-ink/10')} />
       {text}
     </div>
   );

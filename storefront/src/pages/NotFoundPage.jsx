@@ -23,7 +23,7 @@ export default function NotFoundPage() {
           </button>
         </div>
         <div className="flex items-center gap-4 text-ink/15" aria-hidden="true">
-          <span className="ae-display text-8xl leading-none">404</span>
+          <span data-ae-deco="404" className="ae-deco ae-display text-8xl leading-none" />
           <span className="opacity-60"><LogoMark height={88} /></span>
         </div>
       </section>

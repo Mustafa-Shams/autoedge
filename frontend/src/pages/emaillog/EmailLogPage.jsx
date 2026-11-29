@@ -35,7 +35,7 @@ const STATUS_TABS = [
   { key: 'Failed', label: 'Failed' },
 ];
 
-const chip = (on) => `inline-flex min-h-[40px] items-center whitespace-nowrap rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+const chip = (on) => `inline-flex min-h-[44px] items-center whitespace-nowrap rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
   on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:border-ink'}`;
 
 export default function EmailLogPage() {
@@ -115,11 +115,13 @@ export default function EmailLogPage() {
     { key: 'subject', label: 'Email', primary: true, render: (e) => (
       <span className="block min-w-0">
         <span className="ae-cell-clip block max-w-[14rem] truncate font-semibold text-ink" title={e.subject || undefined}>{e.subject || '—'}</span>
-        <span className="ae-tabular block text-xs text-ink-muted">#{e.email_id}
-          {e.deal_id && <> · <Link className="ae-link" onClick={(ev) => ev.stopPropagation()} to={`/deals/${e.deal_id}`}>Deal #{e.deal_id}</Link></>}
-        </span>
+        <span className="ae-tabular block text-xs text-ink-muted">#{e.email_id}</span>
       </span>
     ) },
+    // Phase 10: the deal link is its own column, so it is never inside the card's open button (nested controls).
+    { key: 'deal_id', label: 'Deal', nowrap: true, render: (e) => e.deal_id
+      ? <Link className="ae-link inline-flex min-h-[44px] items-center font-semibold min-[880px]:min-h-0" onClick={(ev) => ev.stopPropagation()} to={`/deals/${e.deal_id}`}>#{e.deal_id}</Link>
+      : '—' },
     { key: 'to_email', label: 'To', render: (e) => (
       <span className="block min-w-0">
         <span className="block max-w-[13rem] truncate text-ink" title={e.to_email || undefined}>{e.to_email || '—'}</span>

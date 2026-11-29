@@ -4,31 +4,16 @@
  * hourly slots 09:00–17:00, shows available/taken, notes field.
  * Phase 6: kit Modal and fields; same dates, slots, API call, messages and success view.
  */
+import { localDateStr, validTestDriveDates } from './testDriveDates';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getTestDriveSlots } from '../../api/publicApi';
 import * as storeApi from '../../api/storeApi';
 import { Alert, cx, Modal, SlantButton, Spinner, Textarea } from '../../ui/kit';
 
-// Generate next 30 days of valid dates (Mon–Sat)
-function getValidDates() {
-  const dates = [];
-  const today = new Date();
-  for (let i = 0; i <= 30; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() + i);
-    const day = d.getDay(); // 0=Sun
-    if (day !== 0) {
-      // Mon=1 through Sat=6
-      dates.push(d);
-    }
-  }
-  return dates;
-}
-
-function formatDateStr(d) {
-  return d.toISOString().split('T')[0];
-}
+// Phase 10: dates from tomorrow (Mon–Sat, 30 days) as local calendar days (testDriveDates.js, Vitest).
+const getValidDates = () => validTestDriveDates();
+const formatDateStr = localDateStr;
 
 const CHOICE = 'inline-flex min-h-[44px] items-center justify-center rounded-ae-sm border text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
@@ -44,11 +29,13 @@ export default function TestDriveModal({ isOpen, onClose, vehicle }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [picked, setPicked] = useState(false); // the customer chose a date; stop moving to the next free day
 
   // Reset when modal opens
   useEffect(() => {
     if (isOpen) {
       setSelectedDate(validDates.length > 0 ? validDates[0] : null);
+      setPicked(false);
       setSelectedTime(null);
       setSlots([]);
       setNotes('');
@@ -67,7 +54,11 @@ export default function TestDriveModal({ isOpen, onClose, vehicle }) {
       setSelectedTime(null);
       try {
         const res = await getTestDriveSlots(vehicle.vehicle_id, formatDateStr(selectedDate));
-        setSlots(res.data.slots || []);
+        const list = res.data.slots || [];
+        // Open on the first day with a free slot: until the customer picks a day, move on from a full one.
+        const next = validDates[validDates.findIndex((d) => formatDateStr(d) === formatDateStr(selectedDate)) + 1];
+        if (!picked && !list.some((slot) => slot.available) && next) { setSelectedDate(next); return; }
+        setSlots(list);
       } catch {
         setSlots([]);
       } finally {
@@ -75,7 +66,7 @@ export default function TestDriveModal({ isOpen, onClose, vehicle }) {
       }
     };
     fetchSlots();
-  }, [isOpen, selectedDate, vehicle]);
+  }, [isOpen, selectedDate, vehicle, picked, validDates]);
 
   if (!vehicle) return null;
 
@@ -146,7 +137,7 @@ export default function TestDriveModal({ isOpen, onClose, vehicle }) {
             {validDates.slice(0, 14).map((d) => {
               const isSelected = selectedDate && formatDateStr(d) === formatDateStr(selectedDate);
               return (
-                <button key={formatDateStr(d)} type="button" onClick={() => setSelectedDate(d)} aria-pressed={Boolean(isSelected)}
+                <button key={formatDateStr(d)} type="button" onClick={() => { setPicked(true); setSelectedDate(d); }} aria-pressed={Boolean(isSelected)}
                   className={cx(CHOICE, 'shrink-0 flex-col px-3 py-2',
                     isSelected ? 'border-2 border-ink bg-ink text-white' : 'border-ink-muted/50 text-ink hover:border-ink')}>
                   <span className="font-semibold">{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>

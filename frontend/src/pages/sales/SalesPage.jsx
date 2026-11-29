@@ -80,7 +80,7 @@ function PickupCell({ sale, user, refresh }) {
   return <div className="min-w-0 space-y-2 md:min-w-[14rem] md:max-w-xs">
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <StatusBadge status={awaiting && !sale.payment_verified ? "Awaiting payment verification" : sale.pickup_status} />
-      {sale.deal_id && <Link className="ae-link text-sm font-semibold" to={`/deals/${sale.deal_id}`}>Deal #{sale.deal_id}</Link>}
+      {sale.deal_id && <Link className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold" to={`/deals/${sale.deal_id}`}>Deal #{sale.deal_id}</Link>}
     </div>
     {sale.commission_details && <Disclosure summary={<>Commission <span className="ae-tabular">{formatCurrency(sale.commission_details.amount)}</span></>}>
       <p className="text-sm text-ink">{sale.commission_details.owner} · <span className="ae-tabular">{sale.commission_details.rate}%</span> · {sale.commission_details.status}</p>

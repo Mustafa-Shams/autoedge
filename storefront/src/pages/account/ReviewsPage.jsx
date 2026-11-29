@@ -239,13 +239,13 @@ export default function ReviewsPage() {
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <button
                         onClick={() => startEdit(review)}
-                        className="text-xs text-accent-blue hover:text-accent-blue-hover transition-colors"
+                        className="inline-flex min-h-[44px] items-center px-2 text-xs text-accent-blue hover:text-accent-blue-hover transition-colors"
                       >
                         Edit
                       </button>
                       <button
                         onClick={() => setDeleteTarget(review)}
-                        className="text-xs text-status-cancelled hover:text-status-cancelled/80 transition-colors"
+                        className="inline-flex min-h-[44px] items-center px-2 text-xs text-status-cancelled hover:text-status-cancelled/80 transition-colors"
                       >
                         Delete
                       </button>

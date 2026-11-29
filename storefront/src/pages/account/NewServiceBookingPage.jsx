@@ -20,6 +20,7 @@ import BackButton from '../../components/common/BackButton';
 import { formatPrice } from '../../utils/formatters';
 import { formatAccountDate, formatAccountDay, formatAccountTime } from '../../utils/accountDates';
 import EmptyState from '../../components/common/EmptyState';
+import { localDateStr, validTestDriveDates } from '../../components/cars/testDriveDates';
 import { Alert, CarImage, Icons, PasswordInput, SlantButton, Textarea, cx } from '../../ui/kit';
 
 function generateIdempotencyKey() {
@@ -30,23 +31,14 @@ function generateIdempotencyKey() {
   });
 }
 
-// Generate dates: tomorrow to +30 days, Mon–Sat only
+// Dates: tomorrow to +30 days, Mon–Sat only. Phase 10: sent as the LOCAL calendar day; toISOString() sent the
+// previous day between local midnight and 5 AM (UTC+5), which the backend rejected ("at least tomorrow").
 function getAvailableDates() {
-  const dates = [];
-  const now = new Date();
-  for (let i = 1; i <= 30; i++) {
-    const d = new Date(now);
-    d.setDate(now.getDate() + i);
-    if (d.getDay() !== 0) {
-      // Not Sunday
-      dates.push({
-        date: d.toISOString().split('T')[0],
-        label: formatAccountDay(d, { weekday: 'short', month: 'short', day: 'numeric' }),
-        dayOfWeek: formatAccountDay(d, { weekday: 'long' }),
-      });
-    }
-  }
-  return dates;
+  return validTestDriveDates(new Date(), 30).map((d) => ({
+    date: localDateStr(d),
+    label: formatAccountDay(d, { weekday: 'short', month: 'short', day: 'numeric' }),
+    dayOfWeek: formatAccountDay(d, { weekday: 'long' }),
+  }));
 }
 
 const TIME_SLOTS = Array.from({ length: 8 }, (_, i) => {

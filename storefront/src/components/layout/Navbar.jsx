@@ -50,7 +50,7 @@ export default function Navbar() {
         </nav>
 
         {/* Logo lockup: left on mobile, centred on desktop */}
-        <Link to="/" className="lg:absolute lg:left-1/2 lg:-translate-x-1/2" aria-label="AutoEdge home">
+        <Link to="/" className="flex min-h-[44px] items-center lg:absolute lg:left-1/2 lg:-translate-x-1/2" aria-label="AutoEdge Car Showroom home">
           <span className="sm:hidden"><Logo variant="lockup" size="sm" decorative /></span>
           <span className="hidden sm:block"><Logo variant="lockup" size="md" decorative /></span>
         </Link>

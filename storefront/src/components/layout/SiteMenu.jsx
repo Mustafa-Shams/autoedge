@@ -49,7 +49,7 @@ export default function SiteMenu({ open, onClose, wishlistCount = 0, compareCoun
     <Dialog onClose={onClose} label="Site menu">
       <div id="site-menu" className="ae-fade-in flex min-h-full flex-col bg-paper">
         <div className="flex h-16 items-center justify-between border-b border-line bg-surface pl-4 sm:pl-6 lg:pl-8">
-          <Link to="/" onClick={onClose} aria-label="AutoEdge home"><Logo variant="lockup" size="sm" decorative /></Link>
+          <Link to="/" onClick={onClose} aria-label="AutoEdge Car Showroom home"><Logo variant="lockup" size="sm" decorative /></Link>
           <MenuSquare open onClick={onClose} controls="site-menu" />
         </div>
 

@@ -1,12 +1,35 @@
-# AutoEdge UI specification (Phase 0)
+# AutoEdge UI specification
 
-Status: **approved; Phases 1–8 built** (foundation, storefront shell, Home, Cars list, Car detail, forms/modals/auth, other public pages, account area; 2026-11-28). Decisions D1–D6 are answered in DECISIONS.md. Companion to [UI_OVERHAUL.md](UI_OVERHAUL.md), which holds the rules; this file holds the concrete decisions. Nothing here changes the workflow, backend, API or database.
+Status (2026-11-30): **the UI overhaul is complete** (Phases 0–10 on branch `ui-overhaul`, not merged). Section 0 below states the rules that apply today. Sections 1–19 are the record of how each phase was planned and built; where an older section disagrees with section 0, **section 0 wins**. How the code is organised: `docs/UI_ORGANISATION.md`.
 
-Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots: `ui-shots/baseline/` (gitignored), 40 pages × 390/768/1280/1920, browser time zone Asia/Karachi.
+Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots were taken in Phase 0; the final set is in `ui-shots/final/` (gitignored).
 
 ---
 
-## 1. What exists today (inventory)
+## 0. Current rules (authoritative)
+
+**Design system.** One light theme for both apps: tokens and base CSS in `packages/ui-tokens`, components in `packages/ui-kit`, copied into each app by `node packages/sync.mjs` (`--check` must pass). Playfair Display for display headings (lining numerals, never tabular), Inter for everything else (tabular figures only for numbers in tables and money). Accent red #B0101E, ink #1A1A1A, white paper, night #0A0A0B; focus ring blue #1F6FEB on every interactive element. Slanted buttons (split primary, outline) are the main actions; disabled buttons are faded (opacity 0.45, not-allowed cursor, aria-disabled). The `/__ui` gallery is dev-only.
+
+**Pages.** Every page has exactly one h1 (PageHeader: small section label, serif title, short description, primary action on the right, under the title on phones). Staff portal: night sidebar (drawer below 1024px, never mounted at 1024+), white top bar with the section title as plain text, skip link to `#main`. Storefront: sticky header, skip link, dark footer.
+
+**Lists (staff).** Kit DataTable. Table or card list is a CSS container rule: table when the list area is at least 880px wide (1280 with the sidebar), cards below; `hideNarrow` columns hidden under 1100px. No sideways scroll, no inner scrollbar (the page scrolls, the header sticks under the top bar). Rows that open something end with "View ›" and open with Enter. Long text is cut with "…" and shown in full on hover; emails never break mid-word. 10 rows per page on every list with "Showing 11–20 of 25 things" and page buttons (`ListFooter`); server-side paging where the API returns a total, browser-side (`pageSlice`) where it does not. Filters and searches return to page 1. Sort uses selects where columns were merged.
+
+**States.** Loading: skeleton rows or a spinner with text (no blank flash). Empty: first-time text without a search/filter; "No <things> match your search." / "No <things> match this filter." with one. Error: "<Things> could not load. Please try again." with Retry, shown instead of the content (never with an empty state, never raw technical text; count lines hidden). Detail pages keep their heading and Back link in the error state. An expired session (401) signs out and goes to the login page with "Your session has expired. Please sign in again."; after signing in the user returns to the page (`utils/loginReturn.js`). A staff role that opens a module it cannot use goes to its home page with the notice "You don't have access to that page, so you were taken to your home page."; an account with no modules sees the access-unavailable page.
+
+**Forms.** Labels above fields (associated), red "*" for required, "e.g." placeholders, inline errors with an icon under the field (no browser bubbles where a form validates in code), red border on invalid fields, first invalid field focused. Money inputs show two decimals after leaving the field. Selects that depend on loaded options are filled only after the options load. Dialog and form action rows: Cancel (outline) + primary; stacked with the primary on top below 480px, side by side and sized to content from 480px.
+
+**Dialogs.** Kit Modal on the native `<dialog>` (focus moves in, stays trapped, Esc closes, focus returns to the opener): centred, at most 85vh with the body scrolling from 640px, a bottom sheet on phones. Destructive actions keep their existing confirmation; the destructive button is red.
+
+**Money and dates.** Money with two decimals ("$497.50"); whole dollars only on big stat cards ("$77,400"). Dates through `apiDate.js` / `displayDates.js` (API times are UTC, shown in local time): "Nov 28, 2026", "Nov 28, 2026, 4:53 PM", times "9:00 AM"; a bare YYYY-MM-DD inside backend text is shown as "Dec 3, 2026". Customer test-drive and service-booking dates are sent as the local calendar day (never `toISOString()`).
+
+**Status.** Status and priority badges always carry an icon, text and colour (contrast at least 4.5:1); star ratings have the text "4 out of 5 stars". "—" for every empty value.
+
+**Touch and keyboard.** Every control is at least 44px tall at phone width (links in running text excepted); compact table-only controls may be smaller from 880px. Decorative numerals (section numbers, the 404) are CSS content (`.ae-deco` with `data-ae-deco`), not text. No control inside another control (a card's open button holds no links). Both apps start with a skip link to the main content.
+
+**Images.** Cloudinary URLs are built with automatic format and quality and a width; below-the-fold images are lazy; the first hero image is eager. No asset, logo, name, photo or text from the design reference was copied (credit on the About page and in the README).
+
+
+## 1. What existed before the overhaul (inventory, Phase 0)
 
 ### 1.1 Styling
 

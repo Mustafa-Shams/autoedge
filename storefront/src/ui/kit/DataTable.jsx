@@ -87,7 +87,7 @@ export default function DataTable({
           <li key={rowKey(row, i)} className="p-4">
             {onRowClick ? (
               <button type="button" onClick={() => open(row)} aria-label={rowLabel ? rowLabel(row) : undefined}
-                className="flex w-full items-start justify-between gap-3 text-left font-semibold text-ink hover:text-accent">
+                className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left font-semibold text-ink hover:text-accent">
                 <span className="min-w-0">{cell(primary, row)}</span>
                 <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-0.5 text-sm text-ink-muted">View<ChevronRight className="h-4 w-4" /></span>
               </button>

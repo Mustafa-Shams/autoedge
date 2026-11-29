@@ -16,7 +16,7 @@ import ErrorState from "../../components/common/ErrorState";
 import ListFooter from "../../components/common/ListFooter";
 
 const PAGE_SIZE = 10; // users endpoint: up to 200 fetched once (its maximum); technicians endpoint returns all
-const chip = (on) => `inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+const chip = (on) => `inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
   on ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-ink"}`;
 
 /* Staff (Phase 9c): same tabs, paging, enquiry-access switch and links; kit table, chips and toast. */
@@ -84,7 +84,7 @@ export default function StaffPage() {
             <button type="button" role="switch" aria-checked={user.handles_enquiries}
               aria-label={"Handles enquiries for " + user.full_name} disabled={toggle.isPending}
               onClick={() => toggle.mutate({ id: user.user_id, value: !user.handles_enquiries })}
-              className={`inline-flex min-h-[36px] items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-full min-[880px]:min-h-[36px] border px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                 user.handles_enquiries ? "border-success/40 bg-success/10 text-success" : "border-line bg-ink/[0.04] text-ink-muted"}`}>
               <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${user.handles_enquiries ? "bg-success" : "bg-ink/30"}`} />
               {user.handles_enquiries ? "On" : "Off"}
