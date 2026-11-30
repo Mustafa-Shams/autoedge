@@ -136,7 +136,8 @@ export default function EmailLogPage() {
   ];
 
   const open = emails.find((e) => e.email_id === openId) || null;
-  const canRetry = open && ["Failed", "Skipped"].includes(open.status);
+  // F1: password reset emails carried a one-time link that was never stored, so they cannot be resent.
+  const canRetry = open && !open.is_sensitive && ["Failed", "Skipped"].includes(open.status);
 
   return (
     <div>
@@ -203,6 +204,7 @@ export default function EmailLogPage() {
               { label: 'Sent', value: open.sent_at ? formatDateTime(open.sent_at) : null, tabular: true },
               ...(open.deal_id ? [{ label: 'Deal', value: <Link className="ae-link" to={`/deals/${open.deal_id}`}>Deal #{open.deal_id}</Link> }] : []),
             ]} />
+            {open.is_sensitive && <Alert tone="info">The content of this email is hidden: it contained a one-time password link. To send another, use “Send password reset link” on the customer’s page.</Alert>}
             {retryError && <Alert tone="error">{retryError}</Alert>}
           </div>
         )}

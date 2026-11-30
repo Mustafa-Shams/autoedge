@@ -7,4 +7,7 @@ export const customersApi = {
   deactivate: (id) => api.post("/api/v1/customers/" + id + "/deactivate").then(r => r.data),
   remove: (id) => api.delete("/api/v1/customers/" + id),
   history: (id)       => api.get(`/api/v1/customers/${id}/history`).then(r => r.data),
+  // F1: emails a one-time link to the customer's own address; the response never contains the link.
+  sendPasswordReset: (id) => api.post(`/api/v1/customers/${id}/send-password-reset`).then(r => r.data),
+  passwordLink: (id)  => api.get(`/api/v1/customers/${id}/password-link`).then(r => r.data),
 };

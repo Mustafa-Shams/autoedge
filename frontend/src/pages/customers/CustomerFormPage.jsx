@@ -13,19 +13,24 @@ import PageHeader from "../../components/common/PageHeader";
 import FormField from "../../components/common/FormField";
 import Panel from "../../components/common/Panel";
 import ErrorState from "../../components/common/ErrorState";
-import { Alert, Badge, Button, SlantButton } from "../../ui/kit";
+import { Alert, Badge, Button, SlantButton, Toast } from "../../ui/kit";
 import { loadErrorText } from "../../utils/listText";
+import { formatDisplayDateTime } from "../../utils/displayDates";
+import { hasModuleAccess } from "../../utils/staffAccess";
 
-/* Customer form (Phase 9b): same fields, rules, password set/reset, manager deactivate/delete with confirmation and
- * the same requests; kit fields with required marks and icon errors. */
+/* Customer form (Phase 9b): same fields and rules, manager deactivate/delete with confirmation and the same requests;
+ * kit fields with required marks and icon errors.
+ * F1: staff never type, see or set a customer password. A new customer gets an email with a link to set it; on an
+ * existing customer staff can only email a reset link to the customer's own address (they never see the link). */
 export default function CustomerFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { role } = useAuth();
-  const [showPasswordFields, setShowPasswordFields] = useState(false);
+  const { role, user } = useAuth();
   const [confirmation, setConfirmation] = useState(null);
+  const [toast, setToast] = useState(null);
+  const canSendReset = hasModuleAccess(user, "customers", true);
 
   const { data: existing, isLoading, isError, refetch } = useQuery({
     queryKey: ["customer", id],
@@ -33,7 +38,20 @@ export default function CustomerFormPage() {
     enabled: isEdit,
   });
 
-  const { register, handleSubmit, reset, getValues, formState: { errors, isSubmitting } } = useForm({ shouldUnregister: true });
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({ shouldUnregister: true });
+
+  const passwordLink = useQuery({
+    queryKey: ["customer-password-link", id],
+    queryFn: () => customersApi.passwordLink(id),
+    enabled: isEdit,
+  });
+  const resetLink = useMutation({
+    mutationFn: () => customersApi.sendPasswordReset(id),
+    onSuccess: () => {
+      setToast({ tone: "success", text: "Reset email sent" });
+      queryClient.invalidateQueries({ queryKey: ["customer-password-link", id] });
+    },
+  });
 
   useEffect(() => {
     if (existing) reset(existing);
@@ -56,7 +74,6 @@ export default function CustomerFormPage() {
       navigate("/customers");
     },
   });
-  const passwordName = isEdit ? "new_password" : "password";
   const back = <BackButton fallback="/customers" label="Back to Customers" className="mb-2" />;
 
   if (isEdit && isLoading) return <LoadingSpinner message="Loading this customer…" rows={6} />;
@@ -73,7 +90,7 @@ export default function CustomerFormPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader back={back} eyebrow="Customers" title={isEdit ? "Edit customer" : "Add customer"}
-        description={isEdit ? existing?.full_name : "Create a customer record. They can sign in to the storefront with this email and password."} />
+        description={isEdit ? existing?.full_name : "Create a customer record. They get an email with a link to set their own storefront password (valid for 72 hours)."} />
 
       <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6 rounded-ae border border-line bg-surface p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -100,30 +117,8 @@ export default function CustomerFormPage() {
           <textarea {...register("notes")} rows={3} className="input resize-none" placeholder="e.g. Prefers calls after 5 PM" />
         </FormField>
 
-        {isEdit && (
-          <Button type="button" variant="ghost" size="sm" aria-expanded={showPasswordFields}
-            onClick={() => setShowPasswordFields(!showPasswordFields)} icon={<KeyRound aria-hidden="true" className="h-4 w-4" />}>{showPasswordFields ? "Cancel password change" : "Set / reset password"}
-          </Button>
-        )}
-        {(!isEdit || showPasswordFields) && (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <FormField label={isEdit ? "Set new password" : "Password"} required error={errors[passwordName]?.message}
-              hint="At least eight characters, including a letter and a number.">
-              <input type="password" autoComplete="new-password" className="input" aria-invalid={Boolean(errors[passwordName])}
-                {...register(passwordName, {
-                  required: "Password is required",
-                  validate: (password) =>
-                    (password.length >= 8 && /[a-z]/i.test(password) && /[0-9]/.test(password))
-                    || "Use at least eight characters, including a letter and a number.",
-                })} />
-            </FormField>
-            <FormField label="Confirm password" required error={errors.confirm_password?.message}>
-              <input type="password" autoComplete="new-password" className="input" aria-invalid={Boolean(errors.confirm_password)}
-                {...register("confirm_password", {
-                  validate: (value) => value === getValues(passwordName) || "Passwords do not match.",
-                })} />
-            </FormField>
-          </div>
+        {isEdit && existing?.email && (
+          <p className="text-sm text-ink-muted">Changing the email also changes the address the customer signs in with. Send a reset link afterwards if they cannot sign in.</p>
         )}
 
         {mutation.isError && <Alert tone="error">{apiError(mutation.error, "Could not save the customer.")}</Alert>}
@@ -133,6 +128,29 @@ export default function CustomerFormPage() {
           <SlantButton type="submit" loading={isSubmitting || mutation.isPending} loadingLabel="Saving…">{isEdit ? "Update customer" : "Add customer"}</SlantButton>
         </div>
       </form>
+
+      {isEdit && (
+        <Panel title="Storefront password" className="mt-6">
+          <p className="text-sm text-ink">Staff never see or set customer passwords. The customer can choose a new one with a link sent to
+            {existing?.email ? <> <span className="font-semibold">{existing.email}</span></> : " their account email"}.</p>
+          <p className="mt-2 text-sm text-ink-muted" aria-live="polite">
+            {passwordLink.isPending ? "Checking the last reset email…"
+              : passwordLink.isError ? "The last reset email could not load."
+                : !passwordLink.data?.has_account ? "This customer has no storefront account yet. They can sign up on the website with their email address."
+                  : passwordLink.data?.sent_at
+                    ? <>Last {passwordLink.data.purpose === "setup" ? "set-password" : "reset"} email sent {formatDisplayDateTime(passwordLink.data.sent_at)}
+                      {passwordLink.data.sent_by ? <> by {passwordLink.data.sent_by}</> : passwordLink.data.requested_by_customer ? " (requested by the customer)" : ""}.</>
+                    : "No reset email has been sent."}
+          </p>
+          {canSendReset && passwordLink.data?.has_account && (
+            <div className="mt-4">
+              <Button type="button" variant="outline" size="sm" disabled={resetLink.isPending || !existing?.is_active}
+                onClick={() => setConfirmation("reset")} icon={<KeyRound aria-hidden="true" className="h-4 w-4" />}>Send password reset link</Button>
+            </div>
+          )}
+          {resetLink.isError && <Alert tone="error" className="mt-4">{apiError(resetLink.error, "Could not send the reset email.")}</Alert>}
+        </Panel>
+      )}
 
       {isEdit && role === "manager" && (
         <Panel title="Customer status" className="mt-6">
@@ -150,7 +168,18 @@ export default function CustomerFormPage() {
         </Panel>
       )}
       <ConfirmDialog
-        isOpen={confirmation !== null}
+        isOpen={confirmation === "reset"}
+        title="Send a password reset link?"
+        message={`A one-time link to choose a new password will be emailed to ${existing?.email || "the customer's account email"}. It works for 60 minutes. Staff cannot see the link, and the current password keeps working until the customer uses it.`}
+        confirmLabel="Send link"
+        onCancel={() => setConfirmation(null)}
+        onConfirm={() => {
+          resetLink.mutate();
+          setConfirmation(null);
+        }}
+      />
+      <ConfirmDialog
+        isOpen={confirmation === "delete" || confirmation === "deactivate"}
         title={confirmation === "delete" ? "Delete this customer?" : "Deactivate this customer?"}
         message={confirmation === "delete"
           ? "This permanently removes a customer without transaction or service history."
@@ -163,6 +192,7 @@ export default function CustomerFormPage() {
           setConfirmation(null);
         }}
       />
+      <Toast open={Boolean(toast)} tone={toast?.tone} onClose={() => setToast(null)}>{toast?.text}</Toast>
     </div>
   );
 }
