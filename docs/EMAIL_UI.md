@@ -1,6 +1,6 @@
 # Emails on the new UI (branch `email-new-ui`)
 
-Status: **Phase 1 done (read-only survey). Waiting for the owner's "go" before Phase 2.**
+Status: **Phases 1–5 done on `email-new-ui` (not merged, not deployed).** Owner decisions (2026-11-30): text wordmark + tricolour rule, no hosted image; "reservation expiring soon" kept on the new layout with no trigger; emoji removed, sentence case for headings and buttons, subjects unchanged. Sections 1–6 are the Phase 1 survey; section 7 onwards is what was built.
 
 ## 1. Where the new design is defined
 
@@ -86,8 +86,69 @@ The **staff Email log** (`frontend/src/pages/emaillog/EmailLogPage.jsx`) shows r
 3. **Old look:** a dark navy shell, blue #4D7FFF, a 🚗 emoji logo, emoji in headings, 12px radius and `display:flex` rows, which Outlook and Gmail ignore.
 4. **Three emails have no layout** (#11, #18, #24).
 
-## 6. Decisions needed with "go" (recommended first)
+## 6. Decisions asked in Phase 1 (answered above)
 
 1. **Logo:** (a) *recommended:* a text wordmark in HTML ("AUTOEDGE" / "CAR SHOWROOM", serif, letter-spaced, ink) with the tricolour rule. It looks the same with images blocked and in every client. (b) The same, plus the hosted shield PNG `STORE_BASE_URL/apple-touch-icon.png` (alt "AutoEdge"). This needs the storefront URL to be live, and Gmail blocks it until "show images".
 2. **Unused `reservation_expiring_soon` (#5):** (a) *recommended:* move it to the new layout and keep it, since it costs nothing and removing it changes nothing a user sees; (b) delete it as dead code.
 3. **Planned copy changes** (tone only, listed again in the final report): drop the emoji from every heading ("Reservation Confirmed ✅" → "Reservation confirmed"); use sentence case for headings and buttons ("Browse Our Cars" → "Browse cars"); turn the test email into a short line in the layout. No subjects change.
+
+## 7. As built
+
+- `packages/sync.mjs` writes `backend/app/emails/tokens.json` (generated copy of `tokens.json`). `backend/app/emails/theme.py` maps email roles to tokens (section 2) and holds no colour values. `backend/app/emails/layout.py` is the one layout: HTML and plain text from the same blocks (`p`, `b`, `details`, `Button`), every value escaped, marker `data-ae-layout="autoedge-email-v1"`. `backend/app/emails/templates.py` holds the copy; `app/services/email_templates.py` is gone.
+- Layout: nested tables, inline styles, 600px max width with a 480px media query (20px side padding, 24px heading), Outlook conditional 600px table, hidden inbox preview line (the first paragraph after the greeting), text wordmark "AutoEdge / Car Showroom" (Georgia, letter-spaced, uppercase), 4px green/white/red rule, white card with a `line` border, Georgia uppercase heading, detail rows as a two-column table, bulletproof split button (green bar cell + red cell with a padded link, `mso-padding-alt`), night footer band with the two existing footer lines.
+- Light/dark: the light colours are inline (what every client shows by default). `color-scheme` / `supported-color-schemes` meta and CSS, `@media (prefers-color-scheme: dark)` (Apple Mail, iOS Mail, Outlook for Mac) and `[data-ogsc]`/`[data-ogsb]` rules (Outlook.com) switch to night/night-2 surfaces, white text and `accent-on-dark` links. Contrast (tested in `tests/test_email_layout.py`): light ink 17.4, ink-muted 6.0, accent 7.1, white on accent 7.1, footer 9.0; dark white on night-2 17.7, night-muted 8.0, accent-on-dark 5.6.
+- Plain text: Brevo gets `textContent`; SendGrid gets `text/plain` first. Notification emails are re-rendered at send time from `render_context` (HTML stored as before, text not stored). The F1 link emails keep HTML and text only in memory (`Delivery.html` / `Delivery.text` → `send(body_override=..., text_override=...)`); the stored body stays the placeholder and the Email log still shows only "Password reset email".
+- Types without a template (`test_drive_cancelled`, `service_cancelled`) use `templates.notice()` on the layout instead of a bare `<p>` and link. The manager test email is built by `templates.delivery_test()` and stores a `render_context`, so a retry rebuilds it with its text part.
+
+## 8. Every email (24) and its status
+
+| # | Email | Triggered by | New layout |
+|---|---|---|---|
+| 1 | Welcome | Customer signs up (`customer_accounts.py`) | yes |
+| 2 | Reservation confirmed | Customer reserves a car | yes |
+| 3 | Reservation cancelled | Reservation cancelled | yes |
+| 4 | Reservation expired | Expiry job | yes |
+| 5 | Reservation expiring soon | **nothing** (kept, not wired, by decision) | yes |
+| 6 | Purchase completed / recorded | Sale recorded (`crud_sale.py`) or reservation completed | yes (both wordings) |
+| 7 | Test drive requested | Customer requests a test drive | yes |
+| 8 | Test drive confirmed | Staff confirm | yes |
+| 9 | Test drive declined | Staff decline | yes |
+| 10 | Test drive expired | Expiry job (48 h) | yes |
+| 11 | Test drive cancelled | Customer cancels (notice template) | yes (had no layout) |
+| 12 | Enquiry reply | Staff reply to an enquiry | yes |
+| 13 | Trade-in offer | Staff send an offer | yes |
+| 14 | Trade-in offer expired | Expiry job | yes |
+| 15 | Service booked | Customer books a service | yes |
+| 16 | Service confirmed | Staff confirm | yes |
+| 17 | Service completed | Staff complete | yes |
+| 18 | Service cancelled | Booking cancelled (notice template) | yes (had no layout) |
+| 19 | Back in stock | A requested car is restocked | yes |
+| 20 | Demo bank top-up | Customer tops up | yes |
+| 21 | Password changed (F1) | Customer completes a reset | yes |
+| 22 | Password reset link (F1, sensitive) | Forgot password / staff "Send password reset link" | yes (HTML + text in memory only) |
+| 23 | Password setup link (F1, sensitive) | Staff create a customer | yes (HTML + text in memory only) |
+| 24 | Manager test email | Staff Email log "Send test email" | yes (had no layout) |
+
+Count: the 19 templates that existed (including #5 and #21) + the 2 link emails + the 3 that had no layout (#11, #18, #24) = 24. The Phase 1 prose listed "reservation expiring soon" a second time although it was already one of the 19, which made 25.
+
+Previews: `python scripts/render_email_previews.py` writes `docs/EMAIL_PREVIEWS/index.html` (desktop 640px, phone 390px and dark mode side by side) plus `<name>.html`, `<name>.dark.html` and `<name>.txt`; screenshots are in `docs/EMAIL_PREVIEWS/screenshots/<name>.{640.light,390.light,390.dark}.png`.
+
+## 9. Copy changes (no subject changed)
+
+Headings (emoji removed, sentence case; the layout also shows them uppercase): "Welcome to AutoEdge 🎉" → "Welcome to AutoEdge"; "Reservation Confirmed ✅" → "Reservation confirmed"; "Reservation Cancelled" → "Reservation cancelled"; "Reservation Expired ⏰" → "Reservation expired"; "Reservation Expiring Soon ⚠️" → "Reservation expiring soon"; "Test Drive Request Submitted 🚗" → "Test drive request submitted"; "Test Drive Confirmed ✅" → "Test drive confirmed"; "Test Drive Declined" → "Test drive declined"; "Test Drive Expired ⏰" → "Test drive expired"; "New Reply to Your Enquiry 💬" → "New reply to your enquiry"; "Trade-In Offer 💰" → "Trade-in offer"; "Trade-In Offer Expired ⏰" → "Trade-in offer expired"; "Service Booking Placed 🔧" → "Service booking placed"; "Service Confirmed ✅" → "Service confirmed"; "Service Completed ✅" → "Service completed"; "Back in Stock! 🎉" → "Back in stock"; "Balance Topped Up 💳" → "Balance topped up".
+
+Buttons: "Browse Our Cars" → "Browse our cars"; "View Reservations" → "View reservations"; "Browse Cars" → "Browse cars"; "View Test Drives" → "View test drives"; "View Enquiries" → "View enquiries"; "View Offer" → "View offer"; "View Trade-Ins" → "View trade-ins"; "View Bookings" → "View bookings"; "View Details" → "View details"; "View Car" → "View car"; "View Account" → "View account".
+
+Detail labels: "Hold Until" → "Hold until"; "Expires On" → "Expires on"; "Deposit Refunded" → "Deposit refunded"; "Booking Fee" → "Booking fee"; "Offered Value" → "Offered value"; "Top-Up Amount" → "Top-up amount"; "New Balance" → "New balance".
+
+Emails that had no layout: test drive / service cancelled gain the greeting "Hi <name>," and the headings "Test drive cancelled" / "Service booking cancelled" (the body is the same notification message, button "View details"); the manager test email gains the heading "Email delivery test" and a second line "If you can read this, email delivery is working."
+
+All emails: footer lines unchanged; a hidden inbox preview line (the email's own first paragraph, no new words); the plain-text part starts with "AUTOEDGE CAR SHOWROOM".
+
+## 10. Email-client limits
+
+- **Fonts:** Playfair Display, Inter and Cinzel cannot be relied on in email (Gmail and Outlook do not load web fonts). Headings and the wordmark use Georgia; text uses the system stack (Segoe UI, Roboto, Helvetica Neue, Arial). Outlook on Windows uses Arial throughout via a conditional style.
+- **Dark mode in the Gmail apps and Outlook on Windows:** these ignore `prefers-color-scheme` and invert or darken colours themselves. The email stays readable (the button keeps white text on red), but the exact night/night-2 palette shows only in Apple Mail, iOS Mail, Outlook for Mac and Outlook.com.
+- **Slanted buttons:** the storefront's skewed button cannot be drawn reliably in email (Outlook and Gmail have no CSS transforms), so the email button is an upright red block with the green bar beside it.
+- **Logo shield:** no image (owner decision); the wordmark is text, so it looks the same with images blocked.
+- **Retried old rows:** a test email stored before this branch (no `render_context`) is retried with its old stored HTML and no text part; every notification email is re-rendered on the new layout when sent or retried.
