@@ -43,7 +43,7 @@ const SIDEBAR_LINKS = [
   },
   {
     to: '/account/test-drives',
-    label: 'Test Drives',
+    label: 'Test drives',
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -62,7 +62,7 @@ const SIDEBAR_LINKS = [
   },
   {
     to: '/account/trade-ins',
-    label: 'Trade-Ins',
+    label: 'Trade-ins',
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
@@ -80,7 +80,7 @@ const SIDEBAR_LINKS = [
   },
   {
     to: '/account/service-bookings',
-    label: 'Service Bookings',
+    label: 'Service bookings',
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17l-5.648 3.01-.198-6.197 4.476-4.444 7.392-1.047-1.047 7.392-4.476 4.444-6.197-.198 3.01-5.648z" />

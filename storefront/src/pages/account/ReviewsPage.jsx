@@ -203,7 +203,7 @@ export default function ReviewsPage() {
                       disabled={saving}
                       className="px-4 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-xs font-medium rounded-ae transition-colors disabled:opacity-40"
                     >
-                      {saving ? 'Saving…' : 'Save Changes'}
+                      {saving ? 'Saving…' : 'Save changes'}
                     </button>
                     <button
                       onClick={cancelEdit}
