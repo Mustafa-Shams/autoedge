@@ -1,0 +1,16 @@
+Subject: Service Booking Cancelled
+
+AUTOEDGE CAR SHOWROOM
+
+Service booking cancelled
+=========================
+
+Hi Ali Hassan,
+
+Your Full service booking on Dec 3, 2026 was cancelled. $30.00 has been refunded to your account.
+
+View details: https://autoedge-store.example/account/receipts/service/41
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

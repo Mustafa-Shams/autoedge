@@ -1,0 +1,20 @@
+Subject: Reservation Cancelled — 2024 Toyota Corolla Altis
+
+AUTOEDGE CAR SHOWROOM
+
+Reservation cancelled
+=====================
+
+Hi Ali Hassan,
+
+Your reservation for the 2024 Toyota Corolla Altis has been cancelled.
+
+Refund: $450.00
+
+The refund has been credited to your AutoEdge Demo Bank account.
+
+View reservations: https://autoedge-store.example/account/reservations
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

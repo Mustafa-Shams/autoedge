@@ -1,0 +1,20 @@
+Subject: Reservation Expired — 2024 Toyota Corolla Altis
+
+AUTOEDGE CAR SHOWROOM
+
+Reservation expired
+===================
+
+Hi Ali Hassan,
+
+Your reservation for the 2024 Toyota Corolla Altis has expired.
+
+Deposit refunded: $450.00
+
+Your full deposit has been refunded. The vehicle is now available for others to reserve.
+
+Browse cars: https://autoedge-store.example/cars
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

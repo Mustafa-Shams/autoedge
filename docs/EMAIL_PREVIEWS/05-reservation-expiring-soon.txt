@@ -1,0 +1,20 @@
+Subject: Reservation Expiring Soon — 2024 Toyota Corolla Altis
+
+AUTOEDGE CAR SHOWROOM
+
+Reservation expiring soon
+=========================
+
+Hi Ali Hassan,
+
+Your reservation for the 2024 Toyota Corolla Altis is expiring soon.
+
+Expires on: Dec 3, 2026
+
+Please visit the showroom to complete your purchase before the reservation expires.
+
+View reservations: https://autoedge-store.example/account/reservations
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

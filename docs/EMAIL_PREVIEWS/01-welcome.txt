@@ -1,0 +1,16 @@
+Subject: Welcome to AutoEdge!
+
+AUTOEDGE CAR SHOWROOM
+
+Welcome to AutoEdge
+===================
+
+Hi Ali Hassan,
+
+Welcome to AutoEdge! Your account has been created successfully. You can now browse our inventory, reserve vehicles, book services, and more.
+
+Browse our cars: https://autoedge-store.example/cars
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

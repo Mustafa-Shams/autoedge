@@ -1,0 +1,18 @@
+Subject: Test Drive Request Expired — your vehicle
+
+AUTOEDGE CAR SHOWROOM
+
+Test drive expired
+==================
+
+Hi Ali Hassan,
+
+Your test drive request for the your vehicle has expired as it was not confirmed within 48 hours.
+
+Feel free to submit a new request.
+
+Browse cars: https://autoedge-store.example/cars
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

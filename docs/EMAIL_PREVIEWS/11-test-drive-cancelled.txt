@@ -1,0 +1,16 @@
+Subject: Test Drive Cancelled
+
+AUTOEDGE CAR SHOWROOM
+
+Test drive cancelled
+====================
+
+Hi Ali Hassan,
+
+Your test drive for 2024 Toyota Corolla Altis on Dec 3, 2026 has been cancelled.
+
+View details: https://autoedge-store.example/account/test-drives
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

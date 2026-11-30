@@ -1,0 +1,22 @@
+Subject: Service Booking Confirmed — Full service
+
+AUTOEDGE CAR SHOWROOM
+
+Service booking placed
+======================
+
+Hi Ali Hassan,
+
+Your service booking for Full service on your 2024 Toyota Corolla Altis has been placed.
+
+Date: Dec 3, 2026
+Time: 10:00
+Booking fee: $30.00
+
+Our team will review and confirm the booking shortly.
+
+View bookings: https://autoedge-store.example/account/service-bookings
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

@@ -1,0 +1,19 @@
+Subject: Demo Balance Topped Up — $1,000.00
+
+AUTOEDGE CAR SHOWROOM
+
+Balance topped up
+=================
+
+Hi Ali Hassan,
+
+Your AutoEdge Demo Bank account has been topped up by $1,000.00.
+
+Top-up amount: $1,000.00
+New balance: $26,000.00
+
+View account: https://autoedge-store.example/account/bank
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

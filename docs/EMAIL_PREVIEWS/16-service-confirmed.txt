@@ -1,0 +1,22 @@
+Subject: Service Confirmed — Full service
+
+AUTOEDGE CAR SHOWROOM
+
+Service confirmed
+=================
+
+Hi Ali Hassan,
+
+Your service booking for Full service has been confirmed!
+
+Technician: Sam Lee
+Date: Dec 3, 2026
+Time: 10:00
+
+Please arrive on time for your service appointment.
+
+View bookings: https://autoedge-store.example/account/service-bookings
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.

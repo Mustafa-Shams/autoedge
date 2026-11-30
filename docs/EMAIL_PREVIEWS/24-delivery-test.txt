@@ -1,0 +1,14 @@
+Subject: AutoEdge email delivery test
+
+AUTOEDGE CAR SHOWROOM
+
+Email delivery test
+===================
+
+This is a test email from the AutoEdge staff portal.
+
+If you can read this, email delivery is working.
+
+--
+This is an automated message from AutoEdge Car Showroom.
+This is a demo project — no real transactions are involved.
