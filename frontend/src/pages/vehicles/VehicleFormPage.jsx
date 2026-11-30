@@ -433,7 +433,7 @@ export default function VehicleFormPage() {
                           </button>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2 bg-ink/[0.04] border border-line rounded-lg px-3 py-1.5">
+                        <div className="flex items-center gap-2 bg-ink/[0.04] border border-line rounded-ae px-3 py-1.5">
                           <ImageIcon className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
                           <span className="text-xs text-ink-muted truncate">{img.image_url}</span>
                         </div>
@@ -447,7 +447,7 @@ export default function VehicleFormPage() {
                         <button
                           type="button"
                           onClick={() => makeMain(i)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-ink-muted hover:text-amber-400 transition-colors"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-ink-muted hover:text-warning transition-colors"
                           title="Make this the main image" aria-label={`Make this the main image, image ${i + 1}`}
                         >
                           <Star className="w-3.5 h-3.5" />
@@ -598,7 +598,7 @@ function MainImagePreview({ getValues }) {
 
   return (
     <div className="mt-2 flex items-center gap-3">
-      <div className="w-20 h-14 rounded-lg overflow-hidden bg-ink/[0.04] border border-line">
+      <div className="w-20 h-14 rounded-ae overflow-hidden bg-ink/[0.04] border border-line">
         <img
           src={src}
           alt="Main preview"
