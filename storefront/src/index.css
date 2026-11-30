@@ -6,13 +6,13 @@
 
 /* AutoEdge Design Tokens — same palette as staff dashboard (Article X & XVII) */
 @theme {
-  /* Legacy names: values that exist as tokens read them (email-new-ui B2); the rest wait on UI_GAP_AUDIT Q1.
+  /* Legacy names: every value reads a token from packages/ui-tokens/tokens.json (email-new-ui, UI_GAP_AUDIT Q1).
    * Phase 8: the legacy names (used by account-area markup) now point at the LIGHT theme G palette, so every page
    * that still uses them is light: paper surfaces, ink text, line borders, red accent. Ratios on white / on the
    * #F5F5F6 elevated surface: ink 17.4 / 16.1, ink-muted 6.0 / 5.5, accent 7.15 / 6.6. */
   --color-bg-primary: var(--ae-paper);
   --color-bg-card: var(--ae-surface);
-  --color-bg-elevated: #F5F5F6;
+  --color-bg-elevated: var(--ae-paper-2);
   --color-bg-border: var(--ae-line);
   --color-text-primary: var(--ae-ink);
   --color-text-secondary: var(--ae-ink-muted);
@@ -23,15 +23,9 @@
   /* Filled buttons and badges carrying white text: theme accent (white on it 7.2:1) */
   --color-accent-blue-strong: var(--ae-accent);
   --color-accent-blue-strong-hover: var(--ae-accent-hover);
-  /* Status colours readable as text on white and on their 10% tint (all >= 4.5:1). */
-  --color-status-available: #17652F;
-  --color-status-reserved: #7A4F00;
-  --color-status-sold: #6D28D9;
-  --color-status-cancelled: #A61B1B;
-  --color-status-scheduled: #475569;
-  /* Demo bank card faces: deep reds, white text >= 9.7:1 */
-  --color-card-front: #8A0C18;
-  --color-card-front-end: #3A050B;
+  /* Status colours (text on white and on their 10% tint, all >= 4.5:1) and the card-front-end shade come from the
+   * tokens through ae-theme.css. Demo bank card face: deep reds, white text >= 9.7:1. */
+  --color-card-front: var(--ae-accent-hover);
 }
 
 /* Account area (Phase 8): every page h1 uses the kit page-title style. */
@@ -55,9 +49,9 @@ body {
 /* Scrollbar styling for dark theme */
 /* Light scrollbars (Phase 6 fixes): the old navy/black ones showed as dark bands inside light dialogs. */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: #EFEFEF; }
-::-webkit-scrollbar-thumb { background: #B3B8BF; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #868D95; }
+::-webkit-scrollbar-track { background: var(--ae-scroll-track); }
+::-webkit-scrollbar-thumb { background: var(--ae-scroll-thumb); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ae-logo-silver); }
 
 /* Focus ring and reduced motion: see styles/ae-base.css */
 
@@ -67,11 +61,11 @@ body {
  * Everything that neither is nor contains the receipt is removed from the layout (no blank extra pages); the
  * receipt's ancestors lose their padding and minimum heights. */
 @media print {
-  body:has(.ae-print-receipt) { background: #fff !important; }
+  body:has(.ae-print-receipt) { background: var(--ae-paper) !important; }
   body:has(.ae-print-receipt) *:not(.ae-print-receipt):not(:has(.ae-print-receipt)):not(.ae-print-receipt *) { display: none !important; }
   body:has(.ae-print-receipt) *:has(.ae-print-receipt) {
     display: block !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important;
-    max-width: none !important; border: 0 !important; background: #fff !important; position: static !important;
+    max-width: none !important; border: 0 !important; background: var(--ae-paper) !important; position: static !important;
   }
   body:has(.ae-print-receipt) .ae-print-receipt { max-width: none !important; border: 0 !important; }
   body:has(.ae-print-receipt) .ae-print-only { display: block !important; }

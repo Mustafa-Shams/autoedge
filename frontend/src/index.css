@@ -15,16 +15,16 @@
 
   /* Phase 9a: light staff portal (paper content, night sidebar). */
   body {
-    background-color: #F5F5F6;
+    background-color: var(--ae-paper-2);
     color: var(--ae-ink);
     font-family: var(--ae-font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-track { background: #EFEFEF; }
-  ::-webkit-scrollbar-thumb { background: #B3B8BF; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #868D95; }
+  ::-webkit-scrollbar-track { background: var(--ae-scroll-track); }
+  ::-webkit-scrollbar-thumb { background: var(--ae-scroll-thumb); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ae-logo-silver); }
 }
 
 @layer components {

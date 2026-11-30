@@ -1,7 +1,10 @@
 // GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync.
 export const aeTheme = {
   "colors": {
-    "paper": "rgb(var(--ae-paper-rgb) / <alpha-value>)",
+    "paper": {
+      "2": "rgb(var(--ae-paper-2-rgb) / <alpha-value>)",
+      "DEFAULT": "rgb(var(--ae-paper-rgb) / <alpha-value>)"
+    },
     "surface": "rgb(var(--ae-surface-rgb) / <alpha-value>)",
     "ink": {
       "DEFAULT": "rgb(var(--ae-ink-rgb) / <alpha-value>)",
@@ -27,6 +30,23 @@ export const aeTheme = {
     "logo": {
       "silver": "rgb(var(--ae-logo-silver-rgb) / <alpha-value>)",
       "ink": "rgb(var(--ae-logo-ink-rgb) / <alpha-value>)"
+    },
+    "status": {
+      "available": "rgb(var(--ae-status-available-rgb) / <alpha-value>)",
+      "reserved": "rgb(var(--ae-status-reserved-rgb) / <alpha-value>)",
+      "sold": "rgb(var(--ae-status-sold-rgb) / <alpha-value>)",
+      "cancelled": "rgb(var(--ae-status-cancelled-rgb) / <alpha-value>)",
+      "scheduled": "rgb(var(--ae-status-scheduled-rgb) / <alpha-value>)"
+    },
+    "card": {
+      "front-end": "rgb(var(--ae-card-front-end-rgb) / <alpha-value>)"
+    },
+    "scroll": {
+      "track": "rgb(var(--ae-scroll-track-rgb) / <alpha-value>)",
+      "thumb": "rgb(var(--ae-scroll-thumb-rgb) / <alpha-value>)",
+      "dark-track": "rgb(var(--ae-scroll-dark-track-rgb) / <alpha-value>)",
+      "dark-thumb": "rgb(var(--ae-scroll-dark-thumb-rgb) / <alpha-value>)",
+      "dark-thumb-hover": "rgb(var(--ae-scroll-dark-thumb-hover-rgb) / <alpha-value>)"
     }
   },
   "fontFamily": {

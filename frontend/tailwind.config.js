@@ -3,7 +3,7 @@ import { aeTheme } from "./tailwind.ae-tokens.js";
 /*
  * Phase 9a: the staff portal is light (theme G). The legacy colour names used by pages that are not rebuilt yet
  * (bg-*, text-*, accent-blue*, status-*) now point at the light palette, so every page is paper/ink/line/red.
- * Aliases whose value is a token read the token (email-new-ui B2); the tuned shades below wait on UI_GAP_AUDIT Q1.
+ * Every alias reads a token from packages/ui-tokens/tokens.json (email-new-ui, UI_GAP_AUDIT Q1); no hex here.
  * Light "-400" text shades written for the old dark theme are darkened so they stay readable on white (>= 4.5:1).
  */
 export default {
@@ -13,9 +13,9 @@ export default {
     extend: {
       colors: {
         bg: {
-          primary:  "#F5F5F6",
+          primary:  "rgb(var(--ae-paper-2-rgb) / <alpha-value>)",
           card:     "rgb(var(--ae-surface-rgb) / <alpha-value>)",
-          elevated: "#F5F5F6",
+          elevated: "rgb(var(--ae-paper-2-rgb) / <alpha-value>)",
           border:   "rgb(var(--ae-line-rgb) / <alpha-value>)",
         },
         text: {
@@ -33,21 +33,20 @@ export default {
           "blue-strong-hover": "rgb(var(--ae-accent-hover-rgb) / <alpha-value>)",
         },
         status: {
-          // Darkened for white and their own tints (all >= 5:1 on a 20% tint).
-          available: "#17652F",
-          reserved:  "#7A4F00",
-          sold:      "#6D28D9",
-          cancelled: "#A61B1B",
-          scheduled: "#1F5FAD",
+          // Darkened for white and their own tints (all >= 5:1 on a 20% tint); values live in tokens.json.
+          available: "rgb(var(--ae-status-available-rgb) / <alpha-value>)",
+          reserved:  "rgb(var(--ae-status-reserved-rgb) / <alpha-value>)",
+          sold:      "rgb(var(--ae-status-sold-rgb) / <alpha-value>)",
+          cancelled: "rgb(var(--ae-status-cancelled-rgb) / <alpha-value>)",
+          scheduled: "rgb(var(--ae-info-rgb) / <alpha-value>)",
         },
         gray:   { 400: "rgb(var(--ae-ink-muted-rgb) / <alpha-value>)" },
-        yellow: { 400: "#7A4F00" },
-        amber:  { 400: "#7A4F00" },
-        green:  { 400: "#17652F" },
-        teal:   { 400: "#0F6B66" },
-        purple: { 400: "#6D28D9" },
-        blue:   { 400: "#1F5FAD" },
-        red:    { 400: "#A61B1B" },
+        yellow: { 400: "rgb(var(--ae-status-reserved-rgb) / <alpha-value>)" },
+        amber:  { 400: "rgb(var(--ae-status-reserved-rgb) / <alpha-value>)" },
+        green:  { 400: "rgb(var(--ae-status-available-rgb) / <alpha-value>)" },
+        purple: { 400: "rgb(var(--ae-status-sold-rgb) / <alpha-value>)" },
+        blue:   { 400: "rgb(var(--ae-info-rgb) / <alpha-value>)" },
+        red:    { 400: "rgb(var(--ae-status-cancelled-rgb) / <alpha-value>)" },
       },
       fontFamily: aeTheme.fontFamily,
       borderRadius: aeTheme.borderRadius,

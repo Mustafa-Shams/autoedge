@@ -19,6 +19,18 @@
   --color-info: var(--ae-info);
   --color-logo-silver: var(--ae-logo-silver);
   --color-logo-ink: var(--ae-logo-ink);
+  --color-paper-2: var(--ae-paper-2);
+  --color-status-available: var(--ae-status-available);
+  --color-status-reserved: var(--ae-status-reserved);
+  --color-status-sold: var(--ae-status-sold);
+  --color-status-cancelled: var(--ae-status-cancelled);
+  --color-status-scheduled: var(--ae-status-scheduled);
+  --color-card-front-end: var(--ae-card-front-end);
+  --color-scroll-track: var(--ae-scroll-track);
+  --color-scroll-thumb: var(--ae-scroll-thumb);
+  --color-scroll-dark-track: var(--ae-scroll-dark-track);
+  --color-scroll-dark-thumb: var(--ae-scroll-dark-thumb);
+  --color-scroll-dark-thumb-hover: var(--ae-scroll-dark-thumb-hover);
   --font-display: var(--ae-font-display);
   --font-sans: var(--ae-font-sans);
   --font-brand: var(--ae-font-brand);
