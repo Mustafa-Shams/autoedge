@@ -1,5 +1,22 @@
 # HANDOFF — AutoEdge
 
+## UI RULE (mandatory)
+
+Everything created or changed in this project, big or small, must follow the new UI/UX design and be compatible with it: web pages, components, modals, toasts, empty/error/loading states, emails, PDFs/printables, error pages, copy tone, spacing, colours, fonts, icons, light/dark behaviour and mobile widths (390px and up).
+
+- **Single source of truth:** `packages/ui-tokens/tokens.json` (theme G). `node packages/sync.mjs` copies it into the storefront, the staff portal and `backend/app/emails/tokens.json`; `node packages/sync.mjs --check` must pass. Rules: `docs/UI_SPEC.md` section 0. Emails: `backend/app/emails/theme.py` maps roles to tokens and `backend/app/emails/layout.py` is the one shared email layout (`docs/EMAIL_UI.md`).
+- Never copy colour values into new places; read them from the tokens.
+- **No feature is done until it is checked against the new UI. A change that uses the old look is a bug.**
+
+UI compliance checklist (part of the Definition of Done; tick it in every report):
+- [ ] Uses the design tokens from the single source of truth, no hard-coded one-off colours or fonts.
+- [ ] Looks right at 390px, tablet and desktop.
+- [ ] Light and dark behaviour checked where it applies.
+- [ ] Loading, empty, error and success states exist and match the new UI.
+- [ ] Emails use the shared layout; PDFs/printables use the new look.
+- [ ] Copy follows the new UI tone.
+- [ ] Screenshots attached for every visible change.
+
 ## Current state — November 30, 2026 (F1 forgot password on `f1-forgot-password`, not merged)
 
 Resume here first.
