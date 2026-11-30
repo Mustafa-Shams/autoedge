@@ -1,8 +1,30 @@
 # HANDOFF — AutoEdge
 
-## Current state — November 30, 2026 (UI overhaul finished on `ui-overhaul`, not merged)
+## Current state — November 30, 2026 (F1 forgot password on `f1-forgot-password`, not merged)
 
 Resume here first.
+
+| Area | State |
+|---|---|
+| `main` | 005c6fc "Merge ui-overhaul" (the UI overhaul is merged into `main`; deployment is the owner's call). |
+| Branch `f1-forgot-password` | From `main`. Customer forgot/reset password, staff "Send password reset link", staff can no longer set customer passwords. Not pushed, not merged. Rules: DECISIONS.md "F1". |
+| Migration | `0017_password_reset` (new table `password_reset_tokens`, `customer_accounts.auth_version`, `email_outbox.is_sensitive`). Tested locally: upgrade, downgrade, re-upgrade on a throwaway copy and on `autoedge_demo_local` (now at 0017). The downgrade refuses to run once the token table has rows (audit trail). |
+| Tests | Backend pytest 213 passed (12 F1 tests in `tests/test_password_reset.py`); Vitest staff 74, storefront 61; lint unchanged. |
+
+### Deploying F1 (owner only)
+
+1. Make a fresh Neon backup branch.
+2. Deploy the **backend first** (it accepts old customer tokens as version 0), with the new Procfile, and run `alembic upgrade 0017_password_reset` against the intended database.
+3. Then deploy both frontends. Optional env vars: `PASSWORD_RESET_TTL_MINUTES` (60), `PASSWORD_SETUP_TTL_HOURS` (72), `PASSWORD_RESET_MAX_PER_ACCOUNT_PER_HOUR` (3), `PASSWORD_RESET_MAX_PER_IP_PER_HOUR` (10). Links use the existing `STORE_BASE_URL`.
+4. Real delivery needs the email provider configured (`EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM_ADDRESS`); without it the rows are logged as Skipped and no link is sent.
+
+### Known limits of F1
+
+- The emailed link is a URL: it can appear in the email provider's click tracking and in the storefront host's access logs (Vercel) before the page removes it from the address bar.
+- Deleting a whole customer (only possible without linked records) cascades to their reset rows (the FK is ON DELETE CASCADE as specified).
+- Email bodies in the existing dark layout (not yet restyled to the tricolour theme).
+
+## Earlier state — November 30, 2026 (UI overhaul finished on `ui-overhaul`; later merged into `main` as 005c6fc)
 
 | Area | State |
 |---|---|
