@@ -13,7 +13,7 @@ import NewEnquiryModal from '../../components/enquiries/NewEnquiryModal';
 import CategoryBadge from '../../components/enquiries/CategoryBadge';
 import BackButton from '../../components/common/BackButton';
 import { formatAccountRelative } from '../../utils/accountDates';
-import { Alert, SlantButton } from '../../ui/kit';
+import { Alert, CarImage, SlantButton } from '../../ui/kit';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Enquiries' },
@@ -74,7 +74,7 @@ export default function EnquiriesPage() {
       </div>
 
       {/* Status filter */}
-      <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+      <div className="ae-no-scrollbar flex gap-2 mb-6 overflow-x-auto pb-1">
         {STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.value}
@@ -134,13 +134,9 @@ export default function EnquiriesPage() {
                   {/* Vehicle reference */}
                   {enq.vehicle && (
                     <div className="flex items-center gap-2 mb-2">
-                      {enq.vehicle.main_image_url && (
-                        <img
-                          src={enq.vehicle.main_image_url}
-                          alt=""
-                          className="w-8 h-8 rounded object-cover"
-                        />
-                      )}
+                      {/* Phase 10 fixes: shield placeholder when the photo is missing or fails (as on Reservations). */}
+                      <CarImage src={enq.vehicle.main_image_url} width={96} widths={[96, 192]} sizes="32px" markHeight={14}
+                        className="h-8 w-8 shrink-0 rounded" />
                       <span className="text-xs text-text-muted">
                         {enq.vehicle.year} {enq.vehicle.make} {enq.vehicle.model}
                       </span>

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import { hasModuleAccess } from "../../utils/staffAccess";
-import { Plus, Clock, MessageSquare, ChevronLeft } from "lucide-react";
+import { Plus, Clock, MessageSquare, ChevronLeft, ChevronRight } from "lucide-react";
 import { salesApi } from "../../api/salesApi";
 import { Alert, Button, DataTable, SlantButton, pageSlice } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
@@ -73,7 +73,11 @@ function PickupCell({ sale, user, refresh }) {
       setError(err.response?.data?.detail || "Could not save. Refresh and try again.");
     } finally { setBusy(false); }
   }
-  if (!sale.pickup_status) return "—";
+  // Phase 10 fixes (owner's choice: no new action): a sale recorded by staff has no deal, so the backend has no pickup
+  // or showroom-payment step for it. Say so instead of an unexplained "—".
+  if (!sale.pickup_status) return sale.status === "Pending"
+    ? <p className="max-w-xs text-sm text-ink-muted">Recorded by staff: no pickup steps. Showroom payment verification is only for storefront purchases.</p>
+    : "—";
   const awaiting = sale.pickup_status === "Awaiting pickup";
   const canWrite = hasModuleAccess(user, "sales", true);
   const label = `sale #${sale.sale_id}`;
@@ -165,7 +169,11 @@ export default function SalesPage() {
           : sales.length === 0 ? <EmptyState {...emptyText("sales", { filter: Boolean(statusFilter) && !receipt, firstTime: { title: "No sales found", message: "Record your first sale to get started." } })} />
             : (
               <DataTable caption="Sales and pickups"
-                columns={[...COLUMNS, { key: "pickup", label: "Pickup", wide: true, render: (sale) => <PickupCell sale={sale} user={user} refresh={refetch} /> }]}
+                columns={[...COLUMNS, { key: "pickup", label: "Pickup", wide: true, render: (sale) => <PickupCell sale={sale} user={user} refresh={refetch} /> },
+                  // Phase 10 fixes: every sale opens its own view (the forms in the Pickup cell rule out whole-row clicks).
+                  ...(receipt ? [] : [{ key: "view", label: <span className="sr-only">Open</span>, nowrap: true, render: (sale) => (
+                    <Link to={`/sales?receipt=${sale.sale_id}`} aria-label={`View sale #${sale.sale_id}`}
+                      className="inline-flex min-h-[44px] items-center gap-0.5 text-sm font-semibold text-ink-muted hover:text-accent">View<ChevronRight aria-hidden="true" className="h-4 w-4" /></Link>) }])]}
                 rows={paged.rows} rowKey={(s) => s.sale_id}
                 footer={!receipt && <ListFooter page={paged.page} pageSize={PAGE_SIZE} total={paged.total} noun="sales" onPage={setPage} />} />
             )}

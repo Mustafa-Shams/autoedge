@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { formatCurrency } from "../../utils/formatters";
 import ChartFrame from "./ChartFrame";
@@ -15,12 +14,13 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-/* Phase 9a fixes: drawn inside ChartFrame (real width only); data-chart-ready turns true when the bars finish. */
+/* Drawn inside ChartFrame (real width only). Phase 10 fixes: no entry animation. Every re-measure (rotating a phone,
+ * resizing, a full-page capture) redrew the chart and restarted the bars from zero height, and paused animations
+ * (background tab) left them at zero, so the card could show axes with no bar. The bars are now complete at once. */
 export default function SalesBarChart({ data }) {
-  const [animated, setAnimated] = useState(false);
   const label = `Monthly revenue: ${data.map((d) => `${d.month} ${formatCurrency(d.revenue)}`).join(", ")}`;
   return (
-    <ChartFrame height={280} ready={animated} label={label}>
+    <ChartFrame height={280} ready label={label}>
       {({ width, height }) => (
         <BarChart width={width} height={height} data={data} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E6E6E6" vertical={false} />
@@ -29,7 +29,7 @@ export default function SalesBarChart({ data }) {
             tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
           <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(26,26,26,0.04)" }} />
           <Bar dataKey="revenue" fill="#B0101E" radius={[4, 4, 0, 0]} maxBarSize={40}
-            animationDuration={600} onAnimationEnd={() => setAnimated(true)} />
+            isAnimationActive={false} />
         </BarChart>
       )}
     </ChartFrame>

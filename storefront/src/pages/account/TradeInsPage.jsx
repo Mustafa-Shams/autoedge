@@ -12,7 +12,7 @@ import { formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
 import EmptyState from '../../components/common/EmptyState';
 import { formatAccountDate, formatAccountDateTime } from '../../utils/accountDates';
-import { Alert, SlantButton } from '../../ui/kit';
+import { Alert, CarImage, SlantButton } from '../../ui/kit';
 
 const STATUS_COLORS = {
   Submitted: 'info',
@@ -151,18 +151,15 @@ export default function TradeInsPage() {
 
               {/* Images preview */}
               {ti.images && ti.images.length > 0 && (
-                <div className="flex gap-2 mb-3 overflow-x-auto pb-1">
+                <div className="ae-no-scrollbar flex gap-2 mb-3 overflow-x-auto pb-1">
                   {ti.images.slice(0, 4).map((img, idx) => (
                     <div
                       key={img.image_id || idx}
                       className="w-16 h-16 rounded-lg overflow-hidden bg-bg-elevated border border-bg-border flex-shrink-0"
                     >
-                      <img
-                        src={img.image_url}
-                        alt={`Photo ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                        onError={(e) => { e.target.style.display = 'none'; }}
-                      />
+                      {/* Phase 10 fixes: a photo that fails shows the shield placeholder, not an empty box. */}
+                      <CarImage src={img.image_url} alt={`Photo ${idx + 1}`} width={128} widths={[128, 256]} sizes="64px" markHeight={20}
+                        className="h-full w-full" />
                     </div>
                   ))}
                   {ti.images.length > 4 && (

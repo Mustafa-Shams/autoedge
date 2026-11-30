@@ -88,7 +88,7 @@ export default function ServiceBookingsPage() {
       </Toast>
 
       {/* Status filter tabs */}
-      <div className="flex items-center gap-1 mb-4 overflow-x-auto pb-1">
+      <div className="ae-no-scrollbar flex items-center gap-1 mb-4 overflow-x-auto pb-1">
         {STATUS_FILTERS.map((s) => (
           <button
             key={s}

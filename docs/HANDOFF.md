@@ -49,6 +49,8 @@ No database step. Merge `ui-overhaul` into `main` and push; Vercel rebuilds both
 ### Known limitations
 
 - The staff "Verify showroom payment" step only appears for a non-wallet sale awaiting pickup; the storefront creates Demo Wallet purchases only and the local data has none, so that step was not exercised in Phase 10 (Record sale, pickups and refunds were).
+- Sales recorded by staff (no deal) have no pickup or payment step in the backend; their row shows a note and a View link only (owner's choice, Phase 10 fixes).
+- Backend: the monthly revenue endpoint returns the oldest 12 months once there are more than 12 (see DECISIONS, Phase 10 fixes).
 - Customers can have at most 3 active test-drive requests (backend rule; the dialog shows the message).
 - Storefront car photos depend on the stored image URLs; local demo data has few photos, so many cards show the placeholder.
 - The car-detail Finance section shows the EMI figures without its own disclaimer; the full EMI calculator page has the "estimates for illustration purposes only … no real financing is available" note. Wording unchanged by request.

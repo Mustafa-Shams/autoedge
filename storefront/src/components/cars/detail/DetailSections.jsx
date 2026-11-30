@@ -109,6 +109,7 @@ export function EmiSection({ inputs, setInputs, result, fullHref, onAskFinance }
       <div className="flex flex-col">
         <p className="ae-label text-ink-muted">Monthly EMI</p>
         <p className="ae-tabular mt-1 text-4xl font-semibold text-accent" aria-live="polite">{formatPrice(result.emi)}</p>
+        <p className="mt-1 text-xs text-ink-muted">Estimates only. Demo project, no real financing.</p>
         <dl className="mt-4">
           {row('Down payment', formatPrice(result.downPayment))}
           {row('Loan amount', formatPrice(result.principal))}

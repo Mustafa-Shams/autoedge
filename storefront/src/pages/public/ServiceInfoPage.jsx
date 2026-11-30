@@ -11,6 +11,7 @@ import PageHeader from '../../components/layout/PageHeader';
 import useAuth from '../../hooks/useAuth';
 import { formatDisplayPrice, formatPrice } from '../../utils/formatters';
 import { Icons, Reveal, SectionTitle, Skeleton, SlantButton } from '../../ui/kit';
+import PersonPhoto from '../../components/common/PersonPhoto';
 
 const BOOK_PATH = '/account/service-bookings/new';
 
@@ -82,13 +83,7 @@ export default function ServiceInfoPage() {
             <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {technicians.map((tech, i) => (
                 <Reveal as="li" key={tech.user_id} delay={Math.min(i, 5) * 60} className="flex items-start gap-4 rounded-ae border border-line p-6">
-                  {tech.photo_url ? (
-                    <img src={tech.photo_url} alt={tech.full_name} className="h-16 w-16 shrink-0 rounded-full object-cover" />
-                  ) : (
-                    <span aria-hidden="true" className="ae-display flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-night text-2xl text-white">
-                      {tech.full_name?.[0]?.toUpperCase() || 'T'}
-                    </span>
-                  )}
+                  <PersonPhoto src={tech.photo_url} name={tech.full_name} alt={tech.full_name} className="h-16 w-16" initialClassName="text-2xl" />
                   <div className="min-w-0">
                     <h3 className="text-base font-semibold">{tech.full_name}</h3>
                     <p className="text-sm font-medium text-accent">{tech.specialty}</p>

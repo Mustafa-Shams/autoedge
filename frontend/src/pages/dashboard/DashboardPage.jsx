@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import axios from "../../api/axiosInstance";
 import SalesBarChart from "../../components/charts/SalesBarChart";
+import { revenueChartState } from "../../components/charts/revenueChart";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
@@ -75,10 +76,12 @@ export default function DashboardPage() {
       {/* Charts row */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Widget title="Monthly revenue">
-          {monthly.isPending ? <LoadingSpinner inline message="Loading chart..." />
-            : monthly.isError ? <ErrorState message="Monthly revenue could not load." onRetry={() => monthly.refetch()} />
-              : monthlyData.length === 0 ? <EmptyState compact title="No sales data yet" message="Revenue appears here after the first sale." />
-                : <SalesBarChart data={monthlyData} />}
+          {{
+            loading: <div role="status" className="h-[280px]"><span className="sr-only">Loading monthly revenue…</span><Skeleton className="h-full w-full" /></div>,
+            error: <ErrorState message="Monthly revenue could not load." onRetry={() => monthly.refetch()} />,
+            empty: <EmptyState compact title="No revenue yet" message="Completed sales appear here by month." />,
+            chart: <SalesBarChart data={monthlyData} />,
+          }[revenueChartState(monthly)]}
         </Widget>
 
         <Widget title="Top sales staff">

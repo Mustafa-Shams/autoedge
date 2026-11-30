@@ -20,6 +20,7 @@ import BackButton from '../../components/common/BackButton';
 import { formatPrice } from '../../utils/formatters';
 import { formatAccountDate, formatAccountDay, formatAccountTime } from '../../utils/accountDates';
 import EmptyState from '../../components/common/EmptyState';
+import PersonPhoto from '../../components/common/PersonPhoto';
 import { localDateStr, validTestDriveDates } from '../../components/cars/testDriveDates';
 import { Alert, CarImage, Icons, PasswordInput, SlantButton, Textarea, cx } from '../../ui/kit';
 
@@ -326,11 +327,7 @@ export default function NewServiceBookingPage() {
                 <button key={tech.user_id} type="button"
                   onClick={() => { setSelectedTechId(tech.user_id); setSelectedDate(''); setSelectedSlot(''); setStep(4); }}
                   className={OPTION}>
-                  {tech.photo_url ? (
-                    <img src={tech.photo_url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
-                  ) : (
-                    <span aria-hidden="true" className="ae-display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-night text-lg text-white">{tech.full_name?.charAt(0) || '?'}</span>
-                  )}
+                  <PersonPhoto src={tech.photo_url} name={tech.full_name} className="h-11 w-11" initialClassName="text-lg" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-ink">{tech.full_name}</span>
                     <span className="block text-sm text-ink-muted">{tech.specialty}{tech.years_experience > 0 && ` · ${tech.years_experience} years exp.`}</span>

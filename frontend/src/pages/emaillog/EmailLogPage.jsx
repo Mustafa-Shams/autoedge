@@ -118,19 +118,21 @@ export default function EmailLogPage() {
         <span className="ae-tabular block text-xs text-ink-muted">#{e.email_id}</span>
       </span>
     ) },
-    // Phase 10: the deal link is its own column, so it is never inside the card's open button (nested controls).
-    { key: 'deal_id', label: 'Deal', nowrap: true, render: (e) => e.deal_id
-      ? <Link className="ae-link inline-flex min-h-[44px] items-center font-semibold min-[880px]:min-h-0" onClick={(ev) => ev.stopPropagation()} to={`/deals/${e.deal_id}`}>#{e.deal_id}</Link>
-      : '—' },
-    { key: 'to_email', label: 'To', render: (e) => (
+    { key: 'to_email', label: 'To', wide: true, render: (e) => (
       <span className="block min-w-0">
         <span className="block max-w-[13rem] truncate text-ink" title={e.to_email || undefined}>{e.to_email || '—'}</span>
         {e.customer_name && <span className="block text-xs text-ink-muted">{e.customer_name}</span>}
       </span>
     ) },
     { key: 'status', label: 'Status', render: (e) => <StatusBadge status={e.status} /> },
-    { key: 'created_at', label: 'Created', nowrap: true, render: (e) => <span className="ae-tabular whitespace-nowrap">{formatDateTime(e.created_at)}</span> },
-    { key: 'sent_at', label: 'Sent', nowrap: true, hideNarrow: true, render: (e) => <span className="ae-tabular whitespace-nowrap">{e.sent_at ? formatDateTime(e.sent_at) : '—'}</span> },
+    // Phase 10 fixes: one line in the table only; in the card list the date may wrap inside its cell instead of
+    // running to (and past) the card's edge.
+    { key: 'created_at', label: 'Created', render: (e) => <span className="ae-tabular ae-nowrap-table">{formatDateTime(e.created_at)}</span> },
+    { key: 'sent_at', label: 'Sent', hideNarrow: true, render: (e) => <span className="ae-tabular ae-nowrap-table">{e.sent_at ? formatDateTime(e.sent_at) : '—'}</span> },
+    // Phase 10: the deal link is its own column, so it is never inside the card's open button (nested controls).
+    { key: 'deal_id', label: 'Deal', nowrap: true, render: (e) => e.deal_id
+      ? <Link className="ae-link inline-flex min-h-[44px] items-center font-semibold min-[880px]:min-h-0" onClick={(ev) => ev.stopPropagation()} to={`/deals/${e.deal_id}`}>#{e.deal_id}</Link>
+      : '—' },
   ];
 
   const open = emails.find((e) => e.email_id === openId) || null;
