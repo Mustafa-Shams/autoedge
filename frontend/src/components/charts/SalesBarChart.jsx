@@ -23,12 +23,12 @@ export default function SalesBarChart({ data }) {
     <ChartFrame height={280} ready label={label}>
       {({ width, height }) => (
         <BarChart width={width} height={height} data={data} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E6E6E6" vertical={false} />
-          <XAxis dataKey="month" tick={{ fill: "#5B6470", fontSize: 12 }} axisLine={false} tickLine={false} />
-          <YAxis tick={{ fill: "#5B6470", fontSize: 12 }} axisLine={false} tickLine={false}
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--ae-line)" vertical={false} />
+          <XAxis dataKey="month" tick={{ fill: "var(--ae-ink-muted)", fontSize: 12 }} axisLine={false} tickLine={false} />
+          <YAxis tick={{ fill: "var(--ae-ink-muted)", fontSize: 12 }} axisLine={false} tickLine={false}
             tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
           <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(26,26,26,0.04)" }} />
-          <Bar dataKey="revenue" fill="#B0101E" radius={[4, 4, 0, 0]} maxBarSize={40}
+          <Bar dataKey="revenue" fill="var(--ae-accent)" radius={[4, 4, 0, 0]} maxBarSize={40}
             isAnimationActive={false} />
         </BarChart>
       )}

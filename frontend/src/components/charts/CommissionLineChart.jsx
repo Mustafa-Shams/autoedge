@@ -27,15 +27,15 @@ export default function CommissionLineChart({ data }) {
   return (
     <ResponsiveContainer width="100%" height={200}>
       <LineChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#E6E6E6" vertical={false} />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--ae-line)" vertical={false} />
         <XAxis
           dataKey="staff_name"
-          tick={{ fill: "#5B6470", fontSize: 11 }}
+          tick={{ fill: "var(--ae-ink-muted)", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
-          tick={{ fill: "#5B6470", fontSize: 11 }}
+          tick={{ fill: "var(--ae-ink-muted)", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
           tickFormatter={(v) => formatCurrencyWhole(v)}
@@ -44,9 +44,9 @@ export default function CommissionLineChart({ data }) {
         <Line
           type="monotone"
           dataKey="total_commission"
-          stroke="#22C55E"
+          stroke="var(--ae-success)"
           strokeWidth={2}
-          dot={{ fill: "#22C55E", r: 4 }}
+          dot={{ fill: "var(--ae-success)", r: 4 }}
           activeDot={{ r: 6 }}
         />
       </LineChart>
