@@ -170,7 +170,7 @@ export default function NewTradeInPage() {
       <h1 className="mb-2">New Trade-In</h1>
       <p className="text-text-secondary mb-6">Submit your vehicle for a trade-in valuation</p>
       {targetVehicleId && (
-        <p className="mb-6 rounded-lg border border-bg-border bg-bg-card p-3 text-sm text-text-secondary">
+        <p className="mb-6 rounded-ae border border-bg-border bg-bg-card p-3 text-sm text-text-secondary">
           Trading towards <span className="font-semibold text-text-primary">{targetName || '…'}</span>. An accepted offer can be credited when you buy this car.
         </p>
       )}

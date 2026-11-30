@@ -93,7 +93,7 @@ export default function ServiceBookingsPage() {
           <button
             key={s}
             onClick={() => { setStatusFilter(s); setPage(1); }}
-            className={`inline-flex min-h-[44px] items-center px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition-colors ${
+            className={`inline-flex min-h-[44px] items-center px-3 py-1.5 text-xs font-medium rounded-ae whitespace-nowrap transition-colors ${
               statusFilter === s
                 ? 'bg-accent-blue-strong text-white'
                 : 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
@@ -201,7 +201,7 @@ export default function ServiceBookingsPage() {
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-elevated rounded-lg disabled:opacity-40"
+                className="px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-elevated rounded-ae disabled:opacity-40"
               >
                 Previous
               </button>
@@ -211,7 +211,7 @@ export default function ServiceBookingsPage() {
               <button
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-elevated rounded-lg disabled:opacity-40"
+                className="px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-elevated rounded-ae disabled:opacity-40"
               >
                 Next
               </button>

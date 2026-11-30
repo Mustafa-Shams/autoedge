@@ -79,7 +79,7 @@ export default function EnquiriesPage() {
           <button
             key={opt.value}
             onClick={() => setStatusFilter(opt.value)}
-            className={`inline-flex min-h-[44px] items-center px-4 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
+            className={`inline-flex min-h-[44px] items-center px-4 py-2 text-sm font-medium rounded-ae whitespace-nowrap transition-colors ${
               statusFilter === opt.value
                 ? 'bg-accent-blue-strong text-white'
                 : 'bg-bg-card border border-bg-border text-text-secondary hover:text-text-primary hover:bg-bg-elevated'

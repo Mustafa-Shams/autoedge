@@ -155,7 +155,7 @@ export default function TradeInsPage() {
                   {ti.images.slice(0, 4).map((img, idx) => (
                     <div
                       key={img.image_id || idx}
-                      className="w-16 h-16 rounded-lg overflow-hidden bg-bg-elevated border border-bg-border flex-shrink-0"
+                      className="w-16 h-16 rounded-ae overflow-hidden bg-bg-elevated border border-bg-border flex-shrink-0"
                     >
                       {/* Phase 10 fixes: a photo that fails shows the shield placeholder, not an empty box. */}
                       <CarImage src={img.image_url} alt={`Photo ${idx + 1}`} width={128} widths={[128, 256]} sizes="64px" markHeight={20}
@@ -163,7 +163,7 @@ export default function TradeInsPage() {
                     </div>
                   ))}
                   {ti.images.length > 4 && (
-                    <div className="w-16 h-16 rounded-lg bg-bg-elevated border border-bg-border flex items-center justify-center flex-shrink-0">
+                    <div className="w-16 h-16 rounded-ae bg-bg-elevated border border-bg-border flex items-center justify-center flex-shrink-0">
                       <span className="text-xs text-text-muted">+{ti.images.length - 4}</span>
                     </div>
                   )}
@@ -174,7 +174,7 @@ export default function TradeInsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                 {/* Indicative estimate */}
                 {ti.indicative_low && ti.indicative_high && (
-                  <div className="bg-bg-elevated rounded-lg p-3">
+                  <div className="bg-bg-elevated rounded-ae p-3">
                     <p className="text-[10px] text-text-muted uppercase tracking-wider mb-0.5">Estimate</p>
                     <p className="text-sm font-semibold text-text-primary">
                       {formatPrice(ti.indicative_low)} — {formatPrice(ti.indicative_high)}
@@ -184,7 +184,7 @@ export default function TradeInsPage() {
 
                 {/* Offered value */}
                 {ti.offered_value && (
-                  <div className="bg-accent-blue/5 border border-accent-blue/20 rounded-lg p-3">
+                  <div className="bg-accent-blue/5 border border-accent-blue/20 rounded-ae p-3">
                     <p className="text-[10px] text-accent-blue uppercase tracking-wider mb-0.5">Offer</p>
                     <p className="text-sm font-bold text-accent-blue">
                       {formatPrice(ti.offered_value)}
@@ -200,7 +200,7 @@ export default function TradeInsPage() {
                 {/* Target vehicle */}
                 {ti.deal_id && <Link className="underline" to={`/account/deals/${ti.deal_id}`}>Deal #{ti.deal_id}</Link>}
                 {ti.target_vehicle_label && (
-                  <div className="bg-bg-elevated rounded-lg p-3">
+                  <div className="bg-bg-elevated rounded-ae p-3">
                     <p className="text-[10px] text-text-muted uppercase tracking-wider mb-0.5">Trading Towards</p>
                     <Link
                       to={`/cars/${ti.target_vehicle_id}`}
@@ -214,7 +214,7 @@ export default function TradeInsPage() {
 
               {/* Staff notes */}
               {ti.staff_notes && (
-                <div className="bg-bg-elevated rounded-lg p-3 mb-3">
+                <div className="bg-bg-elevated rounded-ae p-3 mb-3">
                   <p className="text-[10px] text-text-muted uppercase tracking-wider mb-0.5">Staff Notes</p>
                   <p className="text-sm text-text-secondary">{ti.staff_notes}</p>
                 </div>
@@ -243,13 +243,13 @@ export default function TradeInsPage() {
                     <>
                       <button
                         onClick={() => setActionTarget({ trade_in_id: ti.trade_in_id, action: 'accept' })}
-                        className="px-3 py-1.5 bg-status-available/10 text-status-available text-xs font-medium rounded-lg hover:bg-status-available/20 transition-colors"
+                        className="px-3 py-1.5 bg-status-available/10 text-status-available text-xs font-medium rounded-ae hover:bg-status-available/20 transition-colors"
                       >
                         Accept Offer
                       </button>
                       <button
                         onClick={() => setActionTarget({ trade_in_id: ti.trade_in_id, action: 'decline' })}
-                        className="px-3 py-1.5 bg-status-cancelled/10 text-status-cancelled text-xs font-medium rounded-lg hover:bg-status-cancelled/20 transition-colors"
+                        className="px-3 py-1.5 bg-status-cancelled/10 text-status-cancelled text-xs font-medium rounded-ae hover:bg-status-cancelled/20 transition-colors"
                       >
                         Decline
                       </button>

@@ -341,14 +341,14 @@ export default function BankPage() {
                   <button
                     onClick={() => handlePageChange(txnPage - 1)}
                     disabled={txnPage <= 1}
-                    className="px-3 py-1.5 text-xs font-medium text-text-secondary bg-bg-elevated hover:bg-bg-border rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="px-3 py-1.5 text-xs font-medium text-text-secondary bg-bg-elevated hover:bg-bg-border rounded-ae transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     Previous
                   </button>
                   <button
                     onClick={() => handlePageChange(txnPage + 1)}
                     disabled={txnPage >= totalPages}
-                    className="px-3 py-1.5 text-xs font-medium text-text-secondary bg-bg-elevated hover:bg-bg-border rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="px-3 py-1.5 text-xs font-medium text-text-secondary bg-bg-elevated hover:bg-bg-border rounded-ae transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     Next
                   </button>

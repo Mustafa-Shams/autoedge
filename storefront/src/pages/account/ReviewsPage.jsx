@@ -178,7 +178,7 @@ export default function ReviewsPage() {
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
                       maxLength={120}
-                      className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:border-focus transition-colors"
+                      className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-ae text-sm text-text-primary focus:outline-none focus:border-focus transition-colors"
                     />
                   </div>
 
@@ -189,7 +189,7 @@ export default function ReviewsPage() {
                       value={editBody}
                       onChange={(e) => setEditBody(e.target.value)}
                       rows={3}
-                      className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:border-focus transition-colors resize-none"
+                      className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-ae text-sm text-text-primary focus:outline-none focus:border-focus transition-colors resize-none"
                     />
                   </div>
 
@@ -201,7 +201,7 @@ export default function ReviewsPage() {
                     <button
                       onClick={() => handleSaveEdit(review.review_id)}
                       disabled={saving}
-                      className="px-4 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-xs font-medium rounded-lg transition-colors disabled:opacity-40"
+                      className="px-4 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-xs font-medium rounded-ae transition-colors disabled:opacity-40"
                     >
                       {saving ? 'Saving…' : 'Save Changes'}
                     </button>

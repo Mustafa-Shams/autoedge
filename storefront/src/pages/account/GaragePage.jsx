@@ -160,7 +160,7 @@ export default function GaragePage() {
             >
               {/* Car icon */}
               <div className="flex items-start justify-between mb-3">
-                <div className="w-10 h-10 bg-accent-blue/10 rounded-lg flex items-center justify-center">
+                <div className="w-10 h-10 bg-accent-blue/10 rounded-ae flex items-center justify-center">
                   <svg className="w-5 h-5 text-accent-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125M3.375 14.25h10.5" />
                   </svg>
@@ -197,7 +197,7 @@ export default function GaragePage() {
 
               {/* Active booking badge */}
               {car.has_active_booking && (
-                <div className="mt-3 px-2 py-1 bg-accent-blue/10 border border-accent-blue/20 rounded-lg">
+                <div className="mt-3 px-2 py-1 bg-accent-blue/10 border border-accent-blue/20 rounded-ae">
                   <p className="text-[11px] text-accent-blue font-medium">Active service booking</p>
                 </div>
               )}
@@ -213,14 +213,14 @@ export default function GaragePage() {
                 <button
                   disabled={car.traded_in}
                   onClick={() => openEdit(car)}
-                  className="flex-1 min-h-[44px] text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-elevated hover:bg-bg-border rounded-lg transition-colors"
+                  className="flex-1 min-h-[44px] text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-elevated hover:bg-bg-border rounded-ae transition-colors"
                 >
                   Edit
                 </button>
                 <button
                   onClick={() => setDeleteTarget(car)}
                   disabled={car.has_history || car.traded_in}
-                  className="flex-1 min-h-[44px] text-xs font-medium text-status-cancelled hover:text-status-cancelled/80 bg-status-cancelled/10 hover:bg-status-cancelled/20 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] text-xs font-medium text-status-cancelled hover:text-status-cancelled/80 bg-status-cancelled/10 hover:bg-status-cancelled/20 rounded-ae transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   title={car.has_history || car.traded_in ? 'Kept for purchase, trade-in or service history' : 'Remove vehicle'}
                 >
                   Remove

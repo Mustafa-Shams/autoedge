@@ -426,12 +426,12 @@ export default function NewServiceBookingPage() {
           <div className="mb-5">
             <label id="pay-from-label" className="block text-sm font-medium text-text-secondary mb-2">Pay from</label>
             {loadingBank ? (
-              <div className="flex items-center gap-2 p-3 bg-bg-elevated rounded-lg">
+              <div className="flex items-center gap-2 p-3 bg-bg-elevated rounded-ae">
                 <div className="w-4 h-4 border-2 border-bg-border border-t-accent-blue rounded-full animate-spin" />
                 <span className="text-sm text-text-muted">Loading bank account…</span>
               </div>
             ) : bankSummary ? (
-              <div className="p-3 bg-bg-elevated rounded-lg">
+              <div className="p-3 bg-bg-elevated rounded-ae">
                 <BankCard
                   bankName="AutoEdge Demo Bank"
                   cardLast4={bankSummary.card_last4}
@@ -449,7 +449,7 @@ export default function NewServiceBookingPage() {
                 )}
               </div>
             ) : (
-              <p className="text-sm text-status-cancelled p-3 bg-bg-elevated rounded-lg">
+              <p className="text-sm text-status-cancelled p-3 bg-bg-elevated rounded-ae">
                 Unable to load bank account. Please try again.
               </p>
             )}
