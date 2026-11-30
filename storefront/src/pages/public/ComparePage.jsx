@@ -206,7 +206,7 @@ export default function ComparePage() {
                     const differs = new Set(values).size > 1;
                     return (
                       <tr key={spec.key} className={cx('border-t border-line', differs && 'bg-accent/[0.04]')}>
-                        <th scope="row" className={cx('sticky left-0 z-10 py-3 pr-4 text-sm font-normal text-ink-muted', differs ? 'bg-[#FDF7F7]' : 'bg-paper')}>
+                        <th scope="row" className={cx('sticky left-0 z-10 py-3 pr-4 text-sm font-normal text-ink-muted', differs ? 'bg-[color-mix(in_srgb,var(--ae-accent)_4%,var(--ae-paper))]' : 'bg-paper')}>
                           <span className="flex flex-col items-start gap-1 break-words sm:flex-row sm:items-center sm:gap-2">
                             {spec.label}
                             {differs && <span className="ae-label rounded-ae-sm bg-accent px-1.5 text-[10px] text-white">Differs</span>}
