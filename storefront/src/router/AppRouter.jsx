@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import AccountLayout from '../components/layout/AccountLayout';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import { LogoLoader } from '../ui/kit';
 
 /**
  * AppRouter — all routes from spec 11.2.
@@ -48,7 +48,8 @@ const NotificationsPage = lazy(() => import('../pages/account/NotificationsPage'
 // ── 404 ─────────────────────────────────────────────────────────────
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
-const PageLoader = () => <LoadingSpinner fullPage text="Loading page…" />;
+// Route loader: the AutoEdge shield. Dark tone while pages still use the old dark background.
+const PageLoader = () => <LogoLoader label="Loading page…" tone="dark" />;
 
 export default function AppRouter() {
   return (

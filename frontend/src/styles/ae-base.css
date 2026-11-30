@@ -1,0 +1,517 @@
+/* GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync. */
+/* AutoEdge base styles shared by both apps. Plain CSS (no Tailwind directives) so it works in v3 and v4. */
+
+/* ── Focus ring: visible on every interactive element ── */
+:focus-visible {
+  outline: 2px solid var(--ae-focus);
+  outline-offset: 2px;
+}
+
+/* ── Reduced motion: no zoom, parallax, auto-advance or long transitions ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Typography helpers ── */
+.ae-display {
+  font-variant-numeric: lining-nums;
+  font-family: var(--ae-font-display);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.ae-hero-title { font-size: clamp(2.5rem, 6vw, 5.5rem); }
+.ae-section-title { font-size: clamp(1.75rem, 3.5vw, 3rem); }
+.ae-page-title { font-size: clamp(1.5rem, 2.6vw, 2.25rem); }
+.ae-label {
+  font-family: var(--ae-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.ae-tabular { font-variant-numeric: lining-nums tabular-nums; }
+/* Lining numerals everywhere: Playfair's default old-style figures make "0" look like "o" and "5" descend. */
+html { font-variant-numeric: lining-nums; }
+
+/* Disclosure (<details>): chevron turns and the Show/Hide label switches with the open state. */
+.ae-disclosure > summary::-webkit-details-marker { display: none; }
+.ae-disclosure .ae-disclosure-open { display: none; }
+.ae-disclosure[open] .ae-disclosure-open { display: inline; }
+.ae-disclosure[open] .ae-disclosure-closed { display: none; }
+.ae-disclosure[open] .ae-disclosure-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .ae-disclosure-chevron { transition: none !important; } }
+
+/* ── Layout helpers ── */
+.ae-container {
+  width: 100%;
+  max-width: calc(var(--ae-container) + 2 * 16px);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+.ae-section { padding-block: 64px; }
+@media (min-width: 768px) {
+  .ae-container { max-width: calc(var(--ae-container) + 2 * 32px); padding-inline: 32px; }
+  .ae-section { padding-block: 96px; }
+}
+@media (min-width: 1280px) {
+  .ae-container { max-width: calc(var(--ae-container) + 2 * 64px); padding-inline: 64px; }
+  .ae-section { padding-block: 128px; }
+}
+
+/* ── Tricolour slanted button (Phase 3 brief; optional variant="tricolour", plus outline/onDark/ghost/white/icon) ──
+ * The container is skewed (-12deg); .ae-slant-inner counter-skews the label and arrow so text stays upright.
+ * Primary: one gradient paints the tricolour edge (green 4px, white 2px) and the red body. The white band always
+ * sits between green and red, so it is visible on white pages and on night sections alike.
+ * Hover: green widens to 7px, red darkens, arrow nudges 4px (240ms ease-ae-out). Active: slight press.
+ * Focus-visible: the blue focus ring (never removed). Disabled/loading keep the shape, desaturated, no movement.
+ * Variants: --outline (ink line; tricolour edge appears on hover), --on-dark (white line on night; edge on hover),
+ * --ghost (no line), --white (white body, red text; for red bands), --icon (square, icon only). */
+@property --ae-slant-green { syntax: "<length>"; inherits: false; initial-value: 4px; }
+@property --ae-slant-fill { syntax: "<color>"; inherits: false; initial-value: transparent; }
+.ae-slant {
+  --ae-slant-green: 4px;
+  --ae-slant-fill: var(--ae-accent);
+  --ae-slant-white: #fff;
+  --ae-slant-stripe: var(--ae-stripe);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ae-touch);
+  padding: 0 1.6rem 0 1.9rem;
+  color: #fff;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  text-decoration: none;
+  transform: skewX(-12deg);
+  background: linear-gradient(90deg,
+    var(--ae-slant-stripe) 0 var(--ae-slant-green),
+    var(--ae-slant-white) var(--ae-slant-green) calc(var(--ae-slant-green) + 2px),
+    var(--ae-slant-fill) calc(var(--ae-slant-green) + 2px) 100%);
+  transition: --ae-slant-green 240ms var(--ae-ease-out), --ae-slant-fill 240ms var(--ae-ease-out),
+    transform 160ms var(--ae-ease-out), box-shadow 240ms var(--ae-ease-out), color 240ms var(--ae-ease-out);
+}
+.ae-slant-inner { display: inline-flex; align-items: center; gap: 0.5rem; transform: skewX(12deg); }
+.ae-slant-arrow { transition: transform 240ms var(--ae-ease-out); }
+.ae-slant:hover, .ae-slant.is-hover { --ae-slant-green: 7px; --ae-slant-fill: var(--ae-accent-hover); }
+.ae-slant:hover .ae-slant-arrow, .ae-slant.is-hover .ae-slant-arrow { transform: translateX(4px); }
+.ae-slant:active { transform: skewX(-12deg) scale(0.97); }
+.ae-slant:focus-visible, .ae-slant.is-focus { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
+
+/* Outline: ink line, transparent body; the tricolour edge appears on hover. */
+.ae-slant--outline {
+  --ae-slant-green: 0px;
+  --ae-slant-stripe: transparent;
+  --ae-slant-white: transparent;
+  --ae-slant-fill: transparent;
+  color: var(--ae-ink);
+  box-shadow: inset 0 0 0 1px var(--ae-ink);
+}
+.ae-slant--outline:hover, .ae-slant--outline.is-hover {
+  --ae-slant-green: 4px;
+  --ae-slant-stripe: var(--ae-stripe);
+  --ae-slant-white: #fff;
+  --ae-slant-fill: rgb(var(--ae-ink-rgb) / 0.05);
+  box-shadow: inset 0 0 0 1px var(--ae-ink);
+}
+/* On dark: white line and text on night; same hover edge. */
+.ae-slant--on-dark {
+  --ae-slant-green: 0px;
+  --ae-slant-stripe: transparent;
+  --ae-slant-white: transparent;
+  --ae-slant-fill: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+.ae-slant--on-dark:hover, .ae-slant--on-dark.is-hover {
+  --ae-slant-green: 4px;
+  --ae-slant-stripe: var(--ae-stripe);
+  --ae-slant-white: #fff;
+  --ae-slant-fill: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px #fff;
+}
+/* Ghost: text only; a faint slanted plate on hover. */
+.ae-slant--ghost {
+  --ae-slant-green: 0px;
+  --ae-slant-stripe: transparent;
+  --ae-slant-white: transparent;
+  --ae-slant-fill: transparent;
+  color: var(--ae-ink);
+}
+.ae-slant--ghost:hover, .ae-slant--ghost.is-hover { --ae-slant-green: 0px; --ae-slant-white: transparent; --ae-slant-fill: rgb(var(--ae-ink-rgb) / 0.06); }
+/* White body with red text, for use on the red CTA band. The white band merges with the body by design. */
+.ae-slant--white { --ae-slant-fill: #fff; color: var(--ae-accent); }
+.ae-slant--white:hover, .ae-slant--white.is-hover { --ae-slant-fill: #fff; color: var(--ae-accent-hover); }
+/* Icon: square slanted button. */
+.ae-slant--icon { padding: 0; width: var(--ae-touch); }
+
+/* Disabled / loading: same shape, desaturated, no hover movement. */
+.ae-slant[aria-disabled="true"], .ae-slant:disabled { cursor: not-allowed; filter: saturate(0.35) brightness(1.08); opacity: 0.45; }
+.ae-slant[aria-disabled="true"]:hover, .ae-slant:disabled:hover { --ae-slant-green: 4px; --ae-slant-fill: var(--ae-accent); }
+.ae-slant--outline[aria-disabled="true"]:hover, .ae-slant--outline:disabled:hover,
+.ae-slant--on-dark[aria-disabled="true"]:hover, .ae-slant--on-dark:disabled:hover,
+.ae-slant--ghost[aria-disabled="true"]:hover, .ae-slant--ghost:disabled:hover { --ae-slant-green: 0px; --ae-slant-stripe: transparent; --ae-slant-white: transparent; --ae-slant-fill: transparent; }
+.ae-slant[aria-disabled="true"] .ae-slant-arrow, .ae-slant:disabled .ae-slant-arrow { transform: none; }
+.ae-slant[aria-disabled="true"]:active, .ae-slant:disabled:active { transform: skewX(-12deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ae-slant, .ae-slant-arrow { transition: none; }
+}
+
+/* ── Split slanted button: the DEFAULT primary (owner's own choice, 2026-11-28; variant="primary" or "split") ──
+ * A red parallelogram leaning like "\" (skewX 30deg) with a separate thin green bar to its left.
+ * At rest the green bar sits lower than the red; on hover/focus it rises and the red drops ~2px so both line up.
+ * Both shapes are pseudo-elements inside the button box (the box reserves room for the slant), so nothing spills
+ * onto neighbours. The text is never skewed; the focus ring is drawn around the whole button. */
+.ae-split {
+  --ae-split-h: 48px;
+  --ae-split-k: 14px;            /* half the horizontal run of a 30deg slant at 48px: 24 * tan(30deg) */
+  --ae-split-green: 8px;         /* green bar width */
+  --ae-split-gap: 10px;          /* gap between green bar and red body */
+  --ae-split-drop: 12px;         /* how far the green bar sits below the red at rest */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ae-split-h);
+  padding: 0 2.5rem 0 calc(var(--ae-split-k) * 2 + var(--ae-split-green) + var(--ae-split-gap) + 1.25rem);
+  margin-bottom: var(--ae-split-drop);
+  color: #fff;
+  background: transparent;
+  border: 0;
+  isolation: isolate;
+  cursor: pointer;
+  text-decoration: none;
+}
+.ae-split::before,
+.ae-split::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  transform-origin: center;
+  transition: transform var(--ae-dur-base) var(--ae-ease-out), background-color var(--ae-dur-base) var(--ae-ease-out);
+}
+/* Red body */
+.ae-split::before {
+  left: calc(var(--ae-split-k) + var(--ae-split-green) + var(--ae-split-gap));
+  right: var(--ae-split-k);
+  background: var(--ae-accent);
+  transform: skewX(30deg);
+}
+/* Green bar */
+.ae-split::after {
+  left: var(--ae-split-k);
+  width: var(--ae-split-green);
+  background: var(--ae-stripe);
+  transform: translateY(var(--ae-split-drop)) skewX(30deg);
+}
+.ae-split:hover::before, .ae-split:focus-visible::before, .ae-split.is-hover::before {
+  background: var(--ae-accent-hover);
+  transform: translateY(2px) skewX(30deg);
+}
+.ae-split:hover::after, .ae-split:focus-visible::after, .ae-split.is-hover::after {
+  transform: translateY(2px) skewX(30deg);
+}
+.ae-split > span { position: relative; top: 0; transition: top var(--ae-dur-base) var(--ae-ease-out); }
+.ae-split:hover > span, .ae-split:focus-visible > span, .ae-split.is-hover > span { top: 2px; }
+.ae-split:active::before { transform: translateY(3px) skewX(30deg); }
+.ae-split .ae-split-arrow { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-split:hover .ae-split-arrow, .ae-split.is-hover .ae-split-arrow { transform: translateX(4px); }
+.ae-split:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
+/* Icon-only: the red body is a 44px parallelogram, the green bar keeps its place on the left. */
+.ae-split--icon { padding: 0 var(--ae-split-k) 0 calc(var(--ae-split-k) + var(--ae-split-green) + var(--ae-split-gap)); }
+.ae-split--icon > span { width: var(--ae-touch); justify-content: center; }
+/* Disabled and loading: same shapes, desaturated, no movement. */
+.ae-split[aria-disabled="true"], .ae-split:disabled { cursor: not-allowed; color: rgb(255 255 255 / 0.9); opacity: 0.45; }
+.ae-split[aria-disabled="true"]::before, .ae-split:disabled::before,
+.ae-split[aria-disabled="true"]::after, .ae-split:disabled::after { filter: saturate(0.3) brightness(1.12); }
+.ae-split[aria-disabled="true"]:hover::before, .ae-split:disabled:hover::before { background: var(--ae-accent); transform: skewX(30deg); }
+.ae-split[aria-disabled="true"]:hover::after, .ae-split:disabled:hover::after { transform: translateY(var(--ae-split-drop)) skewX(30deg); }
+.ae-split[aria-disabled="true"]:hover > span, .ae-split:disabled:hover > span { top: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ae-split::before, .ae-split::after, .ae-split > span { transition: none; }
+}
+
+/* ── Inline link with underline sweep ── */
+.ae-link {
+  color: var(--ae-accent);
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size var(--ae-dur-base) var(--ae-ease-out);
+}
+.ae-link:hover, .ae-link:focus-visible { background-size: 100% 1px; }
+
+/* ── Skeleton ── */
+@keyframes ae-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.ae-skeleton {
+  background: color-mix(in srgb, var(--ae-line) 70%, var(--ae-paper));
+  border-radius: var(--ae-radius-sm);
+  animation: ae-pulse 1.4s ease-in-out infinite;
+}
+
+/* ── Decorative numbers (section numbers, the 404): CSS content, so they are not read or contrast-checked as text ── */
+.ae-deco::before { content: attr(data-ae-deco); }
+
+/* ── Scroll reveal (toggled by the Reveal helper) ── */
+.ae-reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity var(--ae-dur-slow) var(--ae-ease-out), transform var(--ae-dur-slow) var(--ae-ease-out);
+}
+.ae-reveal.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ae-reveal { opacity: 1; transform: none; }
+}
+
+/* ── Car detail gallery: stacked slides cross-fade; zoom on hover only with a fine pointer on wide screens ── */
+.ae-gallery-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 450ms var(--ae-ease-out); }
+.ae-gallery-slide.is-active { opacity: 1; }
+.ae-gallery-slide img { transition: transform 900ms var(--ae-ease-out); }
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  .ae-gallery-main:hover .ae-gallery-slide.is-active img { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ae-gallery-slide, .ae-gallery-slide img { transition: none; }
+  .ae-gallery-main:hover .ae-gallery-slide.is-active img { transform: none; }
+}
+
+/* ── Modal (kit Modal): panel fades and rises in, reverses on exit; the backdrop fades. None with reduced motion. ── */
+@keyframes ae-modal-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ae-modal-sink { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px); } }
+.ae-modal-panel { animation: ae-modal-rise 240ms var(--ae-ease-out) both; }
+.ae-modal-panel.is-leaving { animation: ae-modal-sink 180ms var(--ae-ease-out) both; }
+.ae-modal-backdrop.is-leaving::backdrop { opacity: 0; transition: opacity 180ms var(--ae-ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .ae-modal-panel, .ae-modal-panel.is-leaving { animation: none; }
+}
+
+/* ── Modal footer: one rule for every dialog. Buttons size to their label (never clipped, no fixed width).
+ *    Below 480px: stacked, full width, primary (last child) on top. From 480px: one row, right-aligned,
+ *    wrapping onto a second row only if the labels do not fit. ── */
+.ae-modal-footer { display: flex; flex-direction: column-reverse; gap: 1.25rem 0.75rem; }
+.ae-modal-footer > * { width: 100%; justify-content: center; margin-bottom: 0; white-space: nowrap; }
+@media (min-width: 480px) {
+  .ae-modal-footer { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .ae-modal-footer > * { width: auto; flex: 0 0 auto; }
+}
+
+/* ── Toast (kit Toast) ── */
+@keyframes ae-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.ae-toast { animation: ae-toast-in 240ms var(--ae-ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .ae-toast { animation: none; } }
+
+/* ── Compare table: labels 7rem (11rem from 640px); phones size every car column to the space beside the labels. ── */
+.ae-compare-table { width: calc(7rem + var(--cars, 2) * (100vw - 2rem - 7rem)); }
+@media (min-width: 640px) { .ae-compare-table { width: 100%; } }
+
+/* ── Page header with an action (account pages): the title block takes the row first, so on phones the
+ *    action or filter wraps under it; action labels never wrap. ── */
+.ae-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 1.5rem; }
+.ae-page-head > :first-child { flex: 1 1 18rem; min-width: 0; }
+.ae-page-head > :not(:first-child) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.ae-page-head .ae-split, .ae-page-head .ae-slant { white-space: nowrap; }
+.ae-select { min-height: 44px; border-radius: var(--ae-radius-sm, 4px); border: 1px solid color-mix(in srgb, var(--ae-ink-muted) 50%, transparent); background: var(--ae-paper); color: var(--ae-ink); padding: 0 2rem 0 0.75rem; font-size: 0.875rem; }
+.ae-select:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; }
+
+/* ── Range slider (EMI page): accent fill, 44px touch height, visible focus ring ── */
+.ae-range { accent-color: var(--ae-accent); min-height: 44px; cursor: pointer; background: transparent; }
+.ae-range:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; border-radius: 4px; }
+
+/* ── Dark scroll areas (staff sidebar and drawer): thin dark track and thumb, never a white strip ── */
+.ae-scroll-dark { scrollbar-width: thin; scrollbar-color: #3A3F47 #14171C; }
+.ae-scroll-dark::-webkit-scrollbar { width: 6px; height: 6px; }
+.ae-scroll-dark::-webkit-scrollbar-track { background: #14171C; }
+.ae-scroll-dark::-webkit-scrollbar-thumb { background: #3A3F47; border-radius: 3px; }
+.ae-scroll-dark::-webkit-scrollbar-thumb:hover { background: #59606B; }
+
+/* ── Scroll containers without a visible scrollbar (still scrollable by touch, wheel and keyboard focus) ── */
+.ae-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.ae-no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ── Mobile sticky action bar (car detail): slides in, hidden on wide screens ── */
+.ae-bottom-bar { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-bottom-bar.is-hidden { transform: translateY(110%); }
+@media (prefers-reduced-motion: reduce) { .ae-bottom-bar { transition: none; } }
+
+/* ── Card mount stagger (CarCard revealIndex): plays once when a result set mounts, never on re-render.
+ * fill-mode "backwards" so the finished animation does not pin transform and block the .ae-lift hover. ── */
+@keyframes ae-card-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.ae-card-in { animation: ae-card-in 520ms var(--ae-ease-out) backwards; animation-delay: calc(var(--ae-i, 0) * 60ms); }
+@media (prefers-reduced-motion: reduce) {
+  .ae-card-in { animation: none; }
+}
+
+/* ── Spinner for loading states ── */
+@keyframes ae-spin { to { transform: rotate(360deg); } }
+.ae-spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: ae-spin 0.8s linear infinite;
+}
+
+/* ── Scroll lock used by Modal/Drawer ── */
+.ae-scroll-lock { overflow: hidden; }
+
+/* ── Overlay entrances (transform/opacity only) ── */
+@keyframes ae-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ae-from-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes ae-from-left { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes ae-from-bottom { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes ae-fade { from { opacity: 0; } to { opacity: 1; } }
+.ae-modal-in { animation: ae-fade-up var(--ae-dur-base) var(--ae-ease-out); }
+.ae-drawer-right { animation: ae-from-right var(--ae-dur-base) var(--ae-ease-out); }
+.ae-drawer-left { animation: ae-from-left var(--ae-dur-base) var(--ae-ease-out); }
+.ae-drawer-bottom { animation: ae-from-bottom var(--ae-dur-base) var(--ae-ease-out); }
+.ae-fade-in { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
+dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
+
+/* ── Menu square: hamburger lines morph into an X ── */
+.ae-burger { position: relative; display: block; width: 20px; height: 14px; }
+.ae-burger span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  transition: transform var(--ae-dur-base) var(--ae-ease-out), opacity var(--ae-dur-fast) linear;
+}
+.ae-burger span:nth-child(1) { top: 0; }
+.ae-burger span:nth-child(2) { top: 6px; }
+.ae-burger span:nth-child(3) { top: 12px; }
+[aria-expanded="true"] .ae-burger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+[aria-expanded="true"] .ae-burger span:nth-child(2) { opacity: 0; }
+[aria-expanded="true"] .ae-burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+/* ── Carousel track ── */
+.ae-carousel-track { scroll-snap-type: x mandatory; scrollbar-width: none; }
+.ae-carousel-track::-webkit-scrollbar { display: none; }
+.ae-carousel-track > * { scroll-snap-align: start; }
+
+/* ── Card hover lift (transform only) ── */
+.ae-lift { transition: transform var(--ae-dur-base) var(--ae-ease-out), box-shadow var(--ae-dur-base) var(--ae-ease-out); }
+.ae-lift:hover, .ae-lift.is-hover { transform: translateY(-4px); box-shadow: var(--ae-shadow-lift); }
+.ae-lift .ae-zoom { transition: transform var(--ae-dur-slow) var(--ae-ease-out); }
+.ae-lift:hover .ae-zoom, .ae-lift.is-hover .ae-zoom { transform: scale(1.04); }
+
+/* ── Overlay menu: big numbered serif links with staggered entrance ── */
+@keyframes ae-menu-item { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.ae-menu-item { animation: ae-menu-item var(--ae-dur-slow) var(--ae-ease-out) both; }
+.ae-menu-link { position: relative; display: inline-flex; align-items: baseline; gap: 1rem; color: var(--ae-ink); text-decoration: none; }
+.ae-menu-link .ae-menu-num { font-family: var(--ae-font-sans); font-size: 0.75rem; letter-spacing: 0.12em; color: var(--ae-ink-muted); min-width: 1.75rem; }
+.ae-menu-link .ae-menu-text { position: relative; transition: color var(--ae-dur-fast) var(--ae-ease-out); }
+.ae-menu-link .ae-menu-text::after {
+  content: ""; position: absolute; left: 0; bottom: -0.15em; height: 3px; width: 0;
+  background: linear-gradient(90deg, var(--ae-stripe) 0 0.6rem, var(--ae-accent) 0.6rem 100%);
+  transition: width var(--ae-dur-base) var(--ae-ease-out);
+}
+.ae-menu-link:hover .ae-menu-text, .ae-menu-link:focus-visible .ae-menu-text, .ae-menu-link[aria-current="page"] .ae-menu-text { color: var(--ae-accent); }
+.ae-menu-link:hover .ae-menu-text::after, .ae-menu-link:focus-visible .ae-menu-text::after, .ae-menu-link[aria-current="page"] .ae-menu-text::after { width: 2.5rem; }
+
+/* ── Dark textured footer tiles ── */
+.ae-tiles {
+  background-color: var(--ae-night);
+  background-image:
+    linear-gradient(rgb(var(--ae-night-2-rgb) / 0.9) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--ae-night-2-rgb) / 0.9) 1px, transparent 1px),
+    linear-gradient(135deg, rgb(255 255 255 / 0.025) 25%, transparent 25%, transparent 50%, rgb(255 255 255 / 0.025) 50%, rgb(255 255 255 / 0.025) 75%, transparent 75%);
+  background-size: 120px 120px, 120px 120px, 240px 240px;
+}
+
+/* ── Slim route progress bar ── */
+.ae-progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 2px; background: var(--ae-stripe); pointer-events: none; transition: width var(--ae-dur-base) var(--ae-ease-out), opacity var(--ae-dur-base) linear; }
+
+/* ── Header nav links: underline bar for the active page ── */
+.ae-nav-link { position: relative; }
+.ae-nav-link::after { content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.35rem; height: 2px; background: var(--ae-accent); transform: scaleX(0); transform-origin: left; transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-nav-link:hover::after, .ae-nav-link[aria-current="page"]::after { transform: scaleX(1); }
+
+/* ── Logo loader pulse ── */
+@keyframes ae-logo-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.96); } }
+.ae-logo-pulse { display: inline-flex; animation: ae-logo-pulse 1.4s var(--ae-ease-out) infinite; }
+
+/* ── Hero slider: cross-fade + slow zoom (transform/opacity only; static with reduced motion) ── */
+@keyframes ae-kenburns { from { transform: scale(1); } to { transform: scale(1.08); } }
+.ae-hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 900ms var(--ae-ease-out); }
+.ae-hero-slide.is-active { opacity: 1; z-index: 1; }
+.ae-hero-slide img { width: 100%; height: 100%; object-fit: cover; transform: scale(1); }
+.ae-hero-slide.is-active.is-playing img { animation: ae-kenburns 7.5s linear forwards; }
+.ae-hero-scrim {
+  position: absolute; inset: 0;
+  /* Text sits over the left part where the scrim is >= 70% night (white text >= 7:1 even over a white photo). */
+  background:
+    linear-gradient(90deg, rgb(var(--ae-night-rgb) / 0.88) 0%, rgb(var(--ae-night-rgb) / 0.74) 48%, rgb(var(--ae-night-rgb) / 0.2) 100%),
+    linear-gradient(0deg, rgb(var(--ae-night-rgb) / 0.75) 0%, transparent 45%);
+}
+@media (max-width: 767px) {
+  .ae-hero-scrim { background: linear-gradient(0deg, rgb(var(--ae-night-rgb) / 0.92) 0%, rgb(var(--ae-night-rgb) / 0.78) 55%, rgb(var(--ae-night-rgb) / 0.35) 100%); }
+}
+@keyframes ae-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.ae-hero-slide.is-active .ae-rise { animation: ae-rise 800ms var(--ae-ease-out) both; }
+.ae-hero-slide.is-active .ae-rise-2 { animation-delay: 120ms; }
+.ae-hero-slide.is-active .ae-rise-3 { animation-delay: 240ms; }
+@media (prefers-reduced-motion: reduce) {
+  .ae-hero-slide { transition: none; }
+  .ae-hero-slide.is-active.is-playing img, .ae-hero-slide.is-active .ae-rise { animation: none; }
+}
+
+/* ── Textures ── */
+.ae-hatch {
+  background-color: var(--ae-night);
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 14px);
+}
+.ae-hatch-light { background-image: repeating-linear-gradient(135deg, rgb(var(--ae-ink-rgb) / 0.06) 0 1px, transparent 1px 12px); }
+
+/* ── Photo tiles: slow zoom, label slides up, arrow nudges ── */
+.ae-tile { position: relative; display: block; overflow: hidden; isolation: isolate; color: #fff; text-decoration: none; }
+.ae-tile-img { transition: transform 1200ms var(--ae-ease-out); }
+.ae-tile:hover .ae-tile-img, .ae-tile:focus-visible .ae-tile-img, .ae-tile.is-hover .ae-tile-img { transform: scale(1.06); }
+.ae-tile-label { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-tile:hover .ae-tile-label, .ae-tile:focus-visible .ae-tile-label, .ae-tile.is-hover .ae-tile-label { transform: translateY(-6px); }
+.ae-tile-arrow { transition: transform var(--ae-dur-base) var(--ae-ease-out); }
+.ae-tile:hover .ae-tile-arrow, .ae-tile:focus-visible .ae-tile-arrow, .ae-tile.is-hover .ae-tile-arrow { transform: translateX(4px); }
+.ae-tile:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 3px; }
+
+/* Full viewport height minus the sticky header (64px) and, from 768px, the top bar (32px). */
+.ae-hero-h { height: calc(100svh - 64px); min-height: 520px; max-height: 980px; }
+@media (min-width: 768px) { .ae-hero-h { height: calc(100svh - 96px); min-height: 560px; } }
+
+/* ── Staff portal (Phase 9a) ── */
+.ae-staff-title { font-size: clamp(1.75rem, 2.4vw, 2.25rem); text-transform: uppercase; }
+.ae-staff-drawer > aside { animation: ae-staff-drawer-in 200ms var(--ae-ease-out) both; }
+@keyframes ae-staff-drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ae-staff-drawer > aside { animation: none; } }
+
+/* ── Staff DataTable: table or cards is a CSS decision (Phase 9c fixes). The wrapper is a size container; the
+ * table shows at 880px and wider (1280 with the sidebar gives ~950px), cards below. hide-when-narrow columns are
+ * hidden under 1100px. No JavaScript measuring, so the layout cannot flip between loads. ── */
+.ae-dt { container-type: inline-size; }
+.ae-dt-table { display: none; }
+@container (min-width: 880px) {
+  .ae-dt-table { display: block; }
+  .ae-dt-cards { display: none; }
+}
+@container (max-width: 1099.98px) {
+  .ae-dt [data-hide-narrow] { display: none; }
+}
+/* Long cell text: one line with "…" in the table, up to two lines in the card list (full text in the title). */
+.ae-dt .ae-dt-cards .ae-cell-clip {
+  max-width: none; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ae-dt .ae-dt-table .ae-nowrap-table { white-space: nowrap; }
+

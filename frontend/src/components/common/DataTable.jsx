@@ -1,68 +1,17 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { DataTable as KitDataTable, Pagination } from "../../ui/kit";
 
-export default function DataTable({ columns, data, page, totalPages, onPageChange, onRowClick }) {
+/*
+ * DataTable (staff, legacy props) — Phase 9a: renders the kit DataTable (sticky header, hairlines, hover, card list
+ * when the container is too narrow — never sideways scrolling) and kit Pagination. Same props as before: columns [{key, label, width,
+ * render(value, row), align, hideNarrow}], data, page, totalPages, onPageChange, onRowClick.
+ */
+export default function DataTable({ columns, data, page, totalPages, onPageChange, onRowClick, caption }) {
+  const cols = columns.map((c, i) => ({
+    key: c.key, label: c.label, width: c.width, align: c.align, hideNarrow: c.hideNarrow, primary: i === 0,
+    render: (row) => (c.render ? c.render(row[c.key], row) : (row[c.key] ?? "—")),
+  }));
   return (
-    <div className="bg-bg-card border border-bg-border rounded-xl overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-bg-border">
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className="text-left px-4 py-3 text-xs font-medium uppercase tracking-wide text-text-muted"
-                  style={col.width ? { width: col.width } : {}}
-                >
-                  {col.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((row, i) => (
-              <tr
-                key={row.id ?? i}
-                onClick={() => onRowClick?.(row)}
-                className={`border-b border-bg-border last:border-0 transition-colors ${
-                  i % 2 === 0 ? "bg-bg-card" : "bg-bg-elevated/30"
-                } ${onRowClick ? "cursor-pointer hover:bg-bg-elevated" : ""}`}
-              >
-                {columns.map((col) => (
-                  <td key={col.key} className="px-4 py-3 text-text-primary">
-                    {col.render ? col.render(row[col.key], row) : row[col.key]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-bg-border">
-          <span className="text-xs text-text-muted">
-            Page {page} of {totalPages}
-          </span>
-          <div className="flex gap-1">
-            <button
-              onClick={() => onPageChange(page - 1)}
-              disabled={page <= 1}
-              className="p-1.5 rounded-lg border border-bg-border text-text-secondary hover:bg-bg-elevated disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => onPageChange(page + 1)}
-              disabled={page >= totalPages}
-              className="p-1.5 rounded-lg border border-bg-border text-text-secondary hover:bg-bg-elevated disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+    <KitDataTable columns={cols} rows={data} rowKey={(r, i) => r.id ?? i} onRowClick={onRowClick} caption={caption}
+      footer={totalPages > 1 ? <Pagination page={page} pages={totalPages} onChange={onPageChange} /> : undefined} />
   );
 }
-

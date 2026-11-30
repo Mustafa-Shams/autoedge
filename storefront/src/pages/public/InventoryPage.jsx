@@ -1,24 +1,65 @@
 /**
- * InventoryPage — full vehicle catalog with filters, sort, pagination, compare.
- * Spec 10.1, 11.2, 11.4.
+ * InventoryPage — full vehicle catalog with filters, sort, pagination, compare (spec 10.1, 11.2, 11.4).
+ * Phase 4 restyle: page-title band with breadcrumb and live count, sticky filter bar / mobile drawer with chips,
+ * shared kit CarCard grid with skeletons, empty and error states, slanted pagination. Data, URL parameters,
+ * debounce, wishlist/compare/restock behaviour and scroll restore are unchanged.
  */
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getVehicles, getVehicleFilters } from '../../api/publicApi';
 import { requestRestock, getWishlist, addToWishlist, removeFromWishlist } from '../../api/storeApi';
 import { useQuery } from '@tanstack/react-query';
-import CarGrid from '../../components/cars/CarGrid';
+import CarGrid, { CarGridEmpty, CarGridSkeleton } from '../../components/cars/CarGrid';
 import FilterBar from '../../components/cars/FilterBar';
+import { EMPTY_FILTERS, activeFilterKeys } from '../../components/cars/filters';
 import CompareBar from '../../components/cars/CompareBar';
+import PageHeader from '../../components/layout/PageHeader';
 import useCompare from '../../hooks/useCompare';
 import useDebounce from '../../hooks/useDebounce';
 import useAuth from '../../hooks/useAuth';
-import BackButton from '../../components/common/BackButton';
 import { errorMessage } from '../../utils/errors';
+import { Icons, SlantButton, usePrefersReducedMotion } from '../../ui/kit';
+
+const PAGE_SIZE = 12;
+
+/** Same page window as before: up to 7 numbers around the current page. */
+function pageWindow(page, totalPages) {
+  return Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+    if (totalPages <= 7 || page <= 4) return i + 1;
+    if (page >= totalPages - 3) return totalPages - 6 + i;
+    return page - 3 + i;
+  });
+}
+
+function CatalogPagination({ page, totalPages, onChange }) {
+  if (totalPages <= 1) return null;
+  return (
+    <nav aria-label="Pagination" className="mt-14 flex flex-wrap items-center justify-center gap-3">
+      <SlantButton variant="outline" icon={<Icons.ChevronLeft className="h-5 w-5" />} label="Previous page"
+        disabled={page <= 1} onClick={() => onChange(page - 1)} />
+      <ul className="flex items-center gap-1">
+        {pageWindow(page, totalPages).map((n) => (
+          <li key={n}>
+            <button type="button" onClick={() => onChange(n)} aria-current={n === page ? 'page' : undefined}
+              aria-label={`Page ${n}`}
+              className={`ae-tabular inline-flex h-11 w-11 items-center justify-center rounded-ae-sm text-sm font-semibold transition-colors ${
+                n === page ? 'bg-accent text-white' : 'text-ink hover:bg-ink/5'}`}>
+              {n}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <SlantButton variant="outline" icon={<Icons.ChevronRight className="h-5 w-5" />} label="Next page"
+        disabled={page >= totalPages} onClick={() => onChange(page + 1)} />
+    </nav>
+  );
+}
 
 export default function InventoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const reducedMotion = usePrefersReducedMotion();
+  const resultsRef = useRef(null);
   const { compareIds, toggle: toggleCompare } = useCompare();
   const { loggedIn, customer } = useAuth();
   const wishlist = useQuery({ queryKey: ['catalog-wishlist', customer?.customer_id], enabled: loggedIn,
@@ -48,7 +89,6 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [restockRequestedIds, setRestockRequestedIds] = useState([]);
-  const pageSize = 12;
 
   // Debounce the search query
   const debouncedQ = useDebounce(filters.q, 400);
@@ -93,14 +133,14 @@ export default function InventoryPage() {
         if (filters.in_stock_only) params.in_stock_only = true;
         params.sort = filters.sort;
         params.page = filters.page;
-        params.page_size = pageSize;
+        params.page_size = PAGE_SIZE;
 
         const res = await getVehicles(params);
         if (!active) return;
         setVehicles(res.data.items);
         setTotal(res.data.total);
-      } catch (err) {
-        if (active) setError('Failed to load vehicles. Please try again.');
+      } catch {
+        if (active) setError('The cars could not be loaded. Check your connection and try again.');
       } finally {
         if (active) setLoading(false);
       }
@@ -136,7 +176,8 @@ export default function InventoryPage() {
     } catch (err) { setActionError(errorMessage(err, 'Your wishlist could not be updated. Try again.')); }
   }
 
-  const totalPages = Math.ceil(total / pageSize);
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+  const hasFilters = activeFilterKeys(filters).length > 0;
 
   const handleRequestRestock = useCallback(async (vehicleId) => {
     if (!loggedIn) {
@@ -157,98 +198,76 @@ export default function InventoryPage() {
     setFilters(newFilters);
   }, [setFilters]);
 
+  // Page change: go to the top of the results (below the sticky bars) and move focus there for keyboard users.
+  const changePage = useCallback((page) => {
+    setFilters((f) => ({ ...f, page }));
+    const node = resultsRef.current;
+    const bar = document.getElementById('catalog-filters');
+    if (!node || !bar) return;
+    // Bring the filter bar to just under the sticky header (64px): bar, chips and the first row of results in view.
+    // Measure from the title band above the bar (a stuck sticky bar reports its stuck position, not its place).
+    const anchor = bar.previousElementSibling || bar;
+    const top = Math.max(0, anchor.getBoundingClientRect().bottom + window.scrollY - 64);
+    if (window.scrollY > top) window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
+    node.focus({ preventScroll: true });
+  }, [setFilters, reducedMotion]);
+
+  const countText = loading
+    ? 'Loading cars…'
+    : error ? 'The car list is unavailable right now.'
+    : `${total} ${total === 1 ? 'car' : 'cars'}${hasFilters ? ' match your filters' : ' in the showroom'}`
+      + (totalPages > 1 ? ` · page ${filters.page} of ${totalPages}` : '');
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" onClickCapture={e => {
-      if (e.target.closest('a[href]')) sessionStorage.setItem('catalog-scroll:' + location.search, String(window.scrollY));
+    <div className="bg-paper text-ink" onClickCapture={e => {
+      if (!e.target.closest('a[href]')) return;
+      // One saved list position at a time (the car detail page reads it for "Back to results").
+      Object.keys(sessionStorage).filter((k) => k.startsWith('catalog-scroll:')).forEach((k) => sessionStorage.removeItem(k));
+      sessionStorage.setItem('catalog-scroll:' + location.search, String(window.scrollY));
     }}>
-      <BackButton fallback="/" label="Back" className="mb-4" />
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-text-primary mb-1">Our Cars</h1>
-        <p className="text-text-secondary">
-          {loading ? 'Loading…' : `${total} vehicle${total !== 1 ? 's' : ''} found`}
-        </p>
-      </div>
+      {/* Page title band (shared) */}
+      <PageHeader crumbs={[{ label: 'Cars' }]} eyebrow="AutoEdge showroom" title="Cars in stock" subtitle={countText} live />
 
-      {/* Filter bar */}
-      <FilterBar
-        filters={filters}
-        filterOptions={filterOptions}
-        onFiltersChange={handleFiltersChange}
-        isLoading={loading}
-      />
+      <FilterBar filters={filters} filterOptions={filterOptions} onFiltersChange={handleFiltersChange} />
 
-      {/* Error state */}
-      {error && (
-        <div className="bg-status-cancelled/10 border border-status-cancelled/20 rounded-xl p-4 mb-6">
-          <p role="alert" className="text-sm text-status-cancelled">{error} <button onClick={() => setRetry(n => n+1)} className="underline">Retry</button></p>
-        </div>
-      )}
+      <section ref={resultsRef} tabIndex={-1} aria-label="Results" aria-busy={loading || undefined}
+        className="ae-container pb-20 pt-6 outline-none">
+        {actionError && (
+          <p role="alert" className="mb-6 flex items-start gap-2 text-sm font-medium text-danger">
+            <Icons.Alert className="mt-0.5 h-4 w-4 shrink-0" />{actionError}
+          </p>
+        )}
 
-      {/* Car grid */}
-      {actionError && <p role="alert">{actionError}</p>}
-      {!error && <CarGrid
-        vehicles={vehicles}
-        wishlistedIds={wishlist.data || []}
-        onToggleWishlist={toggleWishlist}
-        isLoading={loading}
-        compareIds={compareIds}
-        onToggleCompare={toggleCompare}
-        restockRequestedIds={restockRequestedIds}
-        onRequestRestock={handleRequestRestock}
-        loggedIn={loggedIn}
-      />}
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-8">
-          <button
-            onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}
-            disabled={filters.page <= 1}
-            className="px-3 py-2 text-sm bg-bg-elevated border border-bg-border rounded-lg text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            ← Previous
-          </button>
-
-          {/* Page numbers */}
-          <div className="flex items-center gap-1">
-            {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
-              let pageNum;
-              if (totalPages <= 7) {
-                pageNum = i + 1;
-              } else if (filters.page <= 4) {
-                pageNum = i + 1;
-              } else if (filters.page >= totalPages - 3) {
-                pageNum = totalPages - 6 + i;
-              } else {
-                pageNum = filters.page - 3 + i;
-              }
-
-              return (
-                <button
-                  key={pageNum}
-                  onClick={() => setFilters((f) => ({ ...f, page: pageNum }))}
-                  className={`w-9 h-9 text-sm rounded-lg transition-colors ${
-                    pageNum === filters.page
-                      ? 'bg-accent-blue-strong text-white'
-                      : 'bg-bg-elevated border border-bg-border text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              );
-            })}
+        {error ? (
+          <div role="alert" className="flex flex-col items-center gap-5 rounded-ae border border-line px-6 py-14 text-center">
+            <Icons.Alert className="h-10 w-10 text-danger" />
+            <div>
+              <h2 className="ae-display text-2xl">Something went wrong</h2>
+              <p className="mt-2 text-ink-muted">{error}</p>
+            </div>
+            <SlantButton variant="outline" arrow={false} onClick={() => setRetry(n => n + 1)}>
+              <Icons.Refresh className="h-4 w-4" />Try again
+            </SlantButton>
           </div>
+        ) : loading ? (
+          <CarGridSkeleton />
+        ) : vehicles.length === 0 ? (
+          <CarGridEmpty hasFilters={hasFilters} onClear={() => handleFiltersChange({ ...EMPTY_FILTERS })} />
+        ) : (
+          <CarGrid
+            vehicles={vehicles}
+            wishlistedIds={wishlist.data || []}
+            onToggleWishlist={toggleWishlist}
+            compareIds={compareIds}
+            onToggleCompare={toggleCompare}
+            restockRequestedIds={restockRequestedIds}
+            onRequestRestock={handleRequestRestock}
+            loggedIn={loggedIn}
+          />
+        )}
 
-          <button
-            onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}
-            disabled={filters.page >= totalPages}
-            className="px-3 py-2 text-sm bg-bg-elevated border border-bg-border rounded-lg text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            Next →
-          </button>
-        </div>
-      )}
+        {!error && <CatalogPagination page={filters.page} totalPages={totalPages} onChange={changePage} />}
+      </section>
 
       {/* Compare bar */}
       <CompareBar />

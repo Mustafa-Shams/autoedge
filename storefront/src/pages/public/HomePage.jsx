@@ -1,262 +1,324 @@
 /**
- * HomePage — hero, featured cars grid (6 newest in-stock), service types preview, CTAs.
- * Spec 11.2, 11.4 — uses /public/vehicles/featured and /public/service-types.
+ * HomePage — Phase 3 rebuild. Sections: hero slider, body-type tiles, newest cars carousel, "Why AutoEdge",
+ * services, visit us, closing CTA band. Data comes only from endpoints the storefront already calls:
+ * the public catalog (newest first) and the public service types. No new endpoints.
  */
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getFeaturedVehicles, getServiceTypes } from '../../api/publicApi';
+import { getServiceTypes, getVehicles } from '../../api/publicApi';
 import { requestRestock } from '../../api/storeApi';
-import CarGrid from '../../components/cars/CarGrid';
 import CompareBar from '../../components/cars/CompareBar';
+import HeroSlider, { HeroSkeleton } from '../../components/home/HeroSlider';
 import useCompare from '../../hooks/useCompare';
 import useAuth from '../../hooks/useAuth';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { formatPrice } from '../../utils/formatters';
+import { SHOWROOM } from '../../config/showroom';
+import { formatDisplayPrice } from '../../utils/formatters';
+import { CarCard, CarImage, Carousel, Icons, LogoMark, Reveal, SectionTitle, SkeletonCard, SlantButton } from '../../ui/kit';
 
-export default function HomePage() {
-  const [featured, setFeatured] = useState([]);
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [restockRequestedIds, setRestockRequestedIds] = useState([]);
+const LIST_SIZE = 50; // the catalog's maximum page size; covers the whole demo showroom
+
+const carName = (v) => `${v.year} ${v.make} ${v.model}`;
+const mileage = (km) => `${Number(km || 0).toLocaleString('en-US')} km`;
+
+function stockStatus(v) {
+  if (v.stock_quantity === 0) return { label: 'Out of stock', tone: 'neutral' };
+  if (v.stock_quantity <= 3) return { label: `Only ${v.stock_quantity} left`, tone: 'warning' };
+  return { label: 'In stock', tone: 'success' };
+}
+
+/* ── 2. Photo tiles ─────────────────────────────────────────────────────── */
+function PhotoTiles({ vehicles, complete }) {
+  const tiles = useMemo(() => {
+    const groups = new Map();
+    for (const v of vehicles) {
+      if (!v.body_type) continue;
+      const g = groups.get(v.body_type) || { name: v.body_type, count: 0, image: null };
+      g.count += 1;
+      if (!g.image && v.main_image_url) g.image = { src: v.main_image_url, alt: carName(v) };
+      groups.set(v.body_type, g);
+    }
+    return [...groups.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 4);
+  }, [vehicles]);
+  if (tiles.length === 0) return null;
+  return (
+    <section aria-labelledby="tiles-title" className="ae-section bg-paper">
+      <div className="ae-container">
+        <Reveal><SectionTitle eyebrow="Browse by body type" number="01"><span id="tiles-title">Find your shape</span></SectionTitle></Reveal>
+        <div className={`mt-10 grid gap-3 sm:grid-cols-2 ${tiles.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+          {tiles.map((tile, i) => (
+            <Reveal key={tile.name} delay={i * 60}>
+              <Link to={`/cars?body_type=${encodeURIComponent(tile.name)}`} className="ae-tile aspect-[4/5] bg-gradient-to-b from-night-2 to-night sm:aspect-[3/4]">
+                {tile.image
+                  ? <CarImage src={tile.image.src} width={600} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                      markHeight={96} fill imgClassName="ae-tile-img" />
+                  : <span className="ae-hatch absolute inset-0" aria-hidden="true" />}
+                <span className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/30 to-transparent" aria-hidden="true" />
+                <span className="ae-tile-label absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+                  <span>
+                    <span className="ae-display block text-2xl">{tile.name}</span>
+                    {complete && <span className="ae-label mt-1 block text-white/85">{tile.count} {tile.count === 1 ? 'car' : 'cars'}</span>}
+                  </span>
+                  <Icons.ChevronRight className="ae-tile-arrow h-6 w-6 shrink-0" />
+                </span>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── 3. Newest cars ─────────────────────────────────────────────────────── */
+function NewestCars({ vehicles, loading, failed }) {
   const { compareIds, toggle: toggleCompare } = useCompare();
   const { loggedIn } = useAuth();
   const navigate = useNavigate();
+  const [requested, setRequested] = useState([]);
 
-  const handleRequestRestock = useCallback(async (vehicleId) => {
+  const requestCar = useCallback(async (vehicleId) => {
     if (!loggedIn) {
       navigate('/login?next=' + encodeURIComponent(`/cars/${vehicleId}`));
       return;
     }
     try {
       await requestRestock({ vehicle_id: vehicleId });
-      setRestockRequestedIds((prev) => [...prev, vehicleId]);
+      setRequested((prev) => [...prev, vehicleId]);
     } catch (err) {
-      if (err.response?.status === 409) {
-        setRestockRequestedIds((prev) => [...prev, vehicleId]);
-      }
+      if (err.response?.status === 409) setRequested((prev) => [...prev, vehicleId]);
     }
   }, [loggedIn, navigate]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const [featuredRes, servicesRes] = await Promise.allSettled([
-          getFeaturedVehicles(),
-          getServiceTypes(),
-        ]);
-        if (featuredRes.status === 'fulfilled') {
-          setFeatured(featuredRes.value.data);
-        }
-        if (servicesRes.status === 'fulfilled') {
-          setServices(servicesRes.value.data);
-        }
-      } catch (err) {
-        setError('Failed to load data');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
+  const newest = vehicles.slice(0, 10);
   return (
-    <div>
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-bg-primary via-bg-card to-bg-primary py-20 lg:py-32 overflow-hidden">
-        {/* Background decorative elements */}
-        <div className="absolute top-10 right-10 w-72 h-72 bg-accent-blue/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-10 left-10 w-96 h-96 bg-accent-blue/3 rounded-full blur-3xl" />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-accent-blue/10 border border-accent-blue/20 rounded-full text-xs font-medium text-accent-blue mb-6">
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-              </svg>
-              Premium Online Showroom
-            </div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-text-primary mb-6 leading-tight">
-              Find Your Perfect
-              <span className="text-accent-blue block mt-2">Drive</span>
-            </h1>
-            <p className="text-lg sm:text-xl text-text-secondary max-w-2xl mx-auto mb-10 leading-relaxed">
-              Browse our premium selection of vehicles. Compare specifications, calculate financing, and reserve your dream car — all online.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link
-                to="/cars"
-                className="px-8 py-3.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white font-semibold rounded-xl transition-colors text-lg shadow-lg shadow-accent-blue/20"
-              >
-                Browse Cars
-              </Link>
-              <Link
-                to="/emi-calculator"
-                className="px-8 py-3.5 bg-bg-elevated hover:bg-bg-border text-text-primary font-semibold rounded-xl border border-bg-border transition-colors text-lg"
-              >
-                EMI Calculator
-              </Link>
-            </div>
-          </div>
+    <section aria-labelledby="newest-title" className="ae-section border-t border-line bg-paper">
+      <div className="ae-container">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <Reveal><SectionTitle eyebrow="Showroom" number="02"><span id="newest-title">Newest cars</span></SectionTitle></Reveal>
+          <SlantButton as={Link} to="/cars" variant="outline">All cars</SlantButton>
         </div>
-        {/* Bottom fade */}
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-bg-primary to-transparent" />
-      </section>
-
-      {/* Featured cars */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="flex items-end justify-between mb-8">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-text-primary mb-1">Featured Cars</h2>
-            <p className="text-text-secondary">Our latest additions to the showroom</p>
-          </div>
-          <Link
-            to="/cars"
-            className="hidden sm:inline-flex items-center gap-1 text-sm font-medium text-accent-blue hover:text-accent-blue-hover transition-colors"
-          >
-            View all
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-            </svg>
-          </Link>
-        </div>
-
-        <CarGrid
-          vehicles={featured}
-          isLoading={loading}
-          compareIds={compareIds}
-          onToggleCompare={toggleCompare}
-          restockRequestedIds={restockRequestedIds}
-          onRequestRestock={handleRequestRestock}
-          loggedIn={loggedIn}
-        />
-
-        <div className="text-center mt-8 sm:hidden">
-          <Link
-            to="/cars"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-bg-elevated hover:bg-bg-border text-text-primary font-medium rounded-xl border border-bg-border transition-colors"
-          >
-            View All Cars
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-            </svg>
-          </Link>
-        </div>
-      </section>
-
-      {/* Services preview */}
-      <section className="bg-bg-card border-y border-bg-border py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-text-primary mb-2">Our Services</h2>
-            <p className="text-text-secondary">Everything your car needs, in one place</p>
-          </div>
-
-          {/* Quick feature cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-            {[
-              {
-                title: 'Reserve Online',
-                desc: 'Secure your dream car with a refundable deposit',
-                icon: (
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-                  </svg>
-                ),
-              },
-              {
-                title: 'Test Drives',
-                desc: 'Book a test drive at your convenience',
-                icon: (
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                  </svg>
-                ),
-              },
-              {
-                title: 'Car Service',
-                desc: 'Professional maintenance from certified technicians',
-                icon: (
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17l-5.648 3.01-.198-6.197 4.476-4.444 7.392-1.047-1.047 7.392-4.476 4.444-6.197-.198 3.01-5.648z" />
-                  </svg>
-                ),
-              },
-              {
-                title: 'Trade-In',
-                desc: 'Get a fair value for your current vehicle',
-                icon: (
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-                  </svg>
-                ),
-              },
-            ].map((s) => (
-              <div key={s.title} className="bg-bg-elevated border border-bg-border rounded-xl p-6 text-center hover:border-accent-blue/30 transition-colors group">
-                <div className="w-12 h-12 bg-accent-blue/10 rounded-xl flex items-center justify-center mx-auto mb-4 text-accent-blue group-hover:bg-accent-blue/20 transition-colors">
-                  {s.icon}
-                </div>
-                <h3 className="text-base font-semibold text-text-primary mb-2">{s.title}</h3>
-                <p className="text-sm text-text-secondary">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Service types list */}
-          {services.length > 0 && (
-            <div>
-              <h3 className="text-lg font-semibold text-text-primary mb-4 text-center">Service Menu</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {services.map((svc) => (
-                  <div key={svc.service_type_id} className="bg-bg-primary border border-bg-border rounded-lg p-3 flex items-center justify-between">
-                    <span className="text-sm text-text-secondary">{svc.name}</span>
-                    <span className="text-sm font-medium text-accent-blue">
-                      {formatPrice(svc.base_price, false)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="text-center mt-6">
-                <Link
-                  to="/service"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-accent-blue hover:text-accent-blue-hover transition-colors"
-                >
-                  Learn more about our services
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                  </svg>
-                </Link>
-              </div>
+        <div className="mt-10">
+          {loading ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading newest cars">
+              {[0, 1, 2].map((i) => <SkeletonCard key={i} className={i === 1 ? 'hidden sm:flex' : i === 2 ? 'hidden lg:flex' : ''} />)}
             </div>
+          ) : newest.length === 0 ? (
+            <div className="rounded-ae border border-line bg-surface p-10 text-center">
+              <p className="ae-display text-2xl">{failed ? 'Cars could not be loaded' : 'No cars to show yet'}</p>
+              <p className="mt-2 text-sm text-ink-muted">{failed ? 'Please try again in a moment.' : 'New arrivals will appear here.'}</p>
+              <SlantButton as={Link} to="/cars" variant="outline" className="mt-6">Go to cars</SlantButton>
+            </div>
+          ) : (
+            <Carousel label="Newest cars" itemClassName="w-[85%] sm:w-1/2 lg:w-1/3 xl:w-1/4">
+              {newest.map((v, i) => {
+                const selected = compareIds.includes(v.vehicle_id);
+                const outOfStock = v.stock_quantity === 0;
+                const wasRequested = requested.includes(v.vehicle_id);
+                return (
+                  <CarCard
+                    key={v.vehicle_id}
+                    linkAs={Link}
+                    href={`/cars/${v.vehicle_id}`}
+                    imageUrl={v.main_image_url}
+                    imagePriority={i === 0}
+                    sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw"
+                    make={v.make}
+                    model={v.model}
+                    year={v.year}
+                    priceLabel={formatDisplayPrice(v.price)}
+                    specs={[String(v.year), mileage(v.mileage_km), v.fuel_type].filter(Boolean)}
+                    status={stockStatus(v)}
+                    outOfStock={outOfStock}
+                    onCompare={() => toggleCompare(v.vehicle_id)}
+                    compareSelected={selected}
+                    compareDisabled={compareIds.length >= 3}
+                    footer={wasRequested ? (
+                      <p className="flex items-center gap-1.5 text-sm font-medium text-success">
+                        <Icons.Check className="h-4 w-4" />Requested
+                        {v.open_restock_requests > 0 && <span className="font-normal text-ink-muted">· {v.open_restock_requests} waiting</span>}
+                      </p>
+                    ) : (
+                      <SlantButton variant="outline" onClick={() => requestCar(v.vehicle_id)} arrow={false}
+                        aria-label={`Request this car: ${carName(v)}`}>Request this car</SlantButton>
+                    )}
+                  />
+                );
+              })}
+            </Carousel>
           )}
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
 
-      {/* CTA */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
-        <h2 className="text-2xl sm:text-3xl font-bold text-text-primary mb-4">Ready to get started?</h2>
-        <p className="text-text-secondary mb-8 max-w-lg mx-auto">
-          Create a free account to reserve cars, book test drives, and manage your service bookings.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            to="/signup"
-            className="px-8 py-3.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white font-semibold rounded-xl transition-colors text-lg shadow-lg shadow-accent-blue/20"
-          >
-            Create Account
-          </Link>
-          <Link
-            to="/compare"
-            className="px-8 py-3.5 bg-bg-elevated hover:bg-bg-border text-text-primary font-semibold rounded-xl border border-bg-border transition-colors"
-          >
-            Compare Cars
-          </Link>
+/* ── 4. Why AutoEdge ────────────────────────────────────────────────────── */
+const POINTS = [
+  { icon: Icons.Key, title: 'Reserve online', text: 'Hold a car with a refundable deposit and complete the purchase when you are ready.' },
+  { icon: Icons.Wallet, title: 'Simulated payments', text: 'Every account has a demo wallet, so you can try the whole journey with no real money.' },
+  { icon: Icons.Calculator, title: 'EMI calculator', text: 'Estimate monthly payments for any car before you reserve it.' },
+  { icon: Icons.Wrench, title: 'Service booking', text: 'Book workshop appointments for the cars in your garage.' },
+];
+const CHECKER = ['bg-stripe', 'bg-surface', 'bg-accent', 'bg-night', 'bg-line', 'bg-night-2', 'bg-surface', 'bg-stripe', 'bg-accent', 'bg-line', 'bg-night', 'bg-surface', 'bg-night-2', 'bg-accent', 'bg-surface', 'bg-stripe'];
+
+function WhyAutoEdge() {
+  return (
+    <section aria-labelledby="why-title" className="ae-section border-t border-line bg-paper">
+      <div className="ae-container grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+        <div>
+          <Reveal><SectionTitle eyebrow="Why AutoEdge" number="03"><span id="why-title">A showroom that works online</span></SectionTitle></Reveal>
+          <ul className="mt-10 grid gap-8 sm:grid-cols-2">
+            {POINTS.map(({ icon: Icon, title, text }, i) => (
+              <Reveal as="li" key={title} delay={i * 60} className="flex gap-4">
+                <span className="inline-flex h-11 w-11 shrink-0 skew-x-[-12deg] items-center justify-center bg-night text-white">
+                  <Icon className="h-5 w-5 skew-x-[12deg]" />
+                </span>
+                <span>
+                  <span className="block font-semibold">{title}</span>
+                  <span className="mt-1 block text-sm text-ink-muted">{text}</span>
+                </span>
+              </Reveal>
+            ))}
+          </ul>
         </div>
-      </section>
+        <Reveal className="relative mx-auto w-full max-w-md lg:max-w-none" aria-hidden="true">
+          <div className="grid aspect-square grid-cols-4 gap-1.5">
+            {CHECKER.map((c, i) => <span key={i} className={`${c} ${c === 'bg-surface' ? 'ring-1 ring-inset ring-line' : ''}`} />)}
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="bg-surface p-6 shadow-ae-lift"><LogoMark height={150} /></span>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
 
-      {/* Compare bar */}
+/* ── 5. Services ────────────────────────────────────────────────────────── */
+function Services({ services }) {
+  if (!services.length) return null;
+  return (
+    <section aria-labelledby="services-title" className="ae-section border-t border-line bg-paper">
+      <div className="ae-container">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <Reveal><SectionTitle eyebrow="Workshop" number="04"><span id="services-title">Car services</span></SectionTitle></Reveal>
+          <SlantButton as={Link} to="/service" variant="outline">All services</SlantButton>
+        </div>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {services.map((svc, i) => (
+            <Reveal as="li" key={svc.service_type_id} delay={(i % 4) * 60}
+              className="flex h-full flex-col rounded-ae border border-line bg-surface p-6 shadow-ae-card">
+              <span className="inline-flex h-10 w-10 items-center justify-center bg-night text-white"><Icons.Wrench className="h-5 w-5" /></span>
+              <h3 className="mt-4 font-semibold">{svc.name}</h3>
+              {svc.description && <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{svc.description}</p>}
+              <p className="ae-tabular mt-3 text-sm">From <span className="font-semibold">{formatDisplayPrice(svc.base_price)}</span></p>
+              <div className="mt-auto pt-4">
+                <SlantButton as={Link} to="/service" variant="ghost" aria-label={`About ${svc.name}`}>Details</SlantButton>
+              </div>
+            </Reveal>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ── 6. Visit us ────────────────────────────────────────────────────────── */
+function VisitUs() {
+  return (
+    <section aria-labelledby="visit-title" className="ae-section bg-night text-white">
+      <div className="ae-container grid gap-12 lg:grid-cols-2 lg:items-center">
+        <div>
+          <Reveal><SectionTitle tone="dark" eyebrow="Visit us" number="05"><span id="visit-title">{SHOWROOM.name}</span></SectionTitle></Reveal>
+          <address className="mt-8 space-y-4 not-italic text-night-muted">
+            <p className="flex items-start gap-3"><Icons.MapPin className="mt-0.5 h-5 w-5 shrink-0 text-white" />{SHOWROOM.address}</p>
+            <p className="flex items-start gap-3"><Icons.Phone className="mt-0.5 h-5 w-5 shrink-0 text-white" />{SHOWROOM.phone}</p>
+            <p className="flex items-start gap-3"><Icons.Clock className="mt-0.5 h-5 w-5 shrink-0 text-white" />{SHOWROOM.hours}</p>
+          </address>
+          <SlantButton as={Link} to="/contact" variant="onDark" className="mt-8">Contact</SlantButton>
+        </div>
+        <Reveal>
+          <div className="ae-hatch relative flex aspect-[4/3] items-center justify-center rounded-ae border border-night-2" role="img"
+            aria-label="Map placeholder: the showroom address is a demo placeholder, so no map is shown">
+            <div className="text-center">
+              <Icons.MapPin className="mx-auto h-10 w-10 text-accent-on-dark" />
+              <p className="ae-label mt-3 text-white">Map placeholder</p>
+              <p className="mt-1 text-sm text-night-muted">Demo address, no live map</p>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ── 7. Closing CTA band ────────────────────────────────────────────────── */
+function CtaBand() {
+  const { loggedIn } = useAuth();
+  return (
+    <section aria-labelledby="cta-title" className="bg-accent text-white">
+      <div className="ae-container flex flex-col items-start gap-8 py-16 sm:py-20 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 id="cta-title" className="ae-display ae-section-title text-white">Ready for your next car?</h2>
+          <p className="mt-3 max-w-xl text-white/90">Browse the showroom, then reserve or buy online with your demo wallet.</p>
+        </div>
+        <div className="flex flex-wrap gap-4">
+          <SlantButton as={Link} to="/cars" variant="white">Browse cars</SlantButton>
+          {loggedIn
+            ? <SlantButton as={Link} to="/account" variant="onDark" arrow={false}>My account</SlantButton>
+            : <SlantButton as={Link} to="/signup" variant="onDark" arrow={false}>Create account</SlantButton>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function HomePage() {
+  const [vehicles, setVehicles] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([getVehicles({ page_size: LIST_SIZE, sort: 'newest' }), getServiceTypes()]).then(([cars, svc]) => {
+      if (!active) return;
+      if (cars.status === 'fulfilled') {
+        setVehicles(cars.value.data.items || []);
+        setTotal(cars.value.data.total ?? 0);
+      } else {
+        setFailed(true);
+      }
+      if (svc.status === 'fulfilled') setServices(svc.value.data || []);
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const slides = useMemo(() => vehicles
+    .filter((v) => v.stock_quantity > 0 && v.main_image_url)
+    .slice(0, 5)
+    .map((v) => ({
+      id: v.vehicle_id,
+      make: v.make,
+      model: v.model,
+      imageUrl: v.main_image_url,
+      alt: carName(v),
+      href: `/cars/${v.vehicle_id}`,
+      strap: [formatDisplayPrice(v.price), String(v.year), v.fuel_type].filter(Boolean).join(' · '),
+    })), [vehicles]);
+
+  return (
+    <div className="bg-paper text-ink">
+      <h1 className="sr-only">AutoEdge Car Showroom</h1>
+      {loading ? <HeroSkeleton /> : <HeroSlider slides={slides} />}
+      <PhotoTiles vehicles={vehicles} complete={vehicles.length >= total && total > 0} />
+      <NewestCars vehicles={vehicles} loading={loading} failed={failed} />
+      <WhyAutoEdge />
+      <Services services={services} />
+      <VisitUs />
+      <CtaBand />
       <CompareBar />
     </div>
   );

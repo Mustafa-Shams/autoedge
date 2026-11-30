@@ -1,19 +1,27 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm, useWatch } from "react-hook-form";
-import { Bookmark, ArrowRightLeft, Info } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { Bookmark, ArrowRightLeft } from "lucide-react";
 import { salesApi } from "../../api/salesApi";
 import SalesAssistance from "./SalesAssistance";
 import { vehiclesApi } from "../../api/vehiclesApi";
 import { customersApi } from "../../api/customersApi";
 import { useAuth } from "../../hooks/useAuth";
 import BackButton from "../../components/common/BackButton";
-import { formatCurrency } from "../../utils/formatters";
+import PageHeader from "../../components/common/PageHeader";
+import FormField from "../../components/common/FormField";
+import Panel from "../../components/common/Panel";
+import TotalsList from "../../components/common/TotalsList";
+import { Alert, SlantButton } from "../../ui/kit";
+import { formatCurrency, formatDate } from "../../utils/formatters";
+import { moneyInputValue } from "../../utils/listText";
 
 const PAYMENT_TYPES = ["Cash", "Finance", "Lease"];
 const STATUS_OPTIONS = ["Pending", "Completed", "Cancelled"];
 
+/* Record sale (Phase 9b): same fields, credits, balance maths, assistance and request; kit fields, panels and the
+ * storefront checkout totals block ending in a bold balance. */
 export default function SaleFormPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -95,225 +103,133 @@ export default function SaleFormPage() {
     },
   });
 
+  const creditOption = (checked) => `flex cursor-pointer items-center gap-3 rounded-ae-sm border p-3 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus ${
+    checked ? "border-ink bg-ink/[0.03]" : "border-line hover:border-ink/40"}`;
+  const totals = [
+    { label: "Sale price", amount: salePrice },
+    ...(discount > 0 ? [{ label: "Discount", amount: discount, credit: true }] : []),
+    ...(depositCredit > 0 ? [{ label: "Reservation deposit", amount: depositCredit, credit: true }] : []),
+    ...(tradeInCredit > 0 ? [{ label: "Trade-in credit", amount: tradeInCredit, credit: true }] : []),
+  ];
+
   return (
+    <div className="max-w-3xl">
+      <PageHeader back={<BackButton fallback="/sales" label="Back to Sales" className="mb-2" />}
+        eyebrow="Sales" title="Record sale" description="Record a showroom sale. Credits from a reservation or an accepted trade-in reduce the balance due." />
 
-      <div className="max-w-3xl space-y-5">
-        <div className="flex items-center gap-3">
-          <BackButton fallback="/sales" label="Back" />
-          <h2 className="text-2xl font-bold text-text-primary">Record Sale</h2>
-        </div>
-
-        <form onSubmit={handleSubmit((d) => mutation.mutateAsync(d))} className="space-y-6">
-          {/* Main sale form */}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-6 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Customer" error={errors.customer_id?.message}>
-                <select {...register("customer_id", { required: "Customer is required" })} className="input">
-                  <option value="">Select customer...</option>
-                  {customers.map((c) => (
-                    <option key={c.customer_id} value={c.customer_id}>{c.full_name} — {c.phone}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Vehicle" error={errors.vehicle_id?.message}>
-                <select {...register("vehicle_id", { required: "Vehicle is required" })} className="input">
-                  <option value="">Select vehicle...</option>
-                  {vehicles.map((v) => (
-                    <option key={v.vehicle_id} value={v.vehicle_id}>
-                      {v.year} {v.make} {v.model} — {formatCurrency(v.price)}
-                      {v.stock_quantity === 0 ? " (Out of Stock)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Sale Price (USD)" error={errors.sale_price?.message}>
-                <input type="number" step="0.01" {...register("sale_price", { required: "Price is required" })} placeholder="28500.00" className="input" />
-              </Field>
-              <Field label="Discount (USD)">
-                <input type="number" step="0.01" {...register("discount")} placeholder="0.00" className="input" />
-              </Field>
-              <Field label="Payment Type">
-                <select {...register("payment_type")} className="input">
-                  {PAYMENT_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-              </Field>
-              <Field label="Status">
-                <select {...register("status")} className="input">
-                  {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </Field>
-            </div>
+      <form onSubmit={handleSubmit((d) => mutation.mutateAsync(d))} className="space-y-6">
+        <Panel title="Sale">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <FormField label="Customer" required error={errors.customer_id?.message}>
+              <select {...register("customer_id", { required: "Choose a customer." })} className="input" aria-invalid={Boolean(errors.customer_id)}>
+                <option value="">Choose a customer</option>
+                {customers.map((c) => <option key={c.customer_id} value={c.customer_id}>{c.full_name} — {c.phone}</option>)}
+              </select>
+            </FormField>
+            <FormField label="Vehicle" required error={errors.vehicle_id?.message}>
+              <select {...register("vehicle_id", { required: "Choose a vehicle." })} className="input" aria-invalid={Boolean(errors.vehicle_id)}>
+                <option value="">Choose a vehicle</option>
+                {vehicles.map((v) => (
+                  <option key={v.vehicle_id} value={v.vehicle_id}>
+                    {v.year} {v.make} {v.model} — {formatCurrency(v.price)}{v.stock_quantity === 0 ? " (Out of Stock)" : ""}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label="Sale price (USD)" required error={errors.sale_price?.message}>
+              <input type="number" step="0.01" {...register("sale_price", { required: "Enter the sale price.", onBlur: (e) => setValue("sale_price", moneyInputValue(e.target.value)) })} placeholder="e.g. 28500.00" className="input" aria-invalid={Boolean(errors.sale_price)} />
+            </FormField>
+            <FormField label="Discount (USD)">
+              <input type="number" step="0.01" {...register("discount", { onBlur: (e) => setValue("discount", moneyInputValue(e.target.value)) })} placeholder="e.g. 500.00" className="input" />
+            </FormField>
+            <FormField label="Payment type">
+              <select {...register("payment_type")} className="input">
+                {PAYMENT_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </FormField>
+            <FormField label="Status">
+              <select {...register("status")} className="input">
+                {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </FormField>
           </div>
+        </Panel>
 
-          {/* Customer Credits Panel (P46 — spec 11.5) */}
-          {credits && (credits.active_reservations.length > 0 || credits.accepted_trade_ins.length > 0) && (
-            <div className="bg-bg-card border border-bg-border rounded-xl p-6 space-y-5">
-              <h3 className="text-sm font-semibold text-text-primary uppercase tracking-wide flex items-center gap-2">
-                <Info className="w-4 h-4 text-accent-blue" />
-                Customer Credits Available
-              </h3>
-
-              {/* Active Reservations */}
+        {credits && (credits.active_reservations.length > 0 || credits.accepted_trade_ins.length > 0) && (
+          <Panel title="Customer credits available">
+            <div className="space-y-5">
               {credits.active_reservations.length > 0 && (
-                <div>
-                  <h4 className="text-xs font-medium text-text-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                    <Bookmark className="w-3.5 h-3.5" /> Active Reservations
-                  </h4>
+                <fieldset>
+                  <legend className="ae-label mb-2 flex items-center gap-1.5 text-ink-muted"><Bookmark aria-hidden="true" className="h-3.5 w-3.5" />Active reservations</legend>
                   <div className="space-y-2">
-                    {credits.active_reservations.map((res) => (
-                      <label
-                        key={res.reservation_id}
-                        className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                          selectedReservation?.reservation_id === res.reservation_id
-                            ? "border-accent-blue bg-accent-blue/10"
-                            : "border-bg-border bg-bg-elevated hover:border-bg-border/80"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="reservation"
-                          checked={selectedReservation?.reservation_id === res.reservation_id}
-                          onChange={() =>
-                            setSelectedReservation(
-                              selectedReservation?.reservation_id === res.reservation_id ? null : res
-                            )
-                          }
-                          className="accent-accent-blue"
-                        />
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-text-primary">
-                            {res.vehicle_label}
-                          </p>
-                          <p className="text-xs text-text-muted">
-                            Deposit: {formatCurrency(res.deposit_amount)} · {res.hold_days}-day hold
-                            {res.expires_at && ` · Expires: ${new Date(res.expires_at).toLocaleDateString()}`}
-                          </p>
-                        </div>
-                        <span className="text-sm font-bold text-status-available">
-                          −{formatCurrency(res.deposit_amount)}
-                        </span>
-                      </label>
-                    ))}
+                    {credits.active_reservations.map((res) => {
+                      const checked = selectedReservation?.reservation_id === res.reservation_id;
+                      return (
+                        <label key={res.reservation_id} className={creditOption(checked)}>
+                          <input type="radio" name="reservation" checked={checked} className="h-5 w-5 accent-accent"
+                            onChange={() => setSelectedReservation(checked ? null : res)} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-ink">{res.vehicle_label}</span>
+                            <span className="block text-xs text-ink-muted">
+                              Deposit <span className="ae-tabular">{formatCurrency(res.deposit_amount)}</span> · {res.hold_days}-day hold
+                              {res.expires_at && <> · Expires <span className="ae-tabular">{formatDate(res.expires_at)}</span></>}
+                            </span>
+                          </span>
+                          <span className="ae-tabular text-sm font-semibold text-success">−{formatCurrency(res.deposit_amount)}</span>
+                        </label>
+                      );
+                    })}
                   </div>
-                </div>
+                </fieldset>
               )}
-
-              {/* Accepted Trade-Ins */}
               {credits.accepted_trade_ins.length > 0 && (
-                <div>
-                  <h4 className="text-xs font-medium text-text-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                    <ArrowRightLeft className="w-3.5 h-3.5" /> Accepted Trade-Ins
-                  </h4>
+                <fieldset>
+                  <legend className="ae-label mb-2 flex items-center gap-1.5 text-ink-muted"><ArrowRightLeft aria-hidden="true" className="h-3.5 w-3.5" />Accepted trade-ins</legend>
                   <div className="space-y-2">
-                    {credits.accepted_trade_ins.map((ti) => (
-                      <label
-                        key={ti.trade_in_id}
-                        className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                          selectedTradeIn?.trade_in_id === ti.trade_in_id
-                            ? "border-accent-blue bg-accent-blue/10"
-                            : "border-bg-border bg-bg-elevated hover:border-bg-border/80"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="tradeIn"
-                          checked={selectedTradeIn?.trade_in_id === ti.trade_in_id}
-                          onChange={() =>
-                            setSelectedTradeIn(
-                              selectedTradeIn?.trade_in_id === ti.trade_in_id ? null : ti
-                            )
-                          }
-                          className="accent-accent-blue"
-                        />
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-text-primary">
-                            {ti.year} {ti.make} {ti.model}
-                          </p>
-                          <p className="text-xs text-text-muted">
-                            Offered value: {formatCurrency(ti.offered_value)}
-                          </p>
-                        </div>
-                        <span className="text-sm font-bold text-status-available">
-                          −{formatCurrency(ti.offered_value)}
-                        </span>
-                      </label>
-                    ))}
+                    {credits.accepted_trade_ins.map((ti) => {
+                      const checked = selectedTradeIn?.trade_in_id === ti.trade_in_id;
+                      return (
+                        <label key={ti.trade_in_id} className={creditOption(checked)}>
+                          <input type="radio" name="tradeIn" checked={checked} className="h-5 w-5 accent-accent"
+                            onChange={() => setSelectedTradeIn(checked ? null : ti)} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-ink">{ti.year} {ti.make} {ti.model}</span>
+                            <span className="block text-xs text-ink-muted">Offered value <span className="ae-tabular">{formatCurrency(ti.offered_value)}</span></span>
+                          </span>
+                          <span className="ae-tabular text-sm font-semibold text-success">−{formatCurrency(ti.offered_value)}</span>
+                        </label>
+                      );
+                    })}
                   </div>
-                </div>
+                </fieldset>
               )}
             </div>
-          )}
+          </Panel>
+        )}
 
-          {/* Price Summary (P46 — balance due at showroom) */}
-          {salePrice > 0 && (
-            <div className="bg-bg-card border border-bg-border rounded-xl p-6 space-y-3">
-              <h3 className="text-sm font-semibold text-text-primary uppercase tracking-wide">
-                Price Summary
-              </h3>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-text-secondary">Sale Price</span>
-                  <span className="text-text-primary font-medium">{formatCurrency(salePrice)}</span>
-                </div>
-                {discount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-secondary">Discount</span>
-                    <span className="text-status-available">−{formatCurrency(discount)}</span>
-                  </div>
-                )}
-                {depositCredit > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-secondary">Reservation Deposit</span>
-                    <span className="text-status-available">−{formatCurrency(depositCredit)}</span>
-                  </div>
-                )}
-                {tradeInCredit > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-secondary">Trade-In Credit</span>
-                    <span className="text-status-available">−{formatCurrency(tradeInCredit)}</span>
-                  </div>
-                )}
-                <div className="border-t border-bg-border pt-2 flex justify-between">
-                  <span className="text-sm font-semibold text-text-primary">Balance Due at Showroom</span>
-                  <span className="text-lg font-bold text-text-primary">{formatCurrency(balanceDue)}</span>
-                </div>
-              </div>
+        {salePrice > 0 && (
+          <Panel title="Price summary">
+            <TotalsList rows={totals} total={{ label: "Balance due at showroom", amount: balanceDue }} />
+          </Panel>
+        )}
 
-            </div>
-          )}
+        {selectedCustomerId && selectedVehicleId && user &&
+          <SalesAssistance key={`${selectedCustomerId}-${selectedVehicleId}`} customer={selectedCustomerId}
+            vehicle={selectedVehicleId} user={user} commission={commissionPreview} />}
 
-          {/* Notes */}
-          {selectedCustomerId && selectedVehicleId && user &&
-            <SalesAssistance key={`${selectedCustomerId}-${selectedVehicleId}`} customer={selectedCustomerId}
-              vehicle={selectedVehicleId} user={user} commission={commissionPreview} />}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-6">
-            <Field label="Notes">
-              <textarea {...register("notes")} rows={3} className="input resize-none" placeholder="Additional notes..." />
-            </Field>
-          </div>
+        <Panel>
+          <FormField label="Notes">
+            <textarea {...register("notes")} rows={3} className="input resize-none" placeholder="e.g. Customer collects on Saturday morning" />
+          </FormField>
+        </Panel>
 
-          {mutation.isError && (
-            <p className="text-sm text-status-cancelled">{mutation.error?.response?.data?.detail ?? "An error occurred."}</p>
-          )}
+        {mutation.isError && <Alert tone="error">{mutation.error?.response?.data?.detail ?? "An error occurred."}</Alert>}
 
-          <div className="flex gap-3 justify-end pt-2">
-            <button type="button" onClick={() => navigate("/sales")} className="px-4 py-2 rounded-lg text-sm border border-bg-border text-text-secondary hover:bg-bg-elevated">Cancel</button>
-            <button type="submit" disabled={isSubmitting || mutation.isPending} className="px-4 py-2 rounded-lg text-sm font-medium bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white disabled:opacity-60">
-              {isSubmitting || mutation.isPending ? "Saving..." : "Record Sale"}
-            </button>
-          </div>
-        </form>
-      </div>
-
-  );
-}
-
-function Field({ label, error, children }) {
-  return (
-    <label className="block">
-      <span className="block text-xs font-medium uppercase tracking-wide text-text-muted mb-1.5">{label}</span>
-      {children}
-      {error && <p className="text-xs text-status-cancelled mt-1">{error}</p>}
-    </label>
+        <div className="ae-modal-footer border-t border-line pt-5">
+          <SlantButton type="button" variant="outline" arrow={false} onClick={() => navigate("/sales")}>Cancel</SlantButton>
+          <SlantButton type="submit" loading={isSubmitting || mutation.isPending} loadingLabel="Saving…">Record sale</SlantButton>
+        </div>
+      </form>
+    </div>
   );
 }

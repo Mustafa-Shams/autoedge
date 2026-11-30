@@ -60,7 +60,7 @@ export default function BankCard({
               {accountNumber && (
                 <button type="button" tabIndex={flipped ? -1 : 0}
                   onClick={() => setShowFullNumber((v) => !v)}
-                  className="p-1.5 rounded hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="-m-2 inline-flex h-11 w-11 items-center justify-center rounded hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   aria-label={showFullNumber ? 'Hide full account number' : 'Show full account number'}
                   aria-pressed={showFullNumber}>
                   <Icon d={showFullNumber ? EYE_OFF : EYE} />
@@ -93,7 +93,7 @@ export default function BankCard({
         </div>
       </div>
       <button type="button" onClick={() => setFlipped((v) => !v)} aria-pressed={flipped}
-        className="mt-2 inline-flex items-center gap-1.5 text-sm text-accent-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue rounded">
+        className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm text-accent-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded">
         <Icon d={FLIP} />
         {flipped ? 'Show card front' : 'Flip card to see CVV and PIN'}
       </button>

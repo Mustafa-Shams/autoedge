@@ -6,7 +6,8 @@
  * When VITE_CLOUDINARY_CLOUD_NAME is not set, falls back to a manual URL input
  * for development mode.
  */
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { Alert, Icons, LogoMark, Spinner } from '../../ui/kit';
 
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '';
 const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'autoedge_tradein';
@@ -113,74 +114,118 @@ export default function ImageUploader({ images = [], onChange, disabled = false 
   }, [images, onChange]);
 
   const canAddMore = images.length < MAX_PHOTOS;
+  const [dragging, setDragging] = useState(false);
+
+  // Phase 8 fixes: thumbnails preview from the chosen files (object URLs) instead of loading the uploaded URL
+  // (the dev placeholder URLs do not resolve). Display only; the upload code above is unchanged.
+  // New image URLs are matched in order to the files just chosen.
+  const pending = useRef([]);
+  const previewMap = useRef({}); // image URL -> object URL (source of truth; state below only re-renders)
+  const [previews, setPreviews] = useState({});
+  const [failed, setFailed] = useState({});
+  useEffect(() => {
+    const prev = previewMap.current;
+    const next = {};
+    for (const url of images) {
+      if (prev[url]) next[url] = prev[url];
+      else if (pending.current.length) next[url] = pending.current.shift();
+    }
+    for (const [key, obj] of Object.entries(prev)) {
+      if (!next[key]) URL.revokeObjectURL(obj);
+    }
+    previewMap.current = next;
+    setPreviews(next);
+  }, [images]);
+  useEffect(() => () => pending.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  const remember = (fileList) => {
+    pending.current.forEach((u) => URL.revokeObjectURL(u));
+    pending.current = Array.from(fileList || []).filter((f) => ACCEPTED_TYPES.includes(f.type) && f.size <= MAX_FILE_SIZE)
+      .slice(0, MAX_PHOTOS - images.length).map((f) => URL.createObjectURL(f));
+  };
+  const onChoose = (e) => { remember(e.target.files); handleFileSelect(e); };
+
+  // Phase 8: dropped files go through the same handleFileSelect (same checks, same upload code).
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragging(false);
+    if (uploading || disabled || !canAddMore) return;
+    remember(e.dataTransfer?.files);
+    handleFileSelect({ target: { files: e.dataTransfer?.files } });
+  };
 
   return (
-    <div>
+    <div className="space-y-3">
+      {/* Counter */}
+      <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+        <span className="ae-tabular font-semibold text-ink" aria-live="polite">{images.length} of {MAX_PHOTOS} photos</span>
+        <span className="text-xs text-ink-muted">At least {MIN_PHOTOS} · JPG, PNG or WebP · max 5MB each</span>
+      </p>
+
       {/* Thumbnails grid */}
       {images.length > 0 && (
-        <div className="grid grid-cols-4 gap-3 mb-3">
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {images.map((url, index) => (
-            <div
-              key={index}
-              className="relative aspect-square bg-bg-elevated border border-bg-border rounded-lg overflow-hidden group"
-            >
-              <img
-                src={url}
-                alt={`Trade-in photo ${index + 1}`}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.target.src = '';
-                  e.target.alt = 'Photo';
-                  e.target.className = 'w-full h-full bg-bg-elevated flex items-center justify-center';
-                }}
-              />
-              {/* Remove button */}
+            <li key={index} className="relative aspect-square overflow-hidden rounded-ae-sm border border-line bg-ink/[0.04]">
+              {failed[url] && !previews[url] ? (
+                <span className="flex h-full w-full flex-col items-center justify-center gap-1 bg-night text-night-muted">
+                  <span className="opacity-60"><LogoMark height={28} /></span>
+                  <span className="text-[11px]">Photo {index + 1}</span>
+                </span>
+              ) : (
+                <img
+                  src={previews[url] || url}
+                  alt={`Trade-in photo ${index + 1}`}
+                  className="h-full w-full object-cover"
+                  onError={() => setFailed((f) => ({ ...f, [url]: true }))}
+                />
+              )}
+              {/* Remove button (always visible, 44px target) */}
               {!disabled && (
                 <button
                   type="button"
                   onClick={() => handleRemove(index)}
-                  className="absolute top-1 right-1 w-5 h-5 bg-status-cancelled/90 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+                  className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center"
                   aria-label={`Remove photo ${index + 1}`}
                 >
-                  ×
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-paper text-ink shadow"><Icons.Close className="h-4 w-4" /></span>
                 </button>
               )}
               {/* Index badge */}
-              <span className="absolute bottom-1 left-1 text-[9px] px-1 py-0.5 bg-black/60 text-white rounded">
+              <span className="ae-tabular absolute bottom-1 left-1 rounded-ae-sm bg-night/80 px-1.5 py-0.5 text-[11px] text-white">
                 {index + 1}
               </span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
-      {/* Upload area */}
+      {/* Drop zone */}
       {canAddMore && !disabled && (
-        <label className="flex flex-col items-center justify-center border-2 border-dashed border-bg-border hover:border-accent-blue/40 rounded-xl p-6 cursor-pointer transition-colors">
+        <label
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-ae border-2 border-dashed p-8 text-center transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus ${
+            dragging ? 'border-accent bg-accent/[0.04]' : 'border-ink-muted/50 hover:border-ink'}`}
+        >
           <input
             ref={fileInputRef}
             type="file"
             multiple
             accept=".jpg,.jpeg,.png,.webp"
-            onChange={handleFileSelect}
-            className="hidden"
+            onChange={onChoose}
+            className="sr-only"
             disabled={uploading || disabled}
+            aria-label="Add trade-in photos"
           />
           {uploading ? (
-            <div className="flex items-center gap-2">
-              <div className="w-5 h-5 border-2 border-accent-blue/30 border-t-accent-blue rounded-full animate-spin" />
-              <span className="text-sm text-text-secondary">Uploading…</span>
-            </div>
+            <span className="flex items-center gap-2 text-sm text-ink-muted" role="status"><Spinner />Uploading…</span>
           ) : (
             <>
-              <svg className="w-8 h-8 text-text-muted mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
-              </svg>
-              <span className="text-sm text-text-secondary mb-1">
-                Click to upload photos
-              </span>
-              <span className="text-xs text-text-muted">
-                JPG, PNG, WebP • Max 5MB each • {images.length}/{MIN_PHOTOS} min, {images.length}/{MAX_PHOTOS} max
+              <Icons.Close className="mb-2 h-7 w-7 rotate-45 text-accent" />
+              <span className="text-sm font-semibold text-ink">Drop photos here or click to choose</span>
+              <span className="mt-1 text-xs text-ink-muted">
+                JPG, PNG, WebP • Max 5MB each • {images.length} of {MIN_PHOTOS} minimum, up to {MAX_PHOTOS}
               </span>
             </>
           )}
@@ -189,18 +234,16 @@ export default function ImageUploader({ images = [], onChange, disabled = false 
 
       {/* Validation message */}
       {images.length > 0 && images.length < MIN_PHOTOS && (
-        <p className="text-xs text-status-reserved mt-2">
+        <Alert tone="warning">
           {MIN_PHOTOS - images.length} more photo{MIN_PHOTOS - images.length !== 1 ? 's' : ''} required (minimum {MIN_PHOTOS})
-        </p>
+        </Alert>
       )}
 
-      {/* Error */}
-      {error && (
-        <p className="text-xs text-status-cancelled mt-2">{error}</p>
-      )}
+      {/* Error (names the file when one file is the problem) */}
+      {error && <Alert tone="error">{error}</Alert>}
 
-      {!CLOUD_NAME && (
-        <p className="text-[10px] text-text-muted mt-2 italic">
+      {import.meta.env.DEV && !CLOUD_NAME && (
+        <p className="text-xs italic text-ink-muted">
           Cloudinary not configured — using placeholder URLs for development
         </p>
       )}

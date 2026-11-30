@@ -1,4 +1,3 @@
-import ModalOverlay from '../../components/common/ModalOverlay';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import * as storeApi from '../../api/storeApi';
@@ -6,6 +5,9 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BackButton from '../../components/common/BackButton';
+import { Alert, Input, Modal, SlantButton } from '../../ui/kit';
+
+const CARD_LINK = 'ae-link inline-flex min-h-[44px] items-center font-semibold';
 
 export default function GaragePage() {
   const [cars, setCars] = useState([]);
@@ -121,33 +123,23 @@ export default function GaragePage() {
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="ae-page-head">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">My Garage</h1>
+          <h1>My Garage</h1>
           <p className="text-sm text-text-secondary mt-1">
             Manage your vehicles. You need at least one car to book a service.
           </p>
         </div>
-        <button
-          onClick={openAdd}
-          className="px-4 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          Add Vehicle
-        </button>
+        <div><SlantButton onClick={openAdd}>Add Vehicle</SlantButton></div>
       </div>
 
       {/* Error banner */}
       {error && (
-        <div className="mb-4 p-3 bg-status-cancelled/10 border border-status-cancelled/20 rounded-lg text-sm text-status-cancelled">
-          {error}
-        </div>
+        <Alert tone="error" className="mb-4" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchCars()}>Retry</button>}>{error}</Alert>
       )}
 
-      {/* Cars list */}
-      {cars.length === 0 ? (
+      {/* Cars list (a failed load shows only the error Alert above) */}
+      {error && cars.length === 0 ? null : cars.length === 0 ? (
         <EmptyState
           icon={
             <svg className="w-16 h-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
@@ -164,7 +156,7 @@ export default function GaragePage() {
           {cars.map((car) => (
             <div
               key={car.cv_id}
-              className="bg-bg-card border border-bg-border rounded-xl p-5 hover:border-accent-blue/30 transition-colors"
+              className="bg-bg-card border border-bg-border rounded-ae p-5 hover:border-accent-blue/30 transition-colors"
             >
               {/* Car icon */}
               <div className="flex items-start justify-between mb-3">
@@ -211,24 +203,24 @@ export default function GaragePage() {
               )}
 
               <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                {car.traded_in ? <span>Traded in</span> : <Link className="text-accent-blue underline" to={`/account/service-bookings/new?car=${car.cv_id}`}>Book service</Link>}
-                <Link className="text-accent-blue underline" to={`/account/service-bookings?car=${car.cv_id}`}>Service history</Link>
-                {car.deal_id && <Link className="underline" to={`/account/deals/${car.deal_id}`}>Deal #{car.deal_id}</Link>}
-                {car.source_sale_id && <Link className="text-accent-blue underline" to={`/account/purchases#sale-${car.source_sale_id}`}>Purchase receipt</Link>}
+                {car.traded_in ? <span className="inline-flex min-h-[44px] items-center text-ink-muted">Traded in</span> : <Link className={CARD_LINK} to={`/account/service-bookings/new?car=${car.cv_id}`}>Book service</Link>}
+                <Link className={CARD_LINK} to={`/account/service-bookings?car=${car.cv_id}`}>Service history</Link>
+                {car.deal_id && <Link className={CARD_LINK} to={`/account/deals/${car.deal_id}`}>Deal #{car.deal_id}</Link>}
+                {car.source_sale_id && <Link className={CARD_LINK} to={`/account/purchases#sale-${car.source_sale_id}`}>Purchase receipt</Link>}
               </div>
               {/* Actions */}
               <div className="mt-4 flex items-center gap-2">
                 <button
                   disabled={car.traded_in}
                   onClick={() => openEdit(car)}
-                  className="flex-1 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-elevated hover:bg-bg-border rounded-lg transition-colors"
+                  className="flex-1 min-h-[44px] text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-elevated hover:bg-bg-border rounded-lg transition-colors"
                 >
                   Edit
                 </button>
                 <button
                   onClick={() => setDeleteTarget(car)}
                   disabled={car.has_history || car.traded_in}
-                  className="flex-1 py-1.5 text-xs font-medium text-status-cancelled hover:text-status-cancelled/80 bg-status-cancelled/10 hover:bg-status-cancelled/20 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] text-xs font-medium text-status-cancelled hover:text-status-cancelled/80 bg-status-cancelled/10 hover:bg-status-cancelled/20 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   title={car.has_history || car.traded_in ? 'Kept for purchase, trade-in or service history' : 'Remove vehicle'}
                 >
                   Remove
@@ -239,135 +231,34 @@ export default function GaragePage() {
         </div>
       )}
 
-      {/* Add / Edit Modal */}
-      {showModal && (
-        <ModalOverlay onDismiss={() => setShowModal(false)} aria-label={editingCar ? "Edit vehicle" : "Add vehicle"}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}
-        >
-          <div className="bg-bg-card border border-bg-border rounded-2xl shadow-2xl max-w-md w-full">
-            <form onSubmit={handleSubmit}>
-              <div className="flex items-center justify-between p-6 border-b border-bg-border">
-                <h2 className="text-lg font-bold text-text-primary">
-                  {editingCar ? 'Edit Vehicle' : 'Add Vehicle'}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="w-8 h-8 flex items-center justify-center text-text-muted hover:text-text-primary rounded-lg hover:bg-bg-elevated transition-colors"
-                >
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              <div className="p-6 space-y-4">
-                {/* Make */}
-                <div>
-                  <label htmlFor="garagepage-make" className="block text-sm font-medium text-text-secondary mb-1">Make *</label>
-                  <input id="garagepage-make"
-                    type="text"
-                    value={form.make}
-                    onChange={(e) => setForm(f => ({ ...f, make: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
-                    placeholder="e.g. Toyota"
-                    required
-                  />
-                </div>
-
-                {/* Model */}
-                <div>
-                  <label htmlFor="garagepage-model" className="block text-sm font-medium text-text-secondary mb-1">Model *</label>
-                  <input id="garagepage-model"
-                    type="text"
-                    value={form.model}
-                    onChange={(e) => setForm(f => ({ ...f, model: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
-                    placeholder="e.g. Corolla"
-                    required
-                  />
-                </div>
-
-                {/* Year */}
-                <div>
-                  <label htmlFor="garagepage-year" className="block text-sm font-medium text-text-secondary mb-1">Year *</label>
-                  <input id="garagepage-year"
-                    type="number"
-                    value={form.year}
-                    onChange={(e) => setForm(f => ({ ...f, year: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
-                    placeholder="e.g. 2022"
-                    min="1900"
-                    max="2030"
-                    required
-                  />
-                </div>
-
-                {/* Color */}
-                <div>
-                  <label htmlFor="garagepage-color" className="block text-sm font-medium text-text-secondary mb-1">Color</label>
-                  <input id="garagepage-color"
-                    type="text"
-                    value={form.color}
-                    onChange={(e) => setForm(f => ({ ...f, color: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
-                    placeholder="e.g. Silver"
-                  />
-                </div>
-
-                {/* Plate Number */}
-                <div>
-                  <label htmlFor="garagepage-plate-number" className="block text-sm font-medium text-text-secondary mb-1">Plate Number</label>
-                  <input id="garagepage-plate-number"
-                    type="text"
-                    value={form.plate_number}
-                    onChange={(e) => setForm(f => ({ ...f, plate_number: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
-                    placeholder="e.g. ABC-1234"
-                  />
-                </div>
-
-                {/* VIN */}
-                <div>
-                  <label htmlFor="garagepage-vin-number" className="block text-sm font-medium text-text-secondary mb-1">VIN Number</label>
-                  <input id="garagepage-vin-number"
-                    type="text"
-                    readOnly={Boolean(editingCar?.source_sale_id && editingCar.vin_number)}
-                    value={form.vin_number}
-                    onChange={(e) => setForm(f => ({ ...f, vin_number: e.target.value }))}
-                    className="w-full px-3 py-2 bg-bg-elevated border border-bg-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-accent-blue placeholder:text-text-muted"
-                    placeholder="e.g. 1HGBH41JXMN109186"
-                    maxLength={30}
-                  />
-                </div>
-
-                {formError && (
-                  <p className="text-sm text-status-cancelled">{formError}</p>
-                )}
-              </div>
-
-              <div className="flex items-center gap-3 p-6 border-t border-bg-border">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="flex-1 py-2.5 text-sm font-medium text-text-secondary hover:text-text-primary bg-bg-elevated hover:bg-bg-border rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex-1 py-2.5 text-sm font-semibold text-white bg-accent-blue-strong hover:bg-accent-blue-strong-hover rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {saving && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
-                  {editingCar ? 'Save Changes' : 'Add Vehicle'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </ModalOverlay>
-      )}
+      {/* Add / Edit dialog (kit Modal) */}
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editingCar ? 'Edit Vehicle' : 'Add Vehicle'} eyebrow="Garage"
+        size="md" onSubmit={handleSubmit} dismissible={!saving} escClose={!saving}
+        footer={(
+          <>
+            <SlantButton variant="outline" arrow={false} onClick={() => setShowModal(false)}>Cancel</SlantButton>
+            <SlantButton type="submit" loading={saving} loadingLabel="Saving…">{editingCar ? 'Save Changes' : 'Add Vehicle'}</SlantButton>
+          </>
+        )}>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Input id="garagepage-make" label="Make" required value={form.make} placeholder="e.g. Toyota"
+            onChange={(e) => setForm((f) => ({ ...f, make: e.target.value }))} />
+          <Input id="garagepage-model" label="Model" required value={form.model} placeholder="e.g. Corolla"
+            onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))} />
+          <Input id="garagepage-year" type="number" label="Year" required value={form.year} placeholder="e.g. 2022" min="1900" max="2030"
+            onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))}
+            error={formError.startsWith('Please enter a valid year') ? formError : undefined} />
+          <Input id="garagepage-color" label="Colour" optional value={form.color} placeholder="e.g. Silver"
+            onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))} />
+          <Input id="garagepage-plate-number" label="Plate Number" optional value={form.plate_number} placeholder="e.g. ABC-1234"
+            onChange={(e) => setForm((f) => ({ ...f, plate_number: e.target.value }))} />
+          <Input id="garagepage-vin-number" label="VIN Number" optional value={form.vin_number} placeholder="e.g. 1HGBH41JXMN109186" maxLength={30}
+            readOnly={Boolean(editingCar?.source_sale_id && editingCar.vin_number)}
+            hint={editingCar?.source_sale_id && editingCar.vin_number ? 'Set from your purchase; it cannot be changed.' : undefined}
+            onChange={(e) => setForm((f) => ({ ...f, vin_number: e.target.value }))} />
+        </div>
+        {formError && !formError.startsWith('Please enter a valid year') && <Alert tone="error" className="mt-5">{formError}</Alert>}
+      </Modal>
 
       {/* Delete confirmation */}
       <ConfirmDialog

@@ -1,38 +1,46 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import ErrorBoundary from "../components/common/ErrorBoundary";
 import PageWrapper from "../components/layout/PageWrapper";
 import ProtectedRoute from "./ProtectedRoute";
 import { useAuth } from "../hooks/useAuth";
 import { staffHome } from "../utils/staffAccess";
+
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
 import LoginPage from "../pages/auth/LoginPage";
-import DashboardPage from "../pages/dashboard/DashboardPage";
-import TodayPage from "../pages/dashboard/TodayPage";
-import VehiclesPage from "../pages/vehicles/VehiclesPage";
-import VehicleDetailPage from "../pages/vehicles/VehicleDetailPage";
-import VehicleFormPage from "../pages/vehicles/VehicleFormPage";
-import CustomersPage from "../pages/customers/CustomersPage";
-import CustomerFormPage from "../pages/customers/CustomerFormPage";
-import TestDrivesPage from "../pages/testdrives/TestDrivesPage";
-import TestDriveFormPage from "../pages/testdrives/TestDriveFormPage";
-import DealsPage from "../pages/sales/DealsPage";
-import SalesPage from "../pages/sales/SalesPage";
-import SaleFormPage from "../pages/sales/SaleFormPage";
-import ServicePage from "../pages/service/ServicePage";
-import ServiceFormPage from "../pages/service/ServiceFormPage";
-import CommissionsPage from "../pages/commissions/CommissionsPage";
-import EnquiriesPage from "../pages/enquiries/EnquiriesPage";
-import EnquiryThreadPage from "../pages/enquiries/EnquiryThreadPage";
-import RestockPriorityPage from "../pages/restock/RestockPriorityPage";
-import ReviewModerationPage from "../pages/reviews/ReviewModerationPage";
-import TradeInsStaffPage from "../pages/tradeins/TradeInsPage";
-import ServiceBookingsStaffPage from "../pages/servicebookings/ServiceBookingsStaffPage";
-import EmailLogPage from "../pages/emaillog/EmailLogPage";
-import ReservationsStaffPage from "../pages/reservations/ReservationsStaffPage";
-import StaffPage from "../pages/staff/StaffPage";
-import StaffDetailPage from "../pages/staff/StaffDetailPage";
-import StaffFormPage from "../pages/staff/StaffFormPage";
-import TechnicianDetailPage from "../pages/staff/TechnicianDetailPage";
+const DashboardPage = lazy(() => import("../pages/dashboard/DashboardPage"));
+const AccessUnavailablePage = lazy(() => import("../pages/access/AccessUnavailablePage"));
+const TodayPage = lazy(() => import("../pages/dashboard/TodayPage"));
+const VehiclesPage = lazy(() => import("../pages/vehicles/VehiclesPage"));
+const VehicleDetailPage = lazy(() => import("../pages/vehicles/VehicleDetailPage"));
+const VehicleFormPage = lazy(() => import("../pages/vehicles/VehicleFormPage"));
+const CustomersPage = lazy(() => import("../pages/customers/CustomersPage"));
+const CustomerFormPage = lazy(() => import("../pages/customers/CustomerFormPage"));
+const TestDrivesPage = lazy(() => import("../pages/testdrives/TestDrivesPage"));
+const TestDriveFormPage = lazy(() => import("../pages/testdrives/TestDriveFormPage"));
+const DealsPage = lazy(() => import("../pages/sales/DealsPage"));
+const SalesPage = lazy(() => import("../pages/sales/SalesPage"));
+const SaleFormPage = lazy(() => import("../pages/sales/SaleFormPage"));
+const ServicePage = lazy(() => import("../pages/service/ServicePage"));
+const ServiceFormPage = lazy(() => import("../pages/service/ServiceFormPage"));
+const CommissionsPage = lazy(() => import("../pages/commissions/CommissionsPage"));
+const EnquiriesPage = lazy(() => import("../pages/enquiries/EnquiriesPage"));
+const EnquiryThreadPage = lazy(() => import("../pages/enquiries/EnquiryThreadPage"));
+const RestockPriorityPage = lazy(() => import("../pages/restock/RestockPriorityPage"));
+const ReviewModerationPage = lazy(() => import("../pages/reviews/ReviewModerationPage"));
+const TradeInsStaffPage = lazy(() => import("../pages/tradeins/TradeInsPage"));
+const ServiceBookingsStaffPage = lazy(() => import("../pages/servicebookings/ServiceBookingsStaffPage"));
+const EmailLogPage = lazy(() => import("../pages/emaillog/EmailLogPage"));
+const ReservationsStaffPage = lazy(() => import("../pages/reservations/ReservationsStaffPage"));
+const StaffPage = lazy(() => import("../pages/staff/StaffPage"));
+const StaffDetailPage = lazy(() => import("../pages/staff/StaffDetailPage"));
+const StaffFormPage = lazy(() => import("../pages/staff/StaffFormPage"));
+const TechnicianDetailPage = lazy(() => import("../pages/staff/TechnicianDetailPage"));
+
+// Phase 10: every staff page is its own chunk (route-level code splitting); PageWrapper shows the loading
+// skeleton while a page chunk loads. Login and change password stay in the main bundle.
+// Dev-only component gallery. import.meta.env.DEV is false in production builds, so this import is removed.
+const UiGallery = import.meta.env.DEV ? lazy(() => import("../dev/UiGallery")) : null;
 
 const ALL_ROLES = ["manager", "sales_executive", "technician", "receptionist"];
 const MANAGER = ["manager"];
@@ -84,11 +92,12 @@ export default function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        {UiGallery && <Route path="/__ui" element={<Suspense fallback={null}><UiGallery /></Suspense>} />}
         <Route path="/login" element={<ErrorBoundary><LoginPage /></ErrorBoundary>} />
         <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
           <Route path="/change-password" element={<ErrorBoundary><ChangePasswordPage /></ErrorBoundary>} />
           <Route element={<PageWrapper />}>
-            <Route path="/access-unavailable" element={<h1 className="text-xl text-text-primary">No staff modules are available for your account.</h1>} />
+            <Route path="/access-unavailable" element={<AccessUnavailablePage />} />
             <Route path="/" element={<StaffHome />} />
             <Route path="/today" element={<TodayPage />} />
             {staffRoutes.map(([path, Page, roles, module, write]) => (

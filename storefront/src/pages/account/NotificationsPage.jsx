@@ -8,20 +8,11 @@ import { getNotifications, markRead, markAllRead } from '../../api/storeApi';
 import { useNotifications } from '../../contexts/NotificationContext';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
-import { formatRelativeTime } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
+import { formatAccountDateTime, formatAccountRelative } from '../../utils/accountDates';
+import NotificationIcon from '../../components/account/NotificationIcon';
+import { Alert } from '../../ui/kit';
 
-const TYPE_ICONS = {
-  reservation: '🔒',
-  test_drive: '🚗',
-  enquiry: '💬',
-  trade_in: '🔄',
-  restock: '📦',
-  service: '🔧',
-  review: '⭐',
-  welcome: '👋',
-  system: 'ℹ️',
-};
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
@@ -34,6 +25,7 @@ export default function NotificationsPage() {
 
   const pageSize = 20;
 
+  const [loadError, setLoadError] = useState('');
   const fetchNotifications = async (p = 1) => {
     try {
       setLoading(true);
@@ -45,8 +37,9 @@ export default function NotificationsPage() {
       }
       setTotal(res.data.total);
       setPage(p);
+      setLoadError('');
     } catch {
-      // silently fail
+      setLoadError('Your notifications could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -100,7 +93,7 @@ export default function NotificationsPage() {
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary mb-1">Notifications</h1>
+          <h1 className="mb-1">Notifications</h1>
           <p className="text-text-secondary text-sm">
             {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
           </p>
@@ -109,14 +102,16 @@ export default function NotificationsPage() {
           <button
             onClick={handleMarkAllRead}
             disabled={markingAll}
-            className="text-sm text-accent-blue hover:text-accent-blue-hover transition-colors disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center text-sm text-accent-blue hover:text-accent-blue-hover transition-colors disabled:opacity-50"
           >
             {markingAll ? 'Marking…' : 'Mark all as read'}
           </button>
         )}
       </div>
 
-      {notifications.length === 0 ? (
+      {loadError && notifications.length === 0 ? (
+        <Alert tone="error" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchNotifications(1)}>Retry</button>}>{loadError}</Alert>
+      ) : notifications.length === 0 ? (
         <EmptyState
           title="No notifications"
           description="You'll receive notifications about your reservations, test drives, and more."
@@ -132,30 +127,30 @@ export default function NotificationsPage() {
             <button
               key={n.notification_id}
               onClick={() => handleClick(n)}
-              className={`w-full text-left bg-bg-card border rounded-xl p-4 transition-colors hover:bg-bg-elevated/50 ${
-                n.is_read ? 'border-bg-border' : 'border-accent-blue/30 bg-accent-blue/5'
+              className={`w-full text-left rounded-ae border p-4 transition-colors hover:border-ink ${
+                n.is_read ? 'border-line bg-paper' : 'border-accent/40 bg-accent/[0.03]'
               }`}
             >
               <div className="flex items-start gap-3">
                 {/* Icon */}
-                <span className="text-xl flex-shrink-0 mt-0.5">
-                  {TYPE_ICONS[n.type] || TYPE_ICONS.system}
-                </span>
+                <NotificationIcon type={n.type} />
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className={`text-sm font-medium truncate ${n.is_read ? 'text-text-secondary' : 'text-text-primary'}`}>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className={`text-sm font-medium ${n.is_read ? 'text-text-secondary' : 'text-text-primary'}`}>
                       {n.title}
                     </h3>
                     {!n.is_read && (
-                      <span className="w-2 h-2 bg-accent-blue-strong rounded-full flex-shrink-0" />
+                      <span className="ae-label inline-flex shrink-0 items-center gap-1 text-accent">
+                        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />Unread
+                      </span>
                     )}
                   </div>
                   <p className={`text-xs mt-0.5 line-clamp-2 ${n.is_read ? 'text-text-muted' : 'text-text-secondary'}`}>
                     {n.message}
                   </p>
                   <p className="text-[10px] text-text-muted mt-1">
-                    {formatRelativeTime(n.created_at)}
+                    <time dateTime={n.created_at}>{formatAccountDateTime(n.created_at)}</time> · {formatAccountRelative(n.created_at)}
                   </p>
                 </div>
                 {/* Arrow if has link */}

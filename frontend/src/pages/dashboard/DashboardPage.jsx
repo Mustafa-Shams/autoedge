@@ -5,141 +5,109 @@ import {
 } from "lucide-react";
 import axios from "../../api/axiosInstance";
 import SalesBarChart from "../../components/charts/SalesBarChart";
+import { revenueChartState } from "../../components/charts/revenueChart";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
-import { formatCurrency } from "../../utils/formatters";
+import EmptyState from "../../components/common/EmptyState";
+import ErrorState from "../../components/common/ErrorState";
+import PageHeader from "../../components/common/PageHeader";
+import { Skeleton, StatCard } from "../../ui/kit";
+import { formatCurrency, formatCurrencyWhole } from "../../utils/formatters";
 
-function StatCard({ icon: Icon, label, value, color = "text-accent-blue" }) {
+function Widget({ title, children }) {
   return (
-    <div className="bg-bg-card border border-bg-border rounded-xl p-5 flex items-center gap-4">
-      <div className={`p-3 rounded-xl bg-bg-elevated ${color}`}>
-        <Icon className="w-5 h-5" />
-      </div>
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{label}</p>
-        <p className="text-2xl font-bold text-text-primary mt-0.5">{value}</p>
-      </div>
-    </div>
+    <section aria-label={title} className="rounded-ae border border-line bg-surface p-5">
+      <h2 className="ae-display mb-4 text-xl uppercase text-ink">{title}</h2>
+      {children}
+    </section>
   );
 }
 
 export default function DashboardPage() {
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const stats = useQuery({
     queryKey: ["dashboard-stats"],
     queryFn: () => axios.get("/api/v1/dashboard/stats").then((r) => r.data),
   });
-
-  const { data: monthly = [], isLoading: monthlyLoading } = useQuery({
+  const monthly = useQuery({
     queryKey: ["dashboard-monthly"],
     queryFn: () => axios.get("/api/v1/dashboard/monthly").then((r) => r.data),
   });
-
-  const { data: topStaff = [], isLoading: staffLoading } = useQuery({
+  const topStaff = useQuery({
     queryKey: ["dashboard-top-staff"],
     queryFn: () => axios.get("/api/v1/dashboard/top-staff").then((r) => r.data),
   });
-
-  if (statsLoading) return <LoadingSpinner />;
+  const s = stats.data;
+  const monthlyData = monthly.data ?? [];
+  const staffData = topStaff.data ?? [];
 
   return (
+    <div className="space-y-8">
+      <PageHeader eyebrow="Administration" title="Dashboard" description="Showroom performance overview" />
 
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold text-text-primary">Dashboard</h2>
-          <p className="text-sm text-text-secondary mt-0.5">Showroom performance overview</p>
+      {/* KPI cards */}
+      {stats.isPending ? (
+        <div role="status" aria-label="Loading figures" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-ae" />)}
         </div>
+      ) : stats.isError ? (
+        <ErrorState message="The dashboard figures could not load." onRetry={() => stats.refetch()} />
+      ) : (
+        <>
+          <section aria-label="Showroom figures" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <StatCard icon={Car} label="Vehicle listings" value={s?.total_vehicles ?? 0} />
+            <StatCard icon={Layers} label="Units in stock" value={s?.units_in_stock ?? 0} tone="info" />
+            <StatCard icon={CheckCircle} label="Available" value={s?.available_vehicles ?? 0} tone="success" />
+            <StatCard icon={TrendingUp} label="Sold this month" value={s?.sold_this_month ?? 0} tone="accent" />
+            <StatCard icon={DollarSign} label="Revenue (month)" value={formatCurrencyWhole(s?.total_revenue_this_month ?? 0)} tone="success" />
+            <StatCard icon={Wrench} label="Pending service" value={s?.pending_service_jobs ?? 0} tone="warning" />
+          </section>
 
-        {/* Original KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          <StatCard icon={Car} label="Vehicle Listings" value={stats?.total_vehicles ?? 0} />
-          <StatCard icon={Layers} label="Units in Stock" value={stats?.units_in_stock ?? 0} color="text-teal-400" />
-          <StatCard icon={CheckCircle} label="Available" value={stats?.available_vehicles ?? 0} color="text-status-available" />
-          <StatCard icon={TrendingUp} label="Sold This Month" value={stats?.sold_this_month ?? 0} color="text-status-sold" />
-          <StatCard
-            icon={DollarSign}
-            label="Revenue (Month)"
-            value={formatCurrency(stats?.total_revenue_this_month ?? 0)}
-            color="text-status-available"
-          />
-          <StatCard icon={Wrench} label="Pending Service" value={stats?.pending_service_jobs ?? 0} color="text-status-reserved" />
-        </div>
+          <section aria-labelledby="storefront-title">
+            <h2 id="storefront-title" className="ae-label mb-3 text-ink-muted">Storefront activity</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard icon={Bookmark} label="Active reservations" value={s?.active_reservations ?? 0} />
+              <StatCard icon={CalendarCheck} label="Pending test drive requests" value={s?.pending_test_drive_requests ?? 0} tone="info" />
+              <StatCard icon={MessageSquare} label="Open enquiries" value={s?.open_enquiries ?? 0} tone="info" />
+              <StatCard icon={PackageX} label="Out-of-stock with requests" value={s?.out_of_stock_with_requests ?? 0} tone="danger" />
+            </div>
+          </section>
+        </>
+      )}
 
-        {/* P46: Storefront KPI Cards */}
-        <div>
-          <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-3">
-            Storefront Activity
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              icon={Bookmark}
-              label="Active Reservations"
-              value={stats?.active_reservations ?? 0}
-              color="text-accent-blue"
-            />
-            <StatCard
-              icon={CalendarCheck}
-              label="Pending Test Drive Requests"
-              value={stats?.pending_test_drive_requests ?? 0}
-              color="text-yellow-400"
-            />
-            <StatCard
-              icon={MessageSquare}
-              label="Open Enquiries"
-              value={stats?.open_enquiries ?? 0}
-              color="text-purple-400"
-            />
-            <StatCard
-              icon={PackageX}
-              label="Out-of-Stock with Requests"
-              value={stats?.out_of_stock_with_requests ?? 0}
-              color="text-status-cancelled"
-            />
-          </div>
-        </div>
+      {/* Charts row */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Widget title="Monthly revenue">
+          {{
+            loading: <div role="status" className="h-[280px]"><span className="sr-only">Loading monthly revenue…</span><Skeleton className="h-full w-full" /></div>,
+            error: <ErrorState message="Monthly revenue could not load." onRetry={() => monthly.refetch()} />,
+            empty: <EmptyState compact title="No revenue yet" message="Completed sales appear here by month." />,
+            chart: <SalesBarChart data={monthlyData} />,
+          }[revenueChartState(monthly)]}
+        </Widget>
 
-        {/* Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Monthly Revenue Chart */}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-5">
-            <h3 className="text-lg font-semibold text-text-primary mb-4">Monthly Revenue</h3>
-            {monthlyLoading ? (
-              <LoadingSpinner message="Loading chart..." />
-            ) : monthly.length === 0 ? (
-              <p className="text-sm text-text-muted py-8 text-center">No sales data yet.</p>
-            ) : (
-              <SalesBarChart data={monthly} />
-            )}
-          </div>
-
-          {/* Top Staff Table */}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-5">
-            <h3 className="text-lg font-semibold text-text-primary mb-4">Top Sales Staff</h3>
-            {staffLoading ? (
-              <LoadingSpinner message="Loading..." />
-            ) : topStaff.length === 0 ? (
-              <p className="text-sm text-text-muted py-8 text-center">No sales recorded yet.</p>
-            ) : (
-              <div className="space-y-3">
-                {topStaff.map((s, i) => (
-                  <div key={s.staff_id} className="flex items-center justify-between py-2 border-b border-bg-border last:border-0">
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-full bg-accent-blue/20 flex items-center justify-center">
-                        <span className="text-xs font-bold text-accent-blue">#{i + 1}</span>
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-text-primary">{s.staff_name}</p>
-                        <p className="text-xs text-text-muted">{s.total_sales} sale{s.total_sales !== 1 ? "s" : ""}</p>
-                      </div>
-                    </div>
-                    <span className="text-sm font-semibold text-status-available">
-                      {formatCurrency(s.total_commission)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <Widget title="Top sales staff">
+          {topStaff.isPending ? <LoadingSpinner inline message="Loading..." />
+            : topStaff.isError ? <ErrorState message="Top sales staff could not load." onRetry={() => topStaff.refetch()} />
+              : staffData.length === 0 ? <EmptyState compact title="No sales recorded yet" message="Staff appear here after their first sale." />
+                : (
+                  <ol className="divide-y divide-line">
+                    {staffData.map((st, i) => (
+                      <li key={st.staff_id} className="flex items-center justify-between gap-4 py-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="ae-display flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-night text-sm text-white" style={{ fontVariantNumeric: "lining-nums" }}>
+                            <span className="sr-only">Rank </span>{i + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-ink">{st.staff_name}</p>
+                            <p className="text-xs text-ink-muted">{st.total_sales} sale{st.total_sales !== 1 ? "s" : ""}</p>
+                          </div>
+                        </div>
+                        <span className="ae-tabular text-sm font-semibold text-ink">{formatCurrency(st.total_commission)}<span className="sr-only"> commission</span></span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+        </Widget>
       </div>
-
+    </div>
   );
 }

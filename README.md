@@ -707,6 +707,14 @@ Auto Edge Car Showroom/
 
 ---
 
+## Design
+
+The 2026 UI overhaul gives both apps one light design system (shared tokens and UI kit in `packages/`, copied into each app by `node packages/sync.mjs`). See `docs/UI_ORGANISATION.md` for how the UI is organised and `docs/UI_SPEC.md` for the full specification.
+
+Design inspiration: formulaauto.dk (layout and animation ideas only; no assets, logos, names, photos or text were copied).
+
+---
+
 ## License
 
 This project was built for a Database Systems course and is not intended for production use.

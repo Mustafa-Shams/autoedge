@@ -1,91 +1,52 @@
 /**
- * StatusBadge — styled badge for various entity statuses.
- * Colours follow the design tokens (Article XVII).
+ * StatusBadge — badge for entity statuses (reservations, test drives, enquiries, trade-ins, bookings, …).
+ * Phase 8: kit Badge on the light theme. Every status shows an icon plus its text, so it never depends on colour.
+ * Same props and the same status names as before (unknown statuses fall back to neutral with an info icon).
  */
+import { Badge, Icons } from '../../ui/kit';
 
-const STATUS_STYLES = {
-  // Reservations
-  Active: 'bg-status-reserved/20 text-status-reserved',
-  Expired: 'bg-status-cancelled/20 text-status-cancelled',
-  Cancelled: 'bg-status-cancelled/20 text-status-cancelled',
-  Converted: 'bg-status-sold/20 text-status-sold',
-
-  // Test Drives
-  Requested: 'bg-status-reserved/20 text-status-reserved',
-  Confirmed: 'bg-accent-blue/20 text-accent-blue',
-  Scheduled: 'bg-status-scheduled/20 text-status-scheduled',
-  Completed: 'bg-status-available/20 text-status-available',
-  Declined: 'bg-status-cancelled/20 text-status-cancelled',
-  'No-show': 'bg-text-muted/20 text-text-muted',
-
-  // Enquiries
-  Open: 'bg-status-reserved/20 text-status-reserved',
-  Replied: 'bg-accent-blue/20 text-accent-blue',
-  Closed: 'bg-text-muted/20 text-text-muted',
-
-  // Trade-ins
-  Submitted: 'bg-status-reserved/20 text-status-reserved',
-  'Under Review': 'bg-accent-blue/20 text-accent-blue',
-  'Offer Made': 'bg-status-sold/20 text-status-sold',
-  Accepted: 'bg-status-available/20 text-status-available',
-  Rejected: 'bg-status-cancelled/20 text-status-cancelled',
-  Used: 'bg-status-available/20 text-status-available',
-
-  // Service Bookings
-  Booked: 'bg-status-reserved/20 text-status-reserved',
-  Pending: 'bg-status-reserved/20 text-status-reserved',
-  'In Progress': 'bg-accent-blue/20 text-accent-blue',
-
-  // Restock Requests
-  Fulfilled: 'bg-status-available/20 text-status-available',
-  Withdrawn: 'bg-text-muted/20 text-text-muted',
-
-  // Reviews
-  Visible: 'bg-status-available/20 text-status-available',
-  Hidden: 'bg-status-cancelled/20 text-status-cancelled',
-
-  // Vehicles
-  Available: 'bg-status-available/20 text-status-available',
-  Reserved: 'bg-status-reserved/20 text-status-reserved',
-  Sold: 'bg-status-sold/20 text-status-sold',
-
-  // Bank transactions
-  deposit: 'bg-status-available/20 text-status-available',
-  reservation_hold: 'bg-status-reserved/20 text-status-reserved',
-  reservation_refund: 'bg-accent-blue/20 text-accent-blue',
-  top_up: 'bg-status-available/20 text-status-available',
-  service_fee: 'bg-status-sold/20 text-status-sold',
-  service_refund: 'bg-accent-blue/20 text-accent-blue',
-  trade_in_credit: 'bg-status-available/20 text-status-available',
-
-  // Stock
-  'In Stock': 'bg-status-available/20 text-status-available',
-  'Out of Stock': 'bg-status-cancelled/20 text-status-cancelled',
-  'Low Stock': 'bg-status-reserved/20 text-status-reserved',
-
-  // Published
-  Published: 'bg-status-available/20 text-status-available',
-  Unpublished: 'bg-text-muted/20 text-text-muted',
+const T = {
+  wait: { tone: 'warning', icon: Icons.Clock },
+  info: { tone: 'info', icon: Icons.Info },
+  good: { tone: 'success', icon: Icons.Check },
+  bad: { tone: 'danger', icon: Icons.Alert },
+  stop: { tone: 'neutral', icon: Icons.Close },
+  star: { tone: 'accent', icon: Icons.Star },
 };
 
-const DEFAULT_STYLE = 'bg-bg-border/40 text-text-secondary';
+const STATUS = {
+  // Reservations
+  Active: T.wait, Expired: T.bad, Cancelled: T.bad, Converted: T.good,
+  // Test drives
+  Requested: T.wait, Confirmed: T.info, Scheduled: T.info, Completed: T.good, Declined: T.bad, 'No-show': T.stop,
+  // Enquiries
+  Open: T.wait, Replied: T.info, Answered: T.info, Closed: T.stop,
+  // Trade-ins
+  Submitted: T.wait, 'Under Review': T.info, 'Offer Made': T.star, Accepted: T.good, Rejected: T.bad, Used: T.good,
+  // Service bookings
+  Booked: T.wait, Pending: T.wait, 'In Progress': T.info,
+  // Restock requests
+  Fulfilled: T.good, Withdrawn: T.stop,
+  // Reviews
+  Visible: T.good, Hidden: T.bad,
+  // Vehicles
+  Available: T.good, Reserved: T.wait, Sold: T.star,
+  // Bank transactions
+  deposit: T.good, reservation_hold: T.wait, reservation_refund: T.info, top_up: T.good, service_fee: T.star,
+  service_refund: T.info, trade_in_credit: T.good,
+  // Stock
+  'In Stock': T.good, 'Out of Stock': T.bad, 'Low Stock': T.wait,
+  // Published
+  Published: T.good, Unpublished: T.stop,
+};
 
-export default function StatusBadge({ status, size = 'sm', className = '' }) {
+export default function StatusBadge({ status, className = '' }) {
   if (!status) return null;
-
-  const sizeClasses = {
-    xs: 'text-[10px] px-1.5 py-0.5',
-    sm: 'text-xs px-2 py-0.5',
-    md: 'text-sm px-3 py-1',
-  };
-
-  const style = STATUS_STYLES[status] || DEFAULT_STYLE;
-
+  const s = STATUS[status] || { tone: 'neutral', icon: Icons.Info };
+  const Icon = s.icon;
   return (
-    <span
-      className={`inline-flex items-center font-medium rounded-full whitespace-nowrap ${sizeClasses[size] || sizeClasses.sm} ${style} ${className}`}
-    >
-      {status}
-    </span>
+    <Badge tone={s.tone} icon={false} className={`whitespace-nowrap ${className}`}>
+      <Icon className="h-3 w-3 shrink-0" />{status}
+    </Badge>
   );
 }

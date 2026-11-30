@@ -1,16 +1,22 @@
 /**
  * ServiceInfoPage — service types, technicians, "Book a service" CTA.
  * Spec 11.2 — uses /public/service-types and /public/technicians.
+ * Phase 7: page-title band, service cards (real prices from the API only), technician cards, a night CTA band.
+ * Booking itself is the account page /account/service-bookings/new (login required, unchanged).
  */
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getServiceTypes, getTechnicians } from '../../api/publicApi';
-import ImageWithFallback from '../../components/common/ImageWithFallback';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { formatPrice } from '../../utils/formatters';
-import BackButton from '../../components/common/BackButton';
+import PageHeader from '../../components/layout/PageHeader';
+import useAuth from '../../hooks/useAuth';
+import { formatDisplayPrice, formatPrice } from '../../utils/formatters';
+import { Icons, Reveal, SectionTitle, Skeleton, SlantButton } from '../../ui/kit';
+import PersonPhoto from '../../components/common/PersonPhoto';
+
+const BOOK_PATH = '/account/service-bookings/new';
 
 export default function ServiceInfoPage() {
+  const { loggedIn } = useAuth();
   const [services, setServices] = useState([]);
   const [technicians, setTechnicians] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,113 +37,87 @@ export default function ServiceInfoPage() {
     fetchData();
   }, []);
 
-  if (loading) return <LoadingSpinner fullPage text="Loading services…" />;
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <BackButton fallback="/" label="Back" className="mb-4" />
-      {/* Header */}
-      <div className="text-center mb-12">
-        <h1 className="text-3xl sm:text-4xl font-bold text-text-primary mb-3">Car Service</h1>
-        <p className="text-lg text-text-secondary max-w-2xl mx-auto">
-          Professional maintenance and repairs from our team of certified technicians.
-          Book your service appointment online.
-        </p>
-      </div>
+    <div className="bg-paper text-ink">
+      <PageHeader crumbs={[{ label: 'Service' }]} eyebrow="Workshop" title="Car service"
+        subtitle="Professional maintenance and repairs from our team of certified technicians. Book your service appointment online." />
 
       {/* Service types */}
-      <section className="mb-16">
-        <h2 className="text-2xl font-bold text-text-primary mb-6">Our Services</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {services.map((svc) => (
-            <div key={svc.service_type_id} className="bg-bg-card border border-bg-border rounded-xl p-5 hover:border-accent-blue/30 transition-colors">
-              <div className="flex items-start justify-between mb-3">
-                <h3 className="text-sm font-semibold text-text-primary leading-tight">{svc.name}</h3>
-                <span className="text-xs font-medium text-accent-blue bg-accent-blue/10 px-2 py-0.5 rounded-full whitespace-nowrap ml-2">
-                  {formatPrice(svc.base_price, false)}
-                </span>
-              </div>
-              <div className="space-y-1.5 text-xs text-text-secondary">
-                <div className="flex items-center gap-1.5">
-                  <svg className="w-3.5 h-3.5 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  ~{svc.estimated_minutes} minutes
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <svg className="w-3.5 h-3.5 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
-                  </svg>
-                  Booking fee: {formatPrice(svc.booking_fee)}
-                </div>
-                {svc.required_specialty && (
-                  <div className="flex items-center gap-1.5">
-                    <svg className="w-3.5 h-3.5 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17l-5.648 3.01-.198-6.197 4.476-4.444 7.392-1.047-1.047 7.392-4.476 4.444z" />
-                    </svg>
-                    Requires: {svc.required_specialty}
-                  </div>
-                )}
-              </div>
+      <section aria-labelledby="services-title" className="ae-section">
+        <div className="ae-container">
+          <Reveal><SectionTitle eyebrow="What we do" number="01"><span id="services-title">Our services</span></SectionTitle></Reveal>
+          {loading ? (
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-label="Loading services">
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44 rounded-ae" />)}
             </div>
-          ))}
+          ) : (
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {services.map((svc, i) => (
+                <Reveal as="li" key={svc.service_type_id} delay={Math.min(i, 7) * 50}
+                  className="flex flex-col rounded-ae border border-line p-6 transition-colors hover:border-ink">
+                  <Icons.Wrench className="h-6 w-6 text-accent" />
+                  <h3 className="ae-display mt-4 text-xl uppercase leading-tight">{svc.name}</h3>
+                  <p className="ae-tabular mt-2 text-lg font-semibold">{formatDisplayPrice(svc.base_price)}</p>
+                  <ul className="mt-3 space-y-1.5 text-sm text-ink-muted">
+                    {/* The API field is duration_minutes; the row is hidden when it is missing. */}
+                    {svc.duration_minutes != null && (
+                      <li className="flex items-center gap-2"><Icons.Clock className="h-4 w-4 shrink-0" />~{svc.duration_minutes} minutes</li>
+                    )}
+                    <li className="flex items-center gap-2"><Icons.Wallet className="h-4 w-4 shrink-0" />Booking fee: {formatPrice(svc.booking_fee)}</li>
+                    {svc.required_specialty && (
+                      <li className="flex items-center gap-2"><Icons.Key className="h-4 w-4 shrink-0" />Requires: {svc.required_specialty}</li>
+                    )}
+                  </ul>
+                </Reveal>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
 
       {/* Technicians */}
-      <section className="mb-16">
-        <h2 className="text-2xl font-bold text-text-primary mb-6">Our Technicians</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {technicians.map((tech) => (
-            <div key={tech.user_id} className="bg-bg-card border border-bg-border rounded-xl p-6 flex items-start gap-4">
-              <div className="flex-shrink-0">
-                {tech.photo_url ? (
-                  <img
-                    src={tech.photo_url}
-                    alt={tech.full_name}
-                    className="w-16 h-16 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="w-16 h-16 bg-accent-blue/10 text-accent-blue rounded-full flex items-center justify-center text-xl font-bold">
-                    {tech.full_name?.[0]?.toUpperCase() || 'T'}
+      {technicians.length > 0 && (
+        <section aria-labelledby="tech-title" className="ae-section border-t border-line">
+          <div className="ae-container">
+            <Reveal><SectionTitle eyebrow="The team" number="02"><span id="tech-title">Our technicians</span></SectionTitle></Reveal>
+            <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {technicians.map((tech, i) => (
+                <Reveal as="li" key={tech.user_id} delay={Math.min(i, 5) * 60} className="flex items-start gap-4 rounded-ae border border-line p-6">
+                  <PersonPhoto src={tech.photo_url} name={tech.full_name} alt={tech.full_name} className="h-16 w-16" initialClassName="text-2xl" />
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold">{tech.full_name}</h3>
+                    <p className="text-sm font-medium text-accent">{tech.specialty}</p>
+                    {tech.years_experience && <p className="mt-0.5 text-xs text-ink-muted">{tech.years_experience} years experience</p>}
+                    {tech.bio && <p className="mt-2 text-sm leading-relaxed text-ink-muted">{tech.bio}</p>}
                   </div>
-                )}
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-base font-semibold text-text-primary">{tech.full_name}</h3>
-                <p className="text-sm text-accent-blue font-medium">{tech.specialty}</p>
-                {tech.years_experience && (
-                  <p className="text-xs text-text-muted mt-0.5">{tech.years_experience} years experience</p>
-                )}
-                {tech.bio && (
-                  <p className="text-xs text-text-secondary mt-2 leading-relaxed">{tech.bio}</p>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+                </Reveal>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {/* CTA */}
-      <section className="bg-gradient-to-br from-accent-blue/10 to-accent-blue/5 border border-accent-blue/20 rounded-xl p-8 sm:p-12 text-center">
-        <h2 className="text-2xl font-bold text-text-primary mb-3">Ready to book?</h2>
-        <p className="text-text-secondary mb-6 max-w-lg mx-auto">
-          Create an account to schedule service appointments, track your bookings, and manage your garage.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            to="/signup"
-            className="px-8 py-3 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white font-semibold rounded-xl transition-colors shadow-lg shadow-accent-blue/20"
-          >
-            Create Account
-          </Link>
-          <Link
-            to="/cars"
-            className="px-8 py-3 bg-bg-elevated hover:bg-bg-border text-text-primary font-medium rounded-xl border border-bg-border transition-colors"
-          >
-            Browse Cars
-          </Link>
-        </div>
+      <section aria-labelledby="book-title" className="bg-night py-16 text-white sm:py-20">
+        <Reveal className="ae-container flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl lg:max-w-md lg:shrink">
+            <h2 id="book-title" className="ae-display text-3xl uppercase sm:text-4xl">Ready to book?</h2>
+            <p className="mt-3 text-night-muted">
+              Create an account to schedule service appointments, track your bookings, and manage your garage.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-start gap-4 lg:shrink-0 lg:flex-nowrap">
+            {loggedIn ? (
+              <SlantButton as={Link} to={BOOK_PATH}>Book a service</SlantButton>
+            ) : (
+              <>
+                <SlantButton as={Link} to="/signup">Create account</SlantButton>
+                <SlantButton as={Link} to={`/login?next=${encodeURIComponent(BOOK_PATH)}`} variant="onDark" arrow={false}>Log in to book</SlantButton>
+              </>
+            )}
+            <SlantButton as={Link} to="/cars" variant="onDark" arrow={false}>Browse cars</SlantButton>
+          </div>
+        </Reveal>
       </section>
     </div>
   );

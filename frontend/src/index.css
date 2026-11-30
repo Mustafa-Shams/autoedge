@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* AutoEdge design tokens (generated copies; source: packages/ui-tokens). Fonts are self-hosted in main.jsx. */
+@import './styles/ae-tokens.css';
+@import './styles/ae-base.css';
 
 @tailwind base;
 @tailwind components;
@@ -11,36 +13,32 @@
     padding: 0;
   }
 
+  /* Phase 9a: light staff portal (paper content, night sidebar). */
   body {
-    background-color: #0D0F17;
-    color: #E8EAF0;
-    font-family: 'Inter', system-ui, sans-serif;
+    background-color: #F5F5F6;
+    color: var(--ae-ink);
+    font-family: var(--ae-font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #161821;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #2A2D3E;
-    border-radius: 3px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #4D7FFF;
-  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #EFEFEF; }
+  ::-webkit-scrollbar-thumb { background: #B3B8BF; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #868D95; }
 }
 
 @layer components {
-  /* Reusable input / select / textarea style */
+  /* Reusable input / select / textarea style (pages not rebuilt yet): the kit's boxed field look. */
   .input {
-    @apply w-full bg-bg-elevated border border-bg-border text-text-primary rounded-lg px-3 py-2 text-sm placeholder-text-muted focus:outline-none focus:border-accent-blue transition-colors;
+    @apply w-full min-h-[44px] rounded-ae-sm border border-ink-muted/60 bg-surface px-3 py-2 text-sm text-ink placeholder-ink-muted transition-colors;
   }
+  .input:focus { @apply border-accent outline-none; box-shadow: 0 0 0 1px var(--ae-accent); }
+  .input:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; }
+  .input:disabled, .input[readonly] { @apply bg-ink/[0.04] text-ink-muted; }
+  /* A field with an error (aria-invalid) gets a red border; the message with its icon sits under it (FormField). */
+  .input[aria-invalid="true"] { @apply border-danger ring-1 ring-danger; }
 }
 
-:focus-visible { outline: 2px solid #85aaff; outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; }
 
 :where(dialog) { background-color: transparent; }

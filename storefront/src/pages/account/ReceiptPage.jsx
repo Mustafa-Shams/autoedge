@@ -4,7 +4,7 @@
  * Per spec 8.5-8.6.
  */
 import { useState, useEffect } from 'react';
-import { useParams, useLocation, Link } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import * as storeApi from '../../api/storeApi';
 import Receipt from '../../components/payment/Receipt';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -55,7 +55,7 @@ export default function ReceiptPage() {
   if (error || !receiptData) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-text-primary mb-6">Receipt</h1>
+        <h1 className="mb-6">Receipt</h1>
         <EmptyState
           title="Receipt Not Found"
           description={error || 'This receipt could not be found.'}
@@ -64,39 +64,18 @@ export default function ReceiptPage() {
     );
   }
 
+  const listPath = isService ? '/account/service-bookings' : '/account/reservations';
+  const listLabel = isService ? 'Service Bookings' : 'Reservations';
   return (
-    <div>
-      <BackButton fallback="/account/reservations" label="Back" className="mb-4" />
-
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-text-muted mb-6">
-        <Link to="/account" className="hover:text-text-secondary">Account</Link>
-        <span>/</span>
-        <Link
-          to={isService ? '/account/service-bookings' : '/account/reservations'}
-          className="hover:text-text-secondary"
-        >
-          {isService ? 'Service Bookings' : 'Reservations'}
-        </Link>
-        <span>/</span>
-        <span className="text-text-secondary">Receipt</span>
-      </nav>
+    <div className="max-w-2xl space-y-6">
+      <div className="print:hidden">
+        <BackButton fallback={listPath} label={`Back to ${listLabel}`} />
+        <p className="ae-label mt-2 text-ink-muted">{listLabel}</p>
+        <h1 className="mt-2">Receipt</h1>
+      </div>
 
       {/* Print-optimized receipt */}
-      <Receipt type={type} receiptData={receiptData} className="max-w-2xl" />
-
-      {/* Navigation back */}
-      <div className="mt-6 flex items-center gap-3 print:hidden max-w-2xl">
-        <Link
-          to={isService ? '/account/service-bookings' : '/account/reservations'}
-          className="flex items-center gap-2 text-sm font-medium text-accent-blue hover:text-accent-blue-hover transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-          </svg>
-          Back to {isService ? 'Service Bookings' : 'Reservations'}
-        </Link>
-      </div>
+      <Receipt type={type} receiptData={receiptData} />
     </div>
   );
 }

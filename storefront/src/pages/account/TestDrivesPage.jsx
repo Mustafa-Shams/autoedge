@@ -10,8 +10,10 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { formatDate, formatRelativeTime } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
+import { formatAccountDate, formatAccountRelative, formatAccountTime } from '../../utils/accountDates';
+import { VehicleName, VehicleThumb } from '../../components/account/VehicleSummary';
+import { Alert, Badge, Icons, SlantButton } from '../../ui/kit';
 
 const STATUS_FILTERS = [
   { value: '', label: 'All Test Drives' },
@@ -77,14 +79,9 @@ export default function TestDrivesPage() {
   if (error && testDrives.length === 0) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-text-primary mb-2">My Test Drives</h1>
+        <h1 className="mb-2">My Test Drives</h1>
           {record && <Link className="underline" to="/account/test-drives">View all test drives</Link>}
-        <EmptyState
-          title="Unable to load"
-          description={error}
-          action={fetchTestDrives}
-          actionLabel="Try Again"
-        />
+        <Alert tone="error" className="mt-4" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchTestDrives()}>Retry</button>}>{error}</Alert>
       </div>
     );
   }
@@ -92,29 +89,25 @@ export default function TestDrivesPage() {
   return (
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
-      <div className="flex items-center justify-between mb-6">
+      <div className="ae-page-head">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">My Test Drives</h1>
+          <h1>My Test Drives</h1>
           <p className="text-text-secondary text-sm mt-1">
             View and manage your test drive requests
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div>
           <select
+            aria-label="Filter test drives"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-blue"
+            className="ae-select"
           >
             {STATUS_FILTERS.map((f) => (
               <option key={f.value} value={f.value}>{f.label}</option>
             ))}
           </select>
-          <button
-            onClick={() => navigate('/cars')}
-            className="px-4 py-1.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-lg transition-colors"
-          >
-            Book New
-          </button>
+          <SlantButton onClick={() => navigate('/cars')}>Book New</SlantButton>
         </div>
       </div>
 
@@ -133,118 +126,54 @@ export default function TestDrivesPage() {
         <div className="space-y-4">
           {testDrives.map((td) => {
             const canCancel = td.status === 'Requested' || td.status === 'Scheduled';
-            const vehicleName = td.vehicle
-              ? `${td.vehicle.year} ${td.vehicle.make} ${td.vehicle.model}`
-              : `Vehicle #${td.vehicle_id}`;
+            const declined = td.notes && td.notes.includes('[Declined]');
+            const details = [
+              ['Date', formatAccountDate(td.scheduled_date)],
+              td.scheduled_time && ['Time', formatAccountTime(td.scheduled_time)],
+              ['Requested', td.booking_date ? formatAccountRelative(td.booking_date) : '—'],
+            ].filter(Boolean);
 
             return (
-              <div
-                key={td.test_drive_id}
-                className="bg-bg-card border border-bg-border rounded-xl overflow-hidden hover:border-bg-border/80 transition-colors"
-              >
-                <div className="p-5">
-                  <div className="flex items-start justify-between gap-4">
-                    {/* Left: info */}
-                    <div className="flex items-start gap-4 flex-1 min-w-0">
-                      {/* Vehicle thumbnail */}
-                      {td.vehicle?.main_image_url ? (
-                        <img
-                          src={td.vehicle.main_image_url}
-                          alt={vehicleName}
-                          className="w-20 h-14 object-cover rounded-lg flex-shrink-0 hidden sm:block"
-                        />
-                      ) : (
-                        <div className="w-20 h-14 bg-bg-elevated rounded-lg flex items-center justify-center flex-shrink-0 hidden sm:block">
-                          <svg className="w-8 h-6 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125M3.375 14.25h10.5" />
-                          </svg>
-                        </div>
-                      )}
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <h3 className="text-sm font-semibold text-text-primary truncate">
-                            {vehicleName}
-                          </h3>
-                          {td.deal_id && <Link className="underline" to={`/account/deals/${td.deal_id}`}>Deal #{td.deal_id}</Link>}
-                          <StatusBadge status={td.status} size="xs" />
-                          {td.source === 'Online' && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent-blue/10 text-accent-blue font-medium">
-                              Online
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-xs">
-                          <div>
-                            <span className="text-text-muted">Date: </span>
-                            <span className="text-text-secondary">{formatDate(td.scheduled_date)}</span>
-                          </div>
-                          {td.scheduled_time && (
-                            <div>
-                              <span className="text-text-muted">Time: </span>
-                              <span className="text-text-secondary">{td.scheduled_time}</span>
-                            </div>
-                          )}
-                          <div>
-                            <span className="text-text-muted">Requested: </span>
-                            <span className="text-text-secondary">
-                              {td.booking_date ? formatRelativeTime(td.booking_date) : '—'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Expiry info for Requested */}
-                        {td.status === 'Requested' && td.expires_at && (
-                          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 bg-status-reserved/10 rounded-lg">
-                            <svg className="w-3.5 h-3.5 text-status-reserved" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span className="text-xs font-medium text-status-reserved">
-                              Awaiting confirmation · Expires {formatRelativeTime(td.expires_at)}
-                            </span>
-                          </div>
-                        )}
-
-                        {td.notes && !td.notes.startsWith('[Declined]') && (
-                          <p className="mt-2 text-xs text-text-muted italic truncate">
-                            {td.notes}
-                          </p>
-                        )}
-
-                        {td.notes && td.notes.includes('[Declined]') && (
-                          <p className="mt-2 text-xs text-status-cancelled">
-                            {td.notes.replace('[Declined] ', 'Reason: ')}
-                          </p>
-                        )}
-                      </div>
+              <article key={td.test_drive_id} className="rounded-ae border border-line p-5">
+                <div className="flex items-start gap-4">
+                  <VehicleThumb vehicleId={td.vehicle_id} vehicle={td.vehicle} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold"><VehicleName vehicleId={td.vehicle_id} vehicle={td.vehicle} /></h3>
+                      <StatusBadge status={td.status} />
+                      {td.source === 'Online' && <Badge tone="neutral" icon={false}>Online</Badge>}
                     </div>
-
-                    {/* Right: actions */}
-                    <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                      {canCancel && (
-                        <button
-                          onClick={() => {
-                            setCancelTarget(td);
-                            setCancelError('');
-                          }}
-                          className="text-xs font-medium text-status-cancelled hover:text-status-cancelled/80 transition-colors"
-                        >
-                          Cancel
-                        </button>
-                      )}
-                      {td.vehicle && (
-                        <Link
-                          to={`/cars/${td.vehicle_id}`}
-                          className="text-xs text-text-muted hover:text-text-secondary transition-colors"
-                        >
-                          View Car →
-                        </Link>
-                      )}
-                    </div>
+                    {td.status === 'Requested' && td.expires_at && (
+                      <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+                        <Icons.Clock className="h-4 w-4 shrink-0" />Awaiting confirmation · Expires {formatAccountRelative(td.expires_at)}
+                      </p>
+                    )}
                   </div>
                 </div>
-              </div>
+
+                {/* Details */}
+                <dl className="mt-4 grid gap-x-6 border-t border-line sm:grid-cols-3">
+                  {details.map(([label, value]) => (
+                    <div key={label} className="flex items-baseline justify-between gap-3 border-b border-line py-2 text-sm">
+                      <dt className="text-ink-muted">{label}</dt><dd className="ae-tabular font-medium">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                {td.notes && !td.notes.startsWith('[Declined]') && (
+                  <p className="mt-3 text-sm italic text-ink-muted">{td.notes}</p>
+                )}
+                {declined && <Alert tone="error" className="mt-3">{td.notes.replace('[Declined] ', 'Reason: ')}</Alert>}
+
+                {/* Actions: View Car is the primary action; Cancel is secondary */}
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  {td.vehicle && <SlantButton as={Link} to={`/cars/${td.vehicle_id}`}>View Car</SlantButton>}
+                  {canCancel && (
+                    <SlantButton variant="outline" arrow={false} onClick={() => { setCancelTarget(td); setCancelError(''); }}>Cancel</SlantButton>
+                  )}
+                  {td.deal_id && <Link className="ae-link inline-flex min-h-[44px] items-center text-sm font-semibold" to={`/account/deals/${td.deal_id}`}>Deal #{td.deal_id}</Link>}
+                </div>
+              </article>
             );
           })}
         </div>
@@ -267,12 +196,10 @@ export default function TestDrivesPage() {
               )}
               Are you sure you want to cancel your test drive for{' '}
               <strong>
-                {cancelTarget.vehicle
-                  ? `${cancelTarget.vehicle.year} ${cancelTarget.vehicle.make} ${cancelTarget.vehicle.model}`
-                  : `Vehicle #${cancelTarget.vehicle_id}`}
+                <VehicleName vehicleId={cancelTarget.vehicle_id} vehicle={cancelTarget.vehicle} />
               </strong>{' '}
-              on <strong>{formatDate(cancelTarget.scheduled_date)}</strong>
-              {cancelTarget.scheduled_time ? ` at ${cancelTarget.scheduled_time}` : ''}?
+              on <strong>{formatAccountDate(cancelTarget.scheduled_date)}</strong>
+              {cancelTarget.scheduled_time ? ` at ${formatAccountTime(cancelTarget.scheduled_time)}` : ''}?
             </>
           ) : ''
         }

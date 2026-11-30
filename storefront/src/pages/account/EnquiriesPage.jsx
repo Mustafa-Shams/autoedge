@@ -9,10 +9,11 @@ import { Link } from 'react-router-dom';
 import { getEnquiries } from '../../api/storeApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
-import { formatRelativeTime } from '../../utils/formatters';
 import NewEnquiryModal from '../../components/enquiries/NewEnquiryModal';
 import CategoryBadge from '../../components/enquiries/CategoryBadge';
 import BackButton from '../../components/common/BackButton';
+import { formatAccountRelative } from '../../utils/accountDates';
+import { Alert, CarImage, SlantButton } from '../../ui/kit';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Enquiries' },
@@ -33,6 +34,7 @@ export default function EnquiriesPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [showNewModal, setShowNewModal] = useState(false);
 
+  const [loadError, setLoadError] = useState('');
   const fetchEnquiries = useCallback(async () => {
     try {
       setLoading(true);
@@ -40,8 +42,9 @@ export default function EnquiriesPage() {
       if (statusFilter) params.status_filter = statusFilter;
       const res = await getEnquiries(params);
       setEnquiries(res.data);
+      setLoadError('');
     } catch {
-      // silently handle
+      setLoadError('Your enquiries could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -60,31 +63,23 @@ export default function EnquiriesPage() {
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+      <div className="ae-page-head">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">My Enquiries</h1>
+          <h1>My Enquiries</h1>
           <p className="text-text-secondary text-sm mt-1">
             Ask questions about vehicles, finance, or general enquiries
           </p>
         </div>
-        <button
-          onClick={() => setShowNewModal(true)}
-          className="px-4 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-semibold rounded-xl transition-colors flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          New Enquiry
-        </button>
+        <div><SlantButton onClick={() => setShowNewModal(true)}>New Enquiry</SlantButton></div>
       </div>
 
       {/* Status filter */}
-      <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+      <div className="ae-no-scrollbar flex gap-2 mb-6 overflow-x-auto pb-1">
         {STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.value}
             onClick={() => setStatusFilter(opt.value)}
-            className={`px-4 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
+            className={`inline-flex min-h-[44px] items-center px-4 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
               statusFilter === opt.value
                 ? 'bg-accent-blue-strong text-white'
                 : 'bg-bg-card border border-bg-border text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
@@ -98,6 +93,8 @@ export default function EnquiriesPage() {
       {/* Content */}
       {loading ? (
         <LoadingSpinner text="Loading enquiries…" />
+      ) : loadError ? (
+        <Alert tone="error" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchEnquiries()}>Retry</button>}>{loadError}</Alert>
       ) : enquiries.length === 0 ? (
         <EmptyState
           title={statusFilter ? 'No enquiries match this filter' : 'No enquiries yet'}
@@ -115,7 +112,7 @@ export default function EnquiriesPage() {
             <Link
               key={enq.enquiry_id}
               to={`/account/enquiries/${enq.enquiry_id}`}
-              className="block bg-bg-card border border-bg-border rounded-xl p-5 hover:border-accent-blue/40 transition-colors group"
+              className="block bg-bg-card border border-bg-border rounded-ae p-5 hover:border-accent-blue/40 transition-colors group"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
@@ -137,13 +134,9 @@ export default function EnquiriesPage() {
                   {/* Vehicle reference */}
                   {enq.vehicle && (
                     <div className="flex items-center gap-2 mb-2">
-                      {enq.vehicle.main_image_url && (
-                        <img
-                          src={enq.vehicle.main_image_url}
-                          alt=""
-                          className="w-8 h-8 rounded object-cover"
-                        />
-                      )}
+                      {/* Phase 10 fixes: shield placeholder when the photo is missing or fails (as on Reservations). */}
+                      <CarImage src={enq.vehicle.main_image_url} width={96} widths={[96, 192]} sizes="32px" markHeight={14}
+                        className="h-8 w-8 shrink-0 rounded" />
                       <span className="text-xs text-text-muted">
                         {enq.vehicle.year} {enq.vehicle.make} {enq.vehicle.model}
                       </span>
@@ -159,10 +152,10 @@ export default function EnquiriesPage() {
                       {enq.message_count} message{enq.message_count !== 1 ? 's' : ''}
                     </span>
                     {enq.last_message_at && (
-                      <span>Last activity {formatRelativeTime(enq.last_message_at)}</span>
+                      <span>Last activity {formatAccountRelative(enq.last_message_at)}</span>
                     )}
                     {!enq.last_message_at && enq.created_at && (
-                      <span>Created {formatRelativeTime(enq.created_at)}</span>
+                      <span>Created {formatAccountRelative(enq.created_at)}</span>
                     )}
                   </div>
                 </div>

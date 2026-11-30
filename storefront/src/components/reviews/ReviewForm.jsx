@@ -2,10 +2,26 @@
  * ReviewForm — inline review form on CarDetailPage.
  * Spec 7.6: logged-in only; one per (vehicle, customer); rating 1-5; body min 10 chars.
  * If user has already reviewed, shows their existing review with edit/delete options.
+ * Phase 6: kit fields (accessible star input), errors on their fields (icon + text), success notice, and a
+ * confirmation before deleting. Same API calls, rules and messages.
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createReview, updateReview, deleteReview, getMyReviews } from '../../api/storeApi';
-import StarRating from '../common/StarRating';
+import ConfirmDialog from '../common/ConfirmDialog';
+import { Alert, Badge, Icons, Input, SlantButton, Spinner, StarRatingInput, Textarea, cx, ratingText } from '../../ui/kit';
+
+function Stars({ value }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="flex items-center gap-0.5" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Icons.Star key={n} className={cx('h-4 w-4', n <= value ? 'fill-current text-warning' : 'text-ink-muted')} />
+        ))}
+      </span>
+      <span className="text-sm text-ink">{ratingText(value)}</span>
+    </span>
+  );
+}
 
 export default function ReviewForm({ vehicleId, onReviewSubmitted }) {
   const [myReview, setMyReview] = useState(null);
@@ -13,8 +29,18 @@ export default function ReviewForm({ vehicleId, onReviewSubmitted }) {
   const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [errorField, setErrorField] = useState(null); // 'rating' | 'body' | null (server error)
   const [success, setSuccess] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // One timer for the success notice: a newer message must not be cleared by an older message's timer.
+  const successTimer = useRef(null);
+  const flash = (text) => {
+    clearTimeout(successTimer.current);
+    setSuccess(text);
+    successTimer.current = setTimeout(() => setSuccess(null), 4000);
+  };
+  useEffect(() => () => clearTimeout(successTimer.current), []);
 
   // Form fields
   const [rating, setRating] = useState(0);
@@ -48,20 +74,25 @@ export default function ReviewForm({ vehicleId, onReviewSubmitted }) {
     setTitle('');
     setBody('');
     setError(null);
+    setErrorField(null);
     setEditing(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    setErrorField(null);
     setSuccess(null);
 
     if (rating < 1 || rating > 5) {
       setError('Please select a rating (1-5 stars).');
+      setErrorField('rating');
       return;
     }
     if (body.trim().length < 10) {
       setError('Review must be at least 10 characters.');
+      setErrorField('body');
+      setTimeout(() => document.getElementById('review-body')?.focus(), 0);
       return;
     }
 
@@ -72,15 +103,14 @@ export default function ReviewForm({ vehicleId, onReviewSubmitted }) {
         const res = await updateReview(myReview.review_id, { rating, title: title || null, body });
         setMyReview(res.data);
         setEditing(false);
-        setSuccess('Review updated successfully!');
+        flash('Review updated successfully!');
       } else {
         // Create
         const res = await createReview({ vehicle_id: parseInt(vehicleId), rating, title: title || null, body });
         setMyReview(res.data);
-        setSuccess('Review submitted successfully!');
+        flash('Review submitted successfully!');
       }
       onReviewSubmitted?.();
-      setTimeout(() => setSuccess(null), 4000);
     } catch (err) {
       const detail = err.response?.data?.detail;
       if (err.response?.status === 409) {
@@ -104,177 +134,84 @@ export default function ReviewForm({ vehicleId, onReviewSubmitted }) {
       await deleteReview(myReview.review_id);
       setMyReview(null);
       resetForm();
-      setSuccess('Review deleted.');
+      flash('Review deleted.');
       onReviewSubmitted?.();
-      setTimeout(() => setSuccess(null), 4000);
     } catch {
       setError('Failed to delete review.');
     } finally {
       setDeleting(false);
+      setConfirmDelete(false);
     }
   };
 
   if (loading) {
-    return (
-      <div className="py-4 flex items-center justify-center">
-        <div className="w-5 h-5 border-2 border-accent-blue/30 border-t-accent-blue rounded-full animate-spin" />
-      </div>
-    );
+    return <p className="flex items-center gap-2 py-4 text-sm text-ink-muted" role="status"><Spinner /> Loading your review…</p>;
   }
+
+  const notice = (
+    <>
+      {success && <Alert tone="success" className="mt-4">{success}</Alert>}
+      {error && !errorField && <Alert tone="error" className="mt-4">{error}</Alert>}
+    </>
+  );
 
   // If already reviewed and not editing — show existing review summary
   if (myReview && !editing) {
     return (
-      <div className="bg-bg-elevated border border-bg-border rounded-xl p-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium text-text-primary">Your Review</span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setEditing(true)}
-              className="text-xs text-accent-blue hover:text-accent-blue-hover transition-colors"
-            >
-              Edit
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={deleting}
-              className="text-xs text-status-cancelled hover:text-status-cancelled/80 transition-colors disabled:opacity-40"
-            >
-              {deleting ? 'Deleting…' : 'Delete'}
-            </button>
-          </div>
+      <div className="rounded-ae border border-line p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="ae-label text-ink">Your review</h3>
+          {!myReview.is_visible && <Badge tone="warning">Hidden by moderator</Badge>}
         </div>
-        <div className="flex items-center gap-2 mb-2">
-          <StarRating rating={myReview.rating} size="sm" />
-          {!myReview.is_visible && (
-            <span className="text-[10px] px-1.5 py-0.5 bg-status-reserved/10 text-status-reserved rounded-full">
-              Hidden by moderator
-            </span>
-          )}
+        <div className="mt-3"><Stars value={myReview.rating} /></div>
+        {myReview.title && <p className="mt-3 text-sm font-semibold text-ink">{myReview.title}</p>}
+        <p className="mt-1 text-sm leading-relaxed text-ink-muted">{myReview.body}</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <SlantButton variant="outline" arrow={false} onClick={() => { setEditing(true); setSuccess(null); }}>Edit</SlantButton>
+          <SlantButton variant="ghost" arrow={false} onClick={() => setConfirmDelete(true)} disabled={deleting}>
+            <Icons.Close className="h-4 w-4" />Delete
+          </SlantButton>
         </div>
-        {myReview.title && (
-          <h4 className="text-sm font-medium text-text-primary mb-1">{myReview.title}</h4>
-        )}
-        <p className="text-sm text-text-secondary leading-relaxed">{myReview.body}</p>
-
-        {success && (
-          <p className="mt-3 text-xs text-status-available">{success}</p>
-        )}
+        {notice}
+        <ConfirmDialog isOpen={confirmDelete} onClose={() => setConfirmDelete(false)} onConfirm={handleDelete}
+          title="Delete your review?" message="Your rating and review for this car will be removed. You can write a new one later."
+          confirmLabel="Delete review" cancelLabel="Keep review" variant="danger" isLoading={deleting} />
       </div>
     );
   }
 
   // Review form (new or editing)
   return (
-    <form onSubmit={handleSubmit} className="bg-bg-elevated border border-bg-border rounded-xl p-4">
-      <h3 className="text-sm font-medium text-text-primary mb-4">
-        {editing ? 'Edit Your Review' : 'Write a Review'}
-      </h3>
-
-      {/* Rating selector */}
-      <div className="mb-4">
-        <label className="block text-xs text-text-secondary mb-1.5">Rating</label>
-        <div className="flex items-center gap-1">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <button
-              key={star}
-              type="button"
-              onClick={() => setRating(star)}
-              className="p-0.5 transition-transform hover:scale-110"
-              aria-label={`${star} star${star !== 1 ? 's' : ''}`}
-            >
-              <svg
-                className={`w-6 h-6 ${star <= rating ? 'text-status-reserved fill-status-reserved' : 'text-bg-border'}`}
-                viewBox="0 0 24 24"
-                fill={star <= rating ? 'currentColor' : 'none'}
-                stroke="currentColor"
-                strokeWidth={1.5}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"
-                />
-              </svg>
-            </button>
-          ))}
-          <span className="ml-2 text-xs text-text-muted">
-            {rating > 0 ? `${rating}/5` : 'Select'}
-          </span>
-        </div>
+    <form onSubmit={handleSubmit} noValidate className="rounded-ae border border-line p-5">
+      <h3 className="ae-label mb-4 text-ink">{editing ? 'Edit your review' : 'Write a review'}</h3>
+      <div className="space-y-5">
+        <StarRatingInput label="Rating" required value={rating}
+          onChange={(n) => { setRating(n); if (errorField === 'rating') { setError(null); setErrorField(null); } }}
+          error={errorField === 'rating' ? error : undefined} />
+        <Input id="review-title" label="Title" optional value={title} maxLength={120}
+          onChange={(e) => setTitle(e.target.value)} placeholder="Sum up your experience" />
+        <Textarea id="review-body" label="Review" required rows={4} value={body}
+          onChange={(e) => { setBody(e.target.value); if (errorField === 'body') { setError(null); setErrorField(null); } }}
+          placeholder="Share your experience with this vehicle…" error={errorField === 'body' ? error : undefined}
+          hint={`${body.trim().length}/10 characters minimum`} />
       </div>
-
-      {/* Title (optional) */}
-      <div className="mb-3">
-        <label className="block text-xs text-text-secondary mb-1.5">
-          Title <span className="text-text-muted">(optional)</span>
-        </label>
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={120}
-          placeholder="Sum up your experience"
-          className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors"
-        />
-      </div>
-
-      {/* Body (required) */}
-      <div className="mb-4">
-        <label className="block text-xs text-text-secondary mb-1.5">
-          Review <span className="text-text-muted">(min 10 characters)</span>
-        </label>
-        <textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          rows={4}
-          placeholder="Share your experience with this vehicle…"
-          className="w-full px-3 py-2 bg-bg-primary border border-bg-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors resize-none"
-        />
-        <p className="text-[10px] text-text-muted mt-1 text-right">
-          {body.trim().length}/10 min
-        </p>
-      </div>
-
-      {/* Error / Success */}
-      {error && (
-        <p className="text-xs text-status-cancelled mb-3">{error}</p>
-      )}
-      {success && (
-        <p className="text-xs text-status-available mb-3">{success}</p>
-      )}
-
-      {/* Actions */}
-      <div className="flex items-center gap-3">
+      {notice}
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <SlantButton type="submit" loading={submitting} loadingLabel={editing ? 'Updating…' : 'Submitting…'}>
+          {editing ? 'Update Review' : 'Submit Review'}
+        </SlantButton>
         {editing && (
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(false);
-              setRating(myReview.rating);
-              setTitle(myReview.title || '');
-              setBody(myReview.body || '');
-              setError(null);
-            }}
-            className="px-4 py-2 text-xs text-text-secondary hover:text-text-primary transition-colors"
-          >
+          <SlantButton variant="outline" arrow={false} onClick={() => {
+            setEditing(false);
+            setRating(myReview.rating);
+            setTitle(myReview.title || '');
+            setBody(myReview.body || '');
+            setError(null);
+            setErrorField(null);
+          }}>
             Cancel
-          </button>
+          </SlantButton>
         )}
-        <button
-          type="submit"
-          disabled={submitting || rating < 1 || body.trim().length < 10}
-          className="px-4 py-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-xs font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
-        >
-          {submitting ? (
-            <>
-              <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              {editing ? 'Updating…' : 'Submitting…'}
-            </>
-          ) : (
-            editing ? 'Update Review' : 'Submit Review'
-          )}
-        </button>
       </div>
     </form>
   );

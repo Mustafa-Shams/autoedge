@@ -1,9 +1,13 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
+import { Icons, cx } from '../../ui/kit';
 
 /**
- * AccountLayout — sidebar navigation for all /account/* pages.
- * Contains the account nav sidebar + the page content via <Outlet />.
+ * AccountLayout — navigation for all /account/* pages (Phase 8: light theme).
+ * Desktop (lg+): a paper sidebar with the user card and the 14 links; the active link has a red left bar and ink
+ * text. Below lg: the same links as a horizontal tab strip (scrolls on its own, no page sideways scroll; the active
+ * tab is scrolled into view and underlined in red). The page content renders through <Outlet />.
  */
 
 const SIDEBAR_LINKS = [
@@ -17,8 +21,8 @@ const SIDEBAR_LINKS = [
       </svg>
     ),
   },
-  { to: '/account/deals', label: 'My deals' },
-  { to: '/account/purchases', label: 'My purchases' },
+  { to: '/account/deals', label: 'My deals', icon: <Icons.Tag className="h-5 w-5" /> },
+  { to: '/account/purchases', label: 'My purchases', icon: <Icons.Receipt className="h-5 w-5" /> },
   {
     to: '/account/bank',
     label: 'Demo wallet',
@@ -124,57 +128,70 @@ const SIDEBAR_LINKS = [
 
 export default function AccountLayout() {
   const { customer } = useAuth();
+  const { pathname } = useLocation();
+  const strip = useRef(null);
+
+  // Keep the active tab visible in the mobile strip.
+  useEffect(() => {
+    const active = strip.current?.querySelector('[aria-current="page"]');
+    if (active && strip.current.scrollWidth > strip.current.clientWidth) {
+      strip.current.scrollTo({ left: active.offsetLeft - 16, behavior: 'auto' });
+    }
+  }, [pathname]);
+
+  const initial = customer?.full_name?.[0]?.toUpperCase() || 'U';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* Sidebar */}
-        <aside className="lg:w-64 flex-shrink-0">
-          {/* User card */}
-          <div className="bg-bg-card border border-bg-border rounded-xl p-4 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-accent-blue/20 text-accent-blue rounded-full flex items-center justify-center text-lg font-bold">
-                {customer?.full_name?.[0]?.toUpperCase() || 'U'}
+    <div className="bg-paper text-ink">
+      {/* Mobile and tablet: tab strip */}
+      <nav aria-label="Account sections" className="sticky top-16 z-20 border-b border-line bg-paper lg:hidden">
+        <div ref={strip} className="ae-no-scrollbar flex overflow-x-auto px-4 sm:px-6">
+          {SIDEBAR_LINKS.map((link) => (
+            <NavLink key={link.to} to={link.to} end={link.exact}
+              className={({ isActive }) => cx('ae-label inline-flex min-h-[48px] shrink-0 items-center whitespace-nowrap border-b-2 px-3',
+                isActive ? 'border-accent text-ink' : 'border-transparent text-ink-muted hover:text-ink')}>
+              {link.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+
+      <div className="ae-container py-8 lg:py-12">
+        <div className="flex flex-col gap-8 lg:flex-row lg:gap-12">
+          {/* Desktop sidebar */}
+          <aside className="hidden w-64 shrink-0 lg:block">
+            <div className="sticky top-24 space-y-4">
+              <div className="flex items-center gap-3 rounded-ae border border-line p-4">
+                <span aria-hidden="true" className="ae-display flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-night text-lg text-white">{initial}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{customer?.full_name || 'Customer'}</p>
+                  <p className="truncate text-xs text-ink-muted">{customer?.email || ''}</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-text-primary truncate">
-                  {customer?.full_name || 'Customer'}
-                </p>
-                <p className="text-xs text-text-secondary truncate">
-                  {customer?.email || ''}
-                </p>
-              </div>
+              <nav aria-label="Account sections" className="overflow-hidden rounded-ae border border-line">
+                {SIDEBAR_LINKS.map((link, i) => (
+                  <NavLink key={link.to} to={link.to} end={link.exact}
+                    className={({ isActive }) => cx('relative flex min-h-[44px] items-center gap-3 px-4 py-2.5 text-sm transition-colors',
+                      i > 0 && 'border-t border-line',
+                      isActive ? 'bg-ink/[0.03] font-semibold text-ink' : 'text-ink-muted hover:bg-ink/[0.03] hover:text-ink')}>
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-accent" />}
+                        <span className={isActive ? 'text-accent' : ''}>{link.icon}</span>
+                        {link.label}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </nav>
             </div>
+          </aside>
+
+          {/* Page content (the shell already provides <main>) */}
+          <div className="ae-account min-w-0 flex-1">
+            <Outlet />
           </div>
-
-          {/* Nav links */}
-          <nav className="bg-bg-card border border-bg-border rounded-xl overflow-hidden">
-            {SIDEBAR_LINKS.map((link, i) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.exact}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${
-                    i > 0 ? 'border-t border-bg-border' : ''
-                  } ${
-                    isActive
-                      ? 'bg-accent-blue/10 text-accent-blue border-l-2 border-l-accent-blue'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
-                  }`
-                }
-              >
-                {link.icon}
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-        </aside>
-
-        {/* Page content */}
-        <main className="flex-1 min-w-0">
-          <Outlet />
-        </main>
+        </div>
       </div>
     </div>
   );

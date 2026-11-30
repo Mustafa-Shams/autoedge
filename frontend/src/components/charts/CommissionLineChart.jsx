@@ -7,14 +7,15 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { formatCurrency, formatCurrencyWhole } from "../../utils/formatters";
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-bg-elevated border border-bg-border rounded-lg px-3 py-2">
-        <p className="text-xs text-text-muted">{label}</p>
+      <div className="rounded-ae-sm border border-line bg-surface px-3 py-2 shadow-ae-card">
+        <p className="text-xs text-ink-muted">{label}</p>
         <p className="text-sm font-semibold text-status-available">
-          ${Number(payload[0].value).toLocaleString()}
+          {formatCurrency(payload[0].value)}
         </p>
       </div>
     );
@@ -26,18 +27,18 @@ export default function CommissionLineChart({ data }) {
   return (
     <ResponsiveContainer width="100%" height={200}>
       <LineChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#2A2D3E" vertical={false} />
+        <CartesianGrid strokeDasharray="3 3" stroke="#E6E6E6" vertical={false} />
         <XAxis
           dataKey="staff_name"
-          tick={{ fill: "#8B90A7", fontSize: 11 }}
+          tick={{ fill: "#5B6470", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
-          tick={{ fill: "#8B90A7", fontSize: 11 }}
+          tick={{ fill: "#5B6470", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
-          tickFormatter={(v) => `$${v}`}
+          tickFormatter={(v) => formatCurrencyWhole(v)}
         />
         <Tooltip content={<CustomTooltip />} />
         <Line

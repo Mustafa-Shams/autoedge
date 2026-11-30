@@ -39,3 +39,10 @@ CUsersmustaAppDataLocalTempvite-autoedge/
 rollout-test-*.json
 prod-before.json
 prod-after.json
+
+# UI overhaul: style references and screenshots are never committed
+docs/ui-reference/
+docs/ui refernce/
+ui-shots/
+# Local-only test photos for screenshots (never commit photos)
+local-assets/

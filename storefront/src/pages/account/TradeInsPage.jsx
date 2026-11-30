@@ -8,8 +8,11 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { getTradeIns, respondToTradeIn, cancelTradeIn, respondToInspection } from '../../api/storeApi';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import StatusBadge from '../../components/common/StatusBadge';
-import { formatPrice, formatDate, formatCountdown } from '../../utils/formatters';
+import { formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
+import EmptyState from '../../components/common/EmptyState';
+import { formatAccountDate, formatAccountDateTime } from '../../utils/accountDates';
+import { Alert, CarImage, SlantButton } from '../../ui/kit';
 
 const STATUS_COLORS = {
   Submitted: 'info',
@@ -97,25 +100,18 @@ export default function TradeInsPage() {
   return (
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
-      <div className="flex items-center justify-between mb-6">
+      <div className="ae-page-head">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary mb-1">My Trade-Ins</h1>
-          {record && <Link className="underline" to="/account/trade-ins">View all trade ins</Link>}
+          <h1 className="mb-1">My Trade-Ins</h1>
+          {record && <Link className="ae-link inline-flex min-h-[44px] items-center font-semibold" to="/account/trade-ins">View all trade ins</Link>}
           <p className="text-text-secondary text-sm">View and manage your trade-in requests</p>
         </div>
-        <Link
-          to="/account/trade-ins/new"
-          className="px-5 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-xl transition-colors"
-        >
-          + New Trade-In
-        </Link>
+        <div><SlantButton as={Link} to="/account/trade-ins/new">New Trade-In</SlantButton></div>
       </div>
 
       {/* Error */}
       {error && (
-        <div className="bg-status-cancelled/10 border border-status-cancelled/20 rounded-xl p-4 mb-6">
-          <p className="text-sm text-status-cancelled">{error}</p>
-        </div>
+        <Alert tone="error" className="mb-6" actions={<button type="button" className="ae-link font-semibold" onClick={() => fetchTradeIns()}>Retry</button>}>{error}</Alert>
       )}
 
       {/* Loading */}
@@ -127,21 +123,8 @@ export default function TradeInsPage() {
 
       {/* Empty */}
       {!loading && !error && tradeIns.length === 0 && (
-        <div className="bg-bg-card border border-bg-border rounded-xl p-12 text-center">
-          <svg className="w-12 h-12 text-text-muted mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-          </svg>
-          <h3 className="text-lg font-semibold text-text-primary mb-1">No trade-ins yet</h3>
-          <p className="text-sm text-text-secondary mb-4">
-            Submit your current vehicle for a trade-in valuation.
-          </p>
-          <Link
-            to="/account/trade-ins/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white text-sm font-medium rounded-xl transition-colors"
-          >
-            Start a Trade-In
-          </Link>
-        </div>
+        <EmptyState title="No trade-ins yet" description="Submit your current vehicle for a trade-in valuation."
+          actionLabel="Start a Trade-In" actionTo="/account/trade-ins/new" />
       )}
 
       {/* Trade-in list */}
@@ -150,7 +133,7 @@ export default function TradeInsPage() {
           {tradeIns.map((ti) => (
             <div
               key={ti.trade_in_id}
-              className="bg-bg-card border border-bg-border rounded-xl p-5"
+              className="bg-bg-card border border-bg-border rounded-ae p-5"
             >
               <div className="flex items-start justify-between mb-3">
                 <div>
@@ -168,18 +151,15 @@ export default function TradeInsPage() {
 
               {/* Images preview */}
               {ti.images && ti.images.length > 0 && (
-                <div className="flex gap-2 mb-3 overflow-x-auto pb-1">
+                <div className="ae-no-scrollbar flex gap-2 mb-3 overflow-x-auto pb-1">
                   {ti.images.slice(0, 4).map((img, idx) => (
                     <div
                       key={img.image_id || idx}
                       className="w-16 h-16 rounded-lg overflow-hidden bg-bg-elevated border border-bg-border flex-shrink-0"
                     >
-                      <img
-                        src={img.image_url}
-                        alt={`Photo ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                        onError={(e) => { e.target.style.display = 'none'; }}
-                      />
+                      {/* Phase 10 fixes: a photo that fails shows the shield placeholder, not an empty box. */}
+                      <CarImage src={img.image_url} alt={`Photo ${idx + 1}`} width={128} widths={[128, 256]} sizes="64px" markHeight={20}
+                        className="h-full w-full" />
                     </div>
                   ))}
                   {ti.images.length > 4 && (
@@ -211,7 +191,7 @@ export default function TradeInsPage() {
                     </p>
                     {ti.offer_valid_until && (
                       <p className="text-[10px] text-text-muted mt-0.5">
-                        Valid until {formatDate(ti.offer_valid_until)}
+                        Valid until {formatAccountDate(ti.offer_valid_until)}
                       </p>
                     )}
                   </div>
@@ -243,13 +223,13 @@ export default function TradeInsPage() {
               {/* Date + actions */}
               <div className="flex items-center justify-between pt-2 border-t border-bg-border">
                 <span className="text-xs text-text-muted">
-                  Submitted {formatDate(ti.created_at)}
+                  Submitted {formatAccountDate(ti.created_at)}
                 </span>
 
                 <div className="flex items-center gap-2">
                   {/* Accept / Decline buttons for Offer Made */}
                   {ti.acquisition && <div className="space-y-2 text-sm">
-                    {ti.acquisition.inspection_at && <p>Inspection appointment · {new Date(ti.acquisition.inspection_at).toLocaleString()}</p>}
+                    {ti.acquisition.inspection_at && <p>Inspection appointment · {formatAccountDateTime(ti.acquisition.inspection_at)}</p>}
                     {ti.acquisition.findings && <p>{ti.acquisition.findings} · Verified value {formatPrice(ti.acquisition.value)}</p>}
                     {Number(ti.acquisition.excess) > 0 && <p>Separate settlement {formatPrice(ti.acquisition.excess)} · {ti.acquisition.settlement}</p>}
                     {ti.status === 'Accepted' && ti.acquisition.version > 0 && ti.acquisition.approved_version !== ti.acquisition.version &&
@@ -280,7 +260,7 @@ export default function TradeInsPage() {
                   {(['Submitted', 'Under Review', 'Accepted', 'Offer Made'].includes(ti.status) && !ti.acquisition?.received) && (
                     <button
                       onClick={() => setActionTarget({ trade_in_id: ti.trade_in_id, action: 'cancel' })}
-                      className="px-3 py-1.5 text-xs text-status-cancelled hover:text-status-cancelled/80 transition-colors"
+                      className="inline-flex min-h-[44px] items-center px-3 py-1.5 text-xs text-status-cancelled hover:text-status-cancelled/80 transition-colors"
                     >
                       Cancel Request
                     </button>

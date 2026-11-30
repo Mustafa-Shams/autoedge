@@ -1,25 +1,16 @@
-import { useLayoutEffect, useRef } from 'react';
+import { Dialog } from '../../ui/kit';
 
+/**
+ * ModalOverlay — legacy wrapper kept for the account pages that still render their own panel (bank top-up, garage).
+ * Now built on the kit Dialog, so Esc closes it every time (window-level listener), focus is trapped and returns to
+ * the opener, and page scroll is locked. `onDismiss` undefined = cannot be dismissed (e.g. while processing).
+ * Backdrop clicks are still decided by the caller's onClick, as before.
+ */
 export default function ModalOverlay({ onDismiss, children, className = '', ...props }) {
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    const opener = document.activeElement;
-    dialog.showModal();
-    return () => {
-      dialog.close();
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
-  return <dialog ref={ref} {...props} className={`m-0 h-dvh w-screen max-h-none max-w-none border-0 text-inherit ${className}`}
-    onKeyDown={event => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        onDismiss?.();
-      }
-    }}
-    onCancel={event => { event.preventDefault(); onDismiss?.(); }}>
-    {children}
-  </dialog>;
+  return (
+    <Dialog onClose={onDismiss} escClose={Boolean(onDismiss)} backdropClose={false} label={props['aria-label']}
+      className={`border-0 text-inherit ${className}`} {...props}>
+      {children}
+    </Dialog>
+  );
 }

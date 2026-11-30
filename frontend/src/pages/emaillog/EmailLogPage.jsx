@@ -4,24 +4,27 @@
  * Spec 7.9, 9 — manager only.
  * Shows all outgoing emails with status: Queued / Sent / Suppressed / Failed.
  * Status filter tabs, paginated table with customer info and error details.
+ * Phase 9c: same requests, filters, paging, test email and Retry. The row that used to expand now opens a kit
+ * dialog with the same message and Retry button; dates in the shared format ("Nov 28, 2026, 5:31 PM").
  */
 import { Link } from "react-router-dom";
-import { Fragment, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { getEmailLog, retryEmail, sendTestEmail } from '../../api/emailLogApi';
 import { apiError } from '../../utils/apiError';
-import {
-  Mail,
-  RefreshCw,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
-  Clock,
-  Ban,
-  ChevronLeft,
-  ChevronRight,
-  Send,
-  SkipForward,
-} from 'lucide-react';
+import { RefreshCw, Send, RotateCcw } from 'lucide-react';
+import { Alert, Button, DataTable, Modal, SlantButton } from '../../ui/kit';
+import { formatDateTime } from '../../utils/formatters';
+import { emptyText, loadErrorText } from '../../utils/listText';
+import PageHeader from '../../components/common/PageHeader';
+import FilterBar from '../../components/common/FilterBar';
+import StatusBadge from '../../components/common/StatusBadge';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
+import DetailList from '../../components/common/DetailList';
+import FormField from '../../components/common/FormField';
+import Panel from '../../components/common/Panel';
+import ListFooter from '../../components/common/ListFooter';
 
 const STATUS_TABS = [
   { key: null, label: 'All' },
@@ -32,21 +35,8 @@ const STATUS_TABS = [
   { key: 'Failed', label: 'Failed' },
 ];
 
-const STATUS_ICON_MAP = {
-  Queued: Clock,
-  Sent: CheckCircle,
-  Suppressed: Ban,
-  Skipped: SkipForward,
-  Failed: XCircle,
-};
-
-const STATUS_COLORS = {
-  Queued: 'bg-status-scheduled/20 text-status-scheduled border-status-scheduled/30',
-  Sent: 'bg-status-available/20 text-status-available border-status-available/30',
-  Suppressed: 'bg-status-reserved/20 text-status-reserved border-status-reserved/30',
-  Skipped: 'bg-yellow-900/20 text-yellow-400 border-yellow-400/30',
-  Failed: 'bg-status-cancelled/20 text-status-cancelled border-status-cancelled/30',
-};
+const chip = (on) => `inline-flex min-h-[44px] items-center whitespace-nowrap rounded-ae-sm border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+  on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:border-ink'}`;
 
 export default function EmailLogPage() {
   const [emails, setEmails] = useState([]);
@@ -59,13 +49,10 @@ export default function EmailLogPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
   const [statusFilter, setStatusFilter] = useState(null);
   const [page, setPage] = useState(1);
-  const pageSize = 20;
-
-  // Detail expansion
-  const [expandedId, setExpandedId] = useState(null);
+  const pageSize = 10;
+  const [openId, setOpenId] = useState(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -77,8 +64,8 @@ export default function EmailLogPage() {
       setEmails(res.data.items || []);
       setTotal(res.data.total || 0);
       setConfigured(res.data.provider_configured);
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to load email log.');
+    } catch {
+      setError(loadErrorText('the email log'));
     } finally {
       setLoading(false);
     }
@@ -122,270 +109,104 @@ export default function EmailLogPage() {
     setPage(1);
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const message = (e) => e.error_message || (e.status === "Suppressed" ? "Email suppressed for a demo or test address." : e.status);
 
-  const formatDateTime = (iso) => {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    return d.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
+  const columns = [
+    { key: 'subject', label: 'Email', primary: true, render: (e) => (
+      <span className="block min-w-0">
+        <span className="ae-cell-clip block max-w-[14rem] truncate font-semibold text-ink" title={e.subject || undefined}>{e.subject || '—'}</span>
+        <span className="ae-tabular block text-xs text-ink-muted">#{e.email_id}</span>
+      </span>
+    ) },
+    { key: 'to_email', label: 'To', wide: true, render: (e) => (
+      <span className="block min-w-0">
+        <span className="block max-w-[13rem] truncate text-ink" title={e.to_email || undefined}>{e.to_email || '—'}</span>
+        {e.customer_name && <span className="block text-xs text-ink-muted">{e.customer_name}</span>}
+      </span>
+    ) },
+    { key: 'status', label: 'Status', render: (e) => <StatusBadge status={e.status} /> },
+    // Phase 10 fixes: one line in the table only; in the card list the date may wrap inside its cell instead of
+    // running to (and past) the card's edge.
+    { key: 'created_at', label: 'Created', render: (e) => <span className="ae-tabular ae-nowrap-table">{formatDateTime(e.created_at)}</span> },
+    { key: 'sent_at', label: 'Sent', hideNarrow: true, render: (e) => <span className="ae-tabular ae-nowrap-table">{e.sent_at ? formatDateTime(e.sent_at) : '—'}</span> },
+    // Phase 10: the deal link is its own column, so it is never inside the card's open button (nested controls).
+    { key: 'deal_id', label: 'Deal', nowrap: true, render: (e) => e.deal_id
+      ? <Link className="ae-link inline-flex min-h-[44px] items-center font-semibold min-[880px]:min-h-0" onClick={(ev) => ev.stopPropagation()} to={`/deals/${e.deal_id}`}>#{e.deal_id}</Link>
+      : '—' },
+  ];
 
-  // Count summaries
-  const statusCounts = emails.reduce((acc, e) => {
-    acc[e.status] = (acc[e.status] || 0) + 1;
-    return acc;
-  }, {});
+  const open = emails.find((e) => e.email_id === openId) || null;
+  const canRetry = open && ["Failed", "Skipped"].includes(open.status);
 
   return (
+    <div>
+      <PageHeader eyebrow="Administration" title="Email log" description="All outgoing email notifications and their delivery status"
+        actions={<Button variant="outline" size="sm" onClick={fetchData} disabled={loading} icon={<RefreshCw aria-hidden="true" className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />}>Refresh</Button>} />
 
-    <div className="max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-accent-blue/10 rounded-xl flex items-center justify-center">
-            <Mail className="w-5 h-5 text-accent-blue" />
+      {configured === false && <Alert tone="warning" className="mb-5" role="status">Email delivery is not configured</Alert>}
+
+      <Panel title="Send a test email" className="mb-6">
+        <form onSubmit={handleTest} className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <FormField label="Test recipient" required className="w-full sm:max-w-sm">
+            <input type="email" required maxLength={150} value={recipient} onChange={(event) => setRecipient(event.target.value)}
+              className="input" autoComplete="email" placeholder="e.g. name@example.com" />
+          </FormField>
+          <Button type="submit" loading={sending} icon={<Send aria-hidden="true" className="h-4 w-4" />}>Send test email</Button>
+        </form>
+        {testResult && (
+          <div role="status" className="mt-4 rounded-ae-sm border border-line bg-ink/[0.02] p-3 text-sm text-ink">
+            {testResult.provider_status != null ? (
+              <>
+                <p className="font-semibold">Provider response · HTTP {testResult.provider_status}</p>
+                <pre className="mt-2 whitespace-pre-wrap break-all text-xs">{testResult.provider_body || '(empty body)'}</pre>
+              </>
+            ) : <p>{testResult.detail}</p>}
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-text-primary">Email Log</h1>
-            <p className="text-sm text-text-secondary">
-              All outgoing email notifications and their delivery status
-            </p>
+        )}
+      </Panel>
+
+      <FilterBar>
+        <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+          {STATUS_TABS.map((tab) => (
+            <button key={tab.label} type="button" aria-pressed={statusFilter === tab.key} className={chip(statusFilter === tab.key)}
+              onClick={() => handleFilterChange(tab.key)}>{tab.label}</button>
+          ))}
+        </div>
+      </FilterBar>
+
+      {retryError && !open && <Alert tone="error" className="mb-4" onDismiss={() => setRetryError(null)}>{retryError}</Alert>}
+
+      {loading ? <LoadingSpinner message="Loading the email log…" rows={6} />
+        : error ? <ErrorState message={error} onRetry={fetchData} />
+          : emails.length === 0 ? <EmptyState {...emptyText('emails', { filter: Boolean(statusFilter), firstTime: { title: 'No emails yet', message: 'No outgoing emails have been queued yet.' } })} />
+            : (
+              <DataTable caption="Email log" columns={columns} rows={emails} rowKey={(e) => e.email_id}
+                onRowClick={(e) => { setRetryError(null); setOpenId(e.email_id); }} rowLabel={(e) => `View email #${e.email_id}: ${e.subject}`}
+                footer={<ListFooter page={page} pageSize={pageSize} total={total} noun="emails" onPage={setPage} />} />
+            )}
+
+      <Modal open={Boolean(open)} onClose={() => setOpenId(null)} size="md" eyebrow={open ? `Email #${open.email_id}` : ''} title={open?.subject || 'Email'}
+        footer={open && (
+          <>
+            <SlantButton variant="outline" arrow={false} onClick={() => setOpenId(null)}>Close</SlantButton>
+            {canRetry && <SlantButton loading={retrying === open.email_id} loadingLabel="Retrying…" disabled={retrying !== null && retrying !== open.email_id}
+              onClick={() => handleRetry(open.email_id)}><RotateCcw aria-hidden="true" className="h-4 w-4" />Retry</SlantButton>}
+          </>
+        )}>
+        {open && (
+          <div className="space-y-5">
+            <StatusBadge status={open.status} />
+            <p className="whitespace-pre-wrap break-words rounded-ae-sm border border-line bg-ink/[0.02] p-3 text-sm text-ink">{message(open)}</p>
+            <DetailList className="!grid-cols-1" items={[
+              { label: 'To', value: open.to_email }, { label: 'Customer', value: open.customer_name },
+              { label: 'Created', value: formatDateTime(open.created_at), tabular: true },
+              { label: 'Sent', value: open.sent_at ? formatDateTime(open.sent_at) : null, tabular: true },
+              ...(open.deal_id ? [{ label: 'Deal', value: <Link className="ae-link" to={`/deals/${open.deal_id}`}>Deal #{open.deal_id}</Link> }] : []),
+            ]} />
+            {retryError && <Alert tone="error">{retryError}</Alert>}
           </div>
-        </div>
-        <button
-          onClick={fetchData}
-          disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 bg-bg-elevated border border-bg-border rounded-lg text-sm text-text-secondary hover:text-text-primary transition-colors disabled:opacity-40"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </div>
-
-      {configured === false && (
-        <p role="status" className="mb-5 rounded-lg border border-status-pending/30 bg-status-pending/10 p-3 text-status-pending">
-          Email delivery is not configured
-        </p>
-      )}
-      {retryError && <p role="alert" className="mb-4 text-status-cancelled">{retryError}</p>}
-
-      <form onSubmit={handleTest} className="mb-5 flex flex-wrap items-end gap-3">
-        <label className="text-sm text-text-secondary">
-          Test recipient
-          <input type="email" required maxLength={150} value={recipient}
-            onChange={(event) => setRecipient(event.target.value)}
-            className="input mt-1 block" autoComplete="email" />
-        </label>
-        <button type="submit" disabled={sending}
-          className="flex items-center gap-2 rounded-lg bg-accent-blue-strong px-4 py-2 text-sm text-white disabled:opacity-50">
-          <Send size={16} /> {sending ? 'Sending…' : 'Send test email'}
-        </button>
-      </form>
-      {testResult && (
-        <div role="status" className="mb-5 rounded-lg border border-bg-border bg-bg-card p-3 text-sm text-text-primary">
-          {testResult.provider_status != null ? (
-            <>
-              <p>Provider response · HTTP {testResult.provider_status}</p>
-              <pre className="mt-2 whitespace-pre-wrap break-all">{testResult.provider_body || '(empty body)'}</pre>
-            </>
-          ) : <p>{testResult.detail}</p>}
-        </div>
-      )}
-
-      {/* Status filter tabs */}
-      <div className="flex items-center gap-1 mb-6 overflow-x-auto pb-1">
-        {STATUS_TABS.map((tab) => (
-          <button
-            key={tab.label}
-            onClick={() => handleFilterChange(tab.key)}
-            className={`px-4 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
-              statusFilter === tab.key
-                ? 'bg-accent-blue-strong text-white'
-                : 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Error state */}
-      {error && (
-        <div className="flex items-center gap-3 p-4 mb-6 bg-status-cancelled/10 border border-status-cancelled/20 rounded-xl">
-          <AlertTriangle className="w-5 h-5 text-status-cancelled flex-shrink-0" />
-          <p className="text-sm text-status-cancelled">{error}</p>
-        </div>
-      )}
-
-      {/* Loading state */}
-      {loading && (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-2 border-accent-blue/30 border-t-accent-blue rounded-full animate-spin" />
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!loading && !error && emails.length === 0 && (
-        <div className="text-center py-20 bg-bg-card border border-bg-border rounded-xl">
-          <Mail className="w-12 h-12 text-text-muted mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-text-primary mb-1">No Emails</h3>
-          <p className="text-sm text-text-secondary">
-            {statusFilter
-              ? `No emails with status "${statusFilter}" found.`
-              : 'No outgoing emails have been queued yet.'}
-          </p>
-        </div>
-      )}
-
-      {/* Table */}
-      {!loading && emails.length > 0 && (
-        <div className="bg-bg-card border border-bg-border rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-bg-border">
-                  <th className="text-left px-4 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    ID
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    To
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Subject
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Created
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-text-muted uppercase tracking-wider">
-                    Sent
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-bg-border">
-                {emails.map((e) => {
-                  const StatusIcon = STATUS_ICON_MAP[e.status] || Clock;
-                  const canRetry = ["Failed", "Skipped"].includes(e.status);
-                  const isExpanded = expandedId === e.email_id;
-
-                  return (
-                    <Fragment key={e.email_id}>
-                      <tr
-                        key={e.email_id}
-                        className={`hover:bg-bg-elevated/50 transition-colors cursor-pointer ${
-                          isExpanded ? 'bg-bg-elevated/30' : ''
-                        }`}
-                        onClick={() => setExpandedId(isExpanded ? null : e.email_id)}
-                      >
-                        <td className="px-4 py-3">
-                          <span className="text-sm font-mono text-text-secondary">
-                            <button type="button" aria-expanded={isExpanded} onClick={(event) => {
-                              event.stopPropagation();
-                              setExpandedId(isExpanded ? null : e.email_id);
-                            }}>#{e.email_id}</button>
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="min-w-0">
-                            <p className="text-sm text-text-primary truncate max-w-[200px]">
-                              {e.to_email}
-                            </p>
-                            {e.customer_name && (
-                              <p className="text-xs text-text-muted">{e.customer_name}</p>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <p className="text-sm text-text-primary truncate max-w-[250px]">
-                            {e.subject}
-                            {e.deal_id && <Link className="ml-2 underline" onClick={event => event.stopPropagation()} to={`/deals/${e.deal_id}`}>Deal #{e.deal_id}</Link>}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                              STATUS_COLORS[e.status] || 'bg-bg-elevated text-text-secondary border-bg-border'
-                            }`}
-                          >
-                            <StatusIcon className="w-3 h-3" />
-                            {e.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="text-sm text-text-secondary">
-                            {formatDateTime(e.created_at)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="text-sm text-text-secondary">
-                            {e.sent_at ? formatDateTime(e.sent_at) : '—'}
-                          </span>
-                        </td>
-                      </tr>
-                      {isExpanded && (
-                        <tr>
-                          <td colSpan={6} className="px-4 py-3 bg-bg-elevated/50">
-                            <div className="flex items-center justify-between gap-3">
-                              <p className="text-sm text-text-secondary whitespace-pre-wrap break-all">
-                                {e.error_message || (e.status === "Suppressed"
-                                  ? "Email suppressed for a demo or test address."
-                                  : e.status)}
-                              </p>
-                              {canRetry && (
-                                <button type="button" disabled={retrying !== null}
-                                  className="rounded border border-bg-border px-3 py-1.5 text-sm text-text-primary disabled:opacity-50"
-                                  onClick={() => handleRetry(e.email_id)}>
-                                  {retrying === e.email_id ? "Retrying…" : "Retry"}
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination footer */}
-          <div className="flex items-center justify-between px-4 py-3 bg-bg-elevated/50 border-t border-bg-border">
-            <p className="text-xs text-text-muted">
-              Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of{' '}
-              {total} email{total !== 1 ? 's' : ''}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-elevated transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="text-xs text-text-secondary">
-                Page {page} of {totalPages}
-              </span>
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-bg-elevated transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
-
   );
 }

@@ -1,8 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import preloadFonts from "./scripts/vite-preload-fonts.mjs";
 
 export default defineConfig({
-  plugins: [react()],
+  // Only Inter is used above the fold until the staff portal is restyled (Phase 9); add Playfair/Cinzel then.
+  plugins: [react(), preloadFonts([/inter-latin-wght-normal-[\w-]+\.woff2$/])],
   resolve: {
     alias: {
       "@": new URL("./src", import.meta.url).pathname,

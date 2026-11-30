@@ -8,7 +8,12 @@ import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { useAuth } from "../../hooks/useAuth";
 import BackButton from "../../components/common/BackButton";
+import EmptyState from "../../components/common/EmptyState";
+import ErrorState from "../../components/common/ErrorState";
+import PageHeader from "../../components/common/PageHeader";
+import { Alert, SlantButton } from "../../ui/kit";
 import { formatCurrency, formatDate } from "../../utils/formatters";
+import DetailList from "../../components/common/DetailList";
 
 export default function VehicleDetailPage() {
   const { id } = useParams();
@@ -17,7 +22,7 @@ export default function VehicleDetailPage() {
   const queryClient = useQueryClient();
   const [showDelete, setShowDelete] = useState(false);
 
-  const { data: vehicle, isLoading } = useQuery({
+  const { data: vehicle, isLoading, isError, refetch } = useQuery({
     queryKey: ["vehicle", id],
     queryFn: () => vehiclesApi.get(id),
   });
@@ -30,8 +35,16 @@ export default function VehicleDetailPage() {
     },
   });
 
-  if (isLoading) return <LoadingSpinner />;
-  if (!vehicle) return <p className="text-text-muted">Vehicle not found.</p>;
+  if (isLoading) return <LoadingSpinner message="Loading vehicle…" />;
+  if (isError && !vehicle) {
+    return (
+      <div className="space-y-4">
+        <BackButton fallback="/vehicles" label="Back to Vehicles" />
+        <ErrorState message="This vehicle could not load." onRetry={() => refetch()} />
+      </div>
+    );
+  }
+  if (!vehicle) return <EmptyState title="Vehicle not found" message="It may have been deleted." />;
 
   const canEdit = ["manager", "sales_executive"].includes(role);
   const canDelete = role === "manager";
@@ -39,99 +52,74 @@ export default function VehicleDetailPage() {
   const fields = [
     { label: "Make", value: vehicle.make },
     { label: "Model", value: vehicle.model },
-    { label: "Year", value: vehicle.year },
-    { label: "Color", value: vehicle.color ?? "—" },
-    { label: "Fuel Type", value: vehicle.fuel_type ?? "—" },
-    { label: "Transmission", value: vehicle.transmission ?? "—" },
-    { label: "Body Type", value: vehicle.body_type ?? "—" },
+    { label: "Year", value: vehicle.year, tabular: true },
+    { label: "Colour", value: vehicle.color },
+    { label: "Fuel Type", value: vehicle.fuel_type },
+    { label: "Transmission", value: vehicle.transmission },
+    { label: "Body Type", value: vehicle.body_type },
     { label: "Condition", value: vehicle.condition_type },
-    { label: "Mileage", value: `${vehicle.mileage_km?.toLocaleString()} km` },
-    { label: "VIN Number", value: vehicle.vin_number ?? "—" },
-    { label: "Price", value: formatCurrency(vehicle.price) },
-    { label: "Date Added", value: formatDate(vehicle.date_added) },
+    { label: "Mileage", value: vehicle.mileage_km == null ? null : `${Number(vehicle.mileage_km).toLocaleString("en-US")} km`, tabular: true },
+    { label: "VIN Number", value: vehicle.vin_number },
+    { label: "Price", value: formatCurrency(vehicle.price), tabular: true },
+    { label: "Date Added", value: vehicle.date_added ? formatDate(vehicle.date_added) : null },
   ];
+
+  const name = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+  const deleteError = deleteMutation.isError
+    ? (deleteMutation.error?.response?.data?.detail && typeof deleteMutation.error.response.data.detail === "string"
+      ? deleteMutation.error.response.data.detail : "The vehicle could not be deleted.")
+    : "";
 
   return (
     <>
-      <div className="space-y-5 max-w-3xl">
-        {/* Back + Actions */}
-        <div className="flex items-center justify-between">
-          <BackButton fallback="/vehicles" label="Back to Vehicles" />
-          <div className="flex gap-2">
-            {canEdit && (
-              <button
-                onClick={() => navigate(`/vehicles/${id}/edit`)}
-                className="flex items-center gap-2 border border-bg-border text-text-secondary hover:bg-bg-elevated rounded-lg px-3 py-2 text-sm transition-colors"
-              >
-                <Edit className="w-4 h-4" /> Edit
-              </button>
-            )}
-            {canDelete && (
-              <button
-                onClick={() => setShowDelete(true)}
-                className="flex items-center gap-2 bg-status-cancelled/10 hover:bg-status-cancelled/20 text-status-cancelled border border-status-cancelled/20 rounded-lg px-3 py-2 text-sm transition-colors"
-              >
-                <Trash2 className="w-4 h-4" /> Delete
-              </button>
-            )}
-          </div>
-        </div>
+      <div className="max-w-4xl space-y-6">
+        <PageHeader back={<BackButton fallback="/vehicles" label="Back to Vehicles" className="mb-2" />}
+          eyebrow={[vehicle.color, vehicle.condition_type].filter(Boolean).join(" · ")} title={name}
+          actions={(canEdit || canDelete) && (
+            <>
+              {canEdit && <SlantButton onClick={() => navigate(`/vehicles/${id}/edit`)}><Edit aria-hidden="true" className="h-4 w-4" />Edit</SlantButton>}
+              {canDelete && (
+                <SlantButton variant="outline" arrow={false} onClick={() => { deleteMutation.reset(); setShowDelete(true); }}>
+                  <Trash2 aria-hidden="true" className="h-4 w-4" />Delete
+                </SlantButton>
+              )}
+            </>
+          )} />
 
-        {/* Header Card */}
-        <div className="bg-bg-card border border-bg-border rounded-xl p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h2 className="text-2xl font-bold text-text-primary">
-                {vehicle.year} {vehicle.make} {vehicle.model}
-              </h2>
-              <p className="text-sm text-text-secondary mt-1">
-                {vehicle.color ?? ""} · {vehicle.condition_type}
-              </p>
-            </div>
-            <StatusBadge status={vehicle.status} />
-          </div>
-          <div className="text-3xl font-bold text-accent-blue">
-            {formatCurrency(vehicle.price)}
-          </div>
-        </div>
+        {deleteError && <Alert tone="error">{deleteError}</Alert>}
 
-        {/* Details Grid */}
-        <div className="bg-bg-card border border-bg-border rounded-xl p-6">
-          <h3 className="text-lg font-semibold text-text-primary mb-4">
-            Vehicle Details
-          </h3>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {fields.map(({ label, value }) => (
-              <div key={label}>
-                <dt className="text-xs font-medium uppercase tracking-wide text-text-muted mb-0.5">
-                  {label}
-                </dt>
-                <dd className="text-sm text-text-primary">{value}</dd>
-              </div>
-            ))}
-          </dl>
+        {/* Summary */}
+        <section aria-label="Summary" className="flex flex-wrap items-end justify-between gap-4 rounded-ae border border-line bg-surface p-6">
+          <div>
+            <p className="ae-label text-ink-muted">Price</p>
+            <p className="ae-tabular mt-1 text-3xl font-semibold text-ink">{formatCurrency(vehicle.price)}</p>
+          </div>
+          <StatusBadge status={vehicle.status} />
+        </section>
+
+        {/* Details */}
+        <section aria-labelledby="details-title" className="rounded-ae border border-line bg-surface p-6">
+          <h2 id="details-title" className="ae-display mb-4 text-xl uppercase text-ink">Vehicle details</h2>
+          <DetailList items={fields} />
           {vehicle.notes && (
-            <div className="mt-4 pt-4 border-t border-bg-border">
-              <dt className="text-xs font-medium uppercase tracking-wide text-text-muted mb-1">
-                Notes
-              </dt>
-              <dd className="text-sm text-text-secondary">{vehicle.notes}</dd>
+            <div className="mt-5">
+              <p className="ae-label text-ink-muted">Notes</p>
+              <p className="mt-1 whitespace-pre-line text-sm text-ink">{vehicle.notes}</p>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <ConfirmDialog
         isOpen={showDelete}
         title="Delete Vehicle"
         message={`Are you sure you want to delete the ${vehicle.year} ${vehicle.make} ${vehicle.model}? This action cannot be undone.`}
-        onConfirm={() => deleteMutation.mutate()}
+        onConfirm={() => deleteMutation.mutate(undefined, { onSettled: () => setShowDelete(false) })}
         onCancel={() => setShowDelete(false)}
         confirmLabel="Delete"
+        isLoading={deleteMutation.isPending}
         danger
       />
-
     </>
   );
 }
-

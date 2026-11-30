@@ -3,49 +3,41 @@ import { hasModuleAccess } from "../../utils/staffAccess";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Filter } from "lucide-react";
+import { Plus } from "lucide-react";
 import { serviceApi } from "../../api/serviceApi";
-import DataTable from "../../components/common/DataTable";
+import { DataTable, SlantButton, pageSlice } from "../../ui/kit";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
+import ErrorState from "../../components/common/ErrorState";
+import PageHeader from "../../components/common/PageHeader";
+import FilterBar, { FilterSelect } from "../../components/common/FilterBar";
 import { formatCurrency, formatDate } from "../../utils/formatters";
+import { emptyText, loadErrorText } from "../../utils/listText";
+import ListFooter from "../../components/common/ListFooter";
 
 const PAGE_SIZE = 10;
+const ALL_ROWS = 1000; // the endpoint has no total: fetch the list once and page it in the browser
 const STATUS_OPTIONS = ["", "Pending", "In Progress", "Completed", "Cancelled"];
+const money = (v) => (v ? formatCurrency(v) : "—");
 
 const COLUMNS = [
-  {
-    key: "vehicle_info",
-    label: "Vehicle",
-    render: (v, row) => v ?? `Vehicle #${row.vehicle_id}`,
-  },
-  {
-    key: "customer_name",
-    label: "Customer",
-    render: (v, row) => v ?? `Customer #${row.customer_id}`,
-  },
-  { key: "job_type", label: "Job Type" },
-  {
-    key: "technician_name",
-    label: "Technician",
-    render: (v) =>
-      v ?? <span className="text-text-muted italic">Unassigned</span>,
-  },
-  { key: "job_date", label: "Date", render: (v) => formatDate(v) },
-  {
-    key: "estimated_cost",
-    label: "Est. Cost",
-    render: (v) => (v ? formatCurrency(v) : "—"),
-  },
-  {
-    key: "final_cost",
-    label: "Final Cost",
-    render: (v) => (v ? formatCurrency(v) : "—"),
-  },
-  { key: "status", label: "Status", render: (v) => <StatusBadge status={v} /> },
+  { key: "job_type", label: "Job", primary: true, render: (row) => (
+    <span className="block min-w-0">
+      <span className="block font-semibold text-ink">{row.job_type || "—"}</span>
+      <span className="block text-xs text-ink-muted">{row.vehicle_info ?? `Vehicle #${row.vehicle_id}`}</span>
+    </span>
+  ) },
+  { key: "customer_name", label: "Customer", render: (row) => row.customer_name ?? `Customer #${row.customer_id}` },
+  { key: "technician_name", label: "Technician", render: (row) => row.technician_name ?? <span className="text-ink-muted">Unassigned</span> },
+  { key: "job_date", label: "Date", nowrap: true, render: (row) => <span className="ae-tabular">{formatDate(row.job_date)}</span> },
+  { key: "estimated_cost", label: "Est. cost", align: "right", nowrap: true, render: (row) => money(row.estimated_cost) },
+  { key: "final_cost", label: "Final cost", align: "right", nowrap: true, render: (row) => money(row.final_cost) },
+  { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} /> },
 ];
 
+/* Workshop jobs (Phase 9c): same list, filter, links and role rules (technicians see their own jobs from the API);
+ * kit table with a card list on narrow screens. */
 export default function ServicePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -56,75 +48,41 @@ export default function ServicePage() {
   const [page, setPage] = useState(1);
 
   const { data: jobs = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ["service-jobs", record, statusFilter, page],
+    queryKey: ["service-jobs", record, statusFilter],
     queryFn: () => record ? serviceApi.get(record).then(row => [row]) :
       serviceApi.list({
-        skip: (page - 1) * PAGE_SIZE,
-        limit: PAGE_SIZE,
+        skip: 0,
+        limit: ALL_ROWS,
         status: statusFilter || undefined,
       }),
   });
 
-  const totalPages = Math.max(1, Math.ceil(jobs.length / PAGE_SIZE));
+  const paged = pageSlice(jobs, page, PAGE_SIZE);
 
   return (
+    <div>
+      <PageHeader eyebrow="Service" title="Workshop jobs"
+        description={user?.role === "technician" ? "Your assigned workshop jobs" : "Manage vehicle service and maintenance"}
+        back={record ? <Link className="ae-link mb-2 inline-block text-sm font-semibold" to="/service">View all records</Link> : undefined}
+        actions={canWrite && <SlantButton onClick={() => navigate("/service/new")}><Plus aria-hidden="true" className="h-4 w-4" />Create service job</SlantButton>} />
 
-      <div className="space-y-5">
-        {isError && <p role="alert">Could not load this record. <button className="underline" onClick={() => refetch()}>Retry</button></p>}
-        {record && <Link className="underline" to="/service">View all records</Link>}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold text-text-primary">
-              Service Jobs
-            </h2>
-            <p className="text-sm text-text-secondary mt-0.5">
-              Manage vehicle service and maintenance
-            </p>
-          </div>
-          {canWrite && <button
-            onClick={() => navigate("/service/new")}
-            className="flex items-center gap-2 bg-accent-blue-strong hover:bg-accent-blue-strong-hover text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-          >
-            <Plus className="w-4 h-4" /> Create Service Job
-          </button>}
-        </div>
+      {!record && (
+        <FilterBar>
+          <FilterSelect id="job-status" label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+            {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s || "All statuses"}</option>)}
+          </FilterSelect>
+        </FilterBar>
+      )}
 
-        <div className="relative w-52">
-          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            className="w-full bg-bg-elevated border border-bg-border text-text-primary rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:border-accent-blue appearance-none"
-          >
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s || "All Statuses"}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {isLoading ? (
-          <LoadingSpinner />
-        ) : jobs.length === 0 ? (
-          <EmptyState
-            title="No service jobs found"
-            message="Create your first service job."
-          />
-        ) : (
-          <DataTable
-            columns={COLUMNS}
-            data={jobs.map((j) => ({ ...j, id: j.job_id }))}
-            page={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            onRowClick={(row) => navigate((canWrite && user.role !== "receptionist") ? `/service/${row.job_id}/edit` : `/service?id=${row.job_id}`)}
-          />
-        )}
-      </div>
-
+      {isLoading ? <LoadingSpinner message="Loading workshop jobs…" rows={6} />
+        : isError ? <ErrorState message={loadErrorText(record ? "this workshop job" : "workshop jobs")} onRetry={() => refetch()} />
+          : jobs.length === 0 ? <EmptyState {...emptyText("workshop jobs", { filter: Boolean(statusFilter), firstTime: { title: "No workshop jobs yet", message: canWrite ? "Create your first service job." : "Jobs assigned to you appear here." } })} />
+            : (
+              <DataTable caption="Workshop jobs" columns={COLUMNS} rows={paged.rows} rowKey={(j) => j.job_id}
+                onRowClick={(row) => navigate((canWrite && user.role !== "receptionist") ? `/service/${row.job_id}/edit` : `/service?id=${row.job_id}`)}
+                rowLabel={(row) => `Open workshop job ${row.job_type} for ${row.vehicle_info ?? `vehicle #${row.vehicle_id}`}`}
+                footer={!record && <ListFooter page={paged.page} pageSize={PAGE_SIZE} total={paged.total} noun="workshop jobs" onPage={setPage} />} />
+            )}
+    </div>
   );
 }
