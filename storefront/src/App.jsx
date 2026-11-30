@@ -5,18 +5,21 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import { RouteTransition, ScrollTopButton } from './components/layout/RouteEffects';
 import AppRouter from './router/AppRouter';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import { NotificationProvider } from './contexts/NotificationContext';
 
 /**
  * App — site shell: skip link, thin top bar, sticky header with the full-screen menu, page content, dark footer,
  * route progress bar and page fade, floating scroll-to-top. BrowserRouter and QueryClientProvider are in main.jsx.
- * NotificationProvider gives the header, menu and OverviewPage a single unread count.
+ * NotificationProvider gives the header, menu and OverviewPage a single unread count. Error boundaries (Q7): one
+ * around the routes (resets on navigation, shell stays) and one around the whole shell.
  */
 // Dev-only component gallery. import.meta.env.DEV is false in production builds, so this import is removed.
 const UiGallery = import.meta.env.DEV ? lazy(() => import('./dev/UiGallery')) : null;
 
 function Shell() {
   const mainRef = useRef(null);
+  const { pathname } = useLocation();
   return (
     <NotificationProvider>
       <a href="#main"
@@ -29,7 +32,9 @@ function Shell() {
         <Navbar />
         {/* Phase 10: main is at least one screen tall, so the footer never sits in view while a page loads and then jumps (CLS). */}
         <main id="main" ref={mainRef} tabIndex={-1} className="min-h-[100dvh] flex-1 focus:outline-none">
-          <AppRouter />
+          <ErrorBoundary resetKey={pathname}>
+            <AppRouter />
+          </ErrorBoundary>
         </main>
         <Footer />
       </div>
@@ -43,5 +48,6 @@ export default function App() {
   if (UiGallery && pathname === '/__ui') {
     return <Suspense fallback={null}><UiGallery /></Suspense>;
   }
-  return <Shell />;
+  // Outer boundary: if the header, menu or footer itself fails, the error state is shown on its own.
+  return <ErrorBoundary><Shell /></ErrorBoundary>;
 }
