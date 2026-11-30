@@ -8,7 +8,6 @@ Provider selection via EMAIL_PROVIDER setting:
   - "brevo":    Brevo HTTPS API (POST https://api.brevo.com/v3/smtp/email)
   - "sendgrid": SendGrid HTTPS API (POST https://api.sendgrid.com/v3/mail/send)
 """
-from html import escape
 import logging
 from dataclasses import dataclass
 
@@ -18,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.time import utcnow
 from app.models.email_outbox import EmailOutbox
-from app.services.email_templates import get_email_content
+from app.emails.templates import get_email_content, notice
 
 logger = logging.getLogger(__name__)
 
@@ -50,8 +49,17 @@ def _is_suppressed_address(email: str) -> bool:
     return False
 
 
-async def _send_brevo(to_email: str, to_name: str, subject: str, body_html: str) -> httpx.Response:
-    """Send email via Brevo HTTPS API."""
+async def _send_brevo(to_email: str, to_name: str, subject: str, body_html: str,
+                      body_text: str | None = None) -> httpx.Response:
+    """Send email via Brevo HTTPS API (HTML plus the plain-text alternative)."""
+    payload = {
+        "sender": {"name": settings.EMAIL_FROM_NAME, "email": settings.EMAIL_FROM_ADDRESS},
+        "to": [{"email": to_email, "name": to_name}],
+        "subject": subject,
+        "htmlContent": body_html,
+    }
+    if body_text:
+        payload["textContent"] = body_text
     async with httpx.AsyncClient(timeout=10.0) as client:
         return await client.post(
             "https://api.brevo.com/v3/smtp/email",
@@ -60,20 +68,14 @@ async def _send_brevo(to_email: str, to_name: str, subject: str, body_html: str)
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
-            json={
-                "sender": {
-                    "name": settings.EMAIL_FROM_NAME,
-                    "email": settings.EMAIL_FROM_ADDRESS,
-                },
-                "to": [{"email": to_email, "name": to_name}],
-                "subject": subject,
-                "htmlContent": body_html,
-            },
+            json=payload,
         )
 
 
-async def _send_sendgrid(to_email: str, to_name: str, subject: str, body_html: str) -> httpx.Response:
-    """Send email via SendGrid HTTPS API."""
+async def _send_sendgrid(to_email: str, to_name: str, subject: str, body_html: str,
+                         body_text: str | None = None) -> httpx.Response:
+    """Send email via SendGrid HTTPS API (text/plain must come before text/html)."""
+    content = ([{"type": "text/plain", "value": body_text}] if body_text else []) + [{"type": "text/html", "value": body_html}]
     async with httpx.AsyncClient(timeout=10.0) as client:
         return await client.post(
             "https://api.sendgrid.com/v3/mail/send",
@@ -88,7 +90,7 @@ async def _send_sendgrid(to_email: str, to_name: str, subject: str, body_html: s
                     "email": settings.EMAIL_FROM_ADDRESS,
                 },
                 "subject": subject,
-                "content": [{"type": "text/html", "value": body_html}],
+                "content": content,
             },
         )
 
@@ -126,11 +128,12 @@ def _redact(message: str) -> str:
 
 
 async def send(db: Session, email_id: int, *, retry: bool = False,
-               body_override: str | None = None, secret: str | None = None) -> DeliveryResult | None:
+               body_override: str | None = None, text_override: str | None = None,
+               secret: str | None = None) -> DeliveryResult | None:
     """Claim an outbox row so the worker and manual retries cannot send it together.
 
     F1: a sensitive row (one-time link) is sent only with ``body_override``, the HTML built in memory by the caller;
-    it is never written to the row, and ``secret`` (the raw token) is scrubbed from any provider error text.
+    it is never written to the row (nor is ``text_override``, its plain-text part), and ``secret`` (the raw token) is scrubbed from any provider error text.
     """
     statuses = ("Failed", "Skipped") if retry else ("Queued",)
     email = (
@@ -159,6 +162,7 @@ async def send(db: Session, email_id: int, *, retry: bool = False,
         detail = "Email suppressed for a demo or test address."
     else:
         try:
+            body_text = text_override
             if body_override is not None:
                 pass  # sensitive: delivered from memory below, never stored
             elif email.render_context:
@@ -166,18 +170,16 @@ async def send(db: Session, email_id: int, *, retry: bool = False,
                 path = context.pop("activity_path", None)
                 fallback = context.pop("fallback_message", None)
                 content = get_email_content(**context)
+                if content is None and fallback is not None:
+                    content = notice(context["notification_type"], context["store_url"], context["customer_name"],
+                                     email.subject, fallback, path)
                 if content:
-                    subject, email.body_html = content
-                    email.subject = subject[:200]
-                elif fallback is not None:
-                    email.body_html = f"<p>{escape(fallback)}</p>"
-                    if path:
-                        url = escape(context["store_url"] + path, quote=True)
-                        email.body_html += f'<a href="{url}">View details</a>'
+                    email.subject = content.subject[:200]
+                    email.body_html, body_text = content.html, content.text
             recipient_name = email.customer.full_name if email.customer else None
             response = await PROVIDERS[settings.EMAIL_PROVIDER.lower()](
                 email.to_email, recipient_name or email.to_email, email.subject,
-                body_override if body_override is not None else email.body_html,
+                body_override if body_override is not None else email.body_html, body_text,
             )
             provider_status = response.status_code
             provider_body = scrub(response.text)

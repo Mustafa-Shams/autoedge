@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db, require_role
 from app.models.email_outbox import EmailOutbox
 from app.models.customer import Customer
+from app.core.config import settings
+from app.emails.templates import delivery_test
 from app.services.email_service import DeliveryResult, provider_configured, send
 
 router = APIRouter(prefix="/email-log", tags=["staff-email-log"])
@@ -92,10 +94,14 @@ async def send_test_email(
     _=Depends(MANAGER),
 ) -> DeliveryResult:
     """Record a manager's test and deliver it with the normal outbox sender."""
+    content = delivery_test()
+    # The render_context lets a retry rebuild the same email (HTML and plain text) on the shared layout.
     email = EmailOutbox(
         to_email=str(body.to),
-        subject="AutoEdge email delivery test",
-        body_html="<p>This is a test email from the AutoEdge staff portal.</p>",
+        subject=content.subject,
+        body_html=content.html,
+        render_context={"notification_type": "delivery_test", "store_url": settings.STORE_BASE_URL.rstrip("/"),
+                        "customer_name": ""},
         status="Queued",
     )
     db.add(email)

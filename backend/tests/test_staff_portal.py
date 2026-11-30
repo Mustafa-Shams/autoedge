@@ -795,12 +795,16 @@ def test_manager_email_test_returns_and_records_provider_response(setup, monkeyp
     assert request.headers.get_list("api-key") == [brevo]
     assert request.headers["content-type"] == request.headers["accept"] == "application/json"
     assert "authorization" not in request.headers
-    assert json.loads(request.content) == {
+    payload = json.loads(request.content)
+    html, text = payload.pop("htmlContent"), payload.pop("textContent")
+    assert payload == {
         "sender": {"name": "AutoEdge Mail", "email": "sender@autoedge.com"},
         "to": [{"email": recipient, "name": recipient}],
         "subject": "AutoEdge email delivery test",
-        "htmlContent": "<p>This is a test email from the AutoEdge staff portal.</p>",
     }
+    # The test email uses the shared layout and has a plain-text part.
+    assert 'data-ae-layout="autoedge-email-v1"' in html and "This is a test email from the AutoEdge staff portal." in html
+    assert "This is a test email from the AutoEdge staff portal." in text
     expected_body = body.replace(brevo, "[redacted]")
     assert response.json()["provider_status"] == code
     assert response.json()["provider_body"] == expected_body

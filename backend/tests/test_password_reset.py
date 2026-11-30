@@ -243,8 +243,8 @@ def test_link_is_delivered_but_never_stored(env, monkeypatch):
     class Ok:
         status_code, text, is_success = 201, "{}", True
 
-    async def fake_brevo(to_email, to_name, subject, body_html):
-        delivered.append((to_email, subject, body_html))
+    async def fake_brevo(to_email, to_name, subject, body_html, body_text=None):
+        delivered.append((to_email, subject, body_html, body_text))
         return Ok()
 
     monkeypatch.setitem(email_service.PROVIDERS, "brevo", fake_brevo)
@@ -253,6 +253,8 @@ def test_link_is_delivered_but_never_stored(env, monkeypatch):
     link_emails = [d for d in delivered if d[1] == "Reset your AutoEdge password"]
     assert len(link_emails) == 1 and "/reset-password?token=" in link_emails[0][2]
     raw = link_emails[0][2].split("token=")[1].split('"')[0]
+    # The plain-text part carries the same link and is, like the HTML, never stored.
+    assert f"token={raw}" in link_emails[0][3] and 'data-ae-layout="autoedge-email-v1"' in link_emails[0][2]
     with sessions() as db:
         row = db.query(EmailOutbox).filter_by(is_sensitive=True).one()
         assert row.status == "Sent" and raw not in row.body_html and raw not in str(row.render_context)

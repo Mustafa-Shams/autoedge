@@ -25,7 +25,7 @@ from app.core.time import utcnow
 from app.models.customer_account import CustomerAccount
 from app.models.email_outbox import EmailOutbox
 from app.models.password_reset_token import PasswordResetToken
-from app.services.email_templates import password_reset_link, password_setup_link
+from app.emails.templates import password_reset_link, password_setup_link
 from app.services.email_service import NOT_CONFIGURED, provider_configured
 from app.services.notify_service import notify
 
@@ -52,6 +52,7 @@ class Delivery:
     html: str
     secret: str
     status: str = "Queued"  # outbox status at creation: "Skipped" when no email provider is configured
+    text: str = ""  # plain-text part, also only in memory
 
 
 def hash_token(raw: str) -> str:
@@ -99,15 +100,15 @@ def _issue(db: Session, account: CustomerAccount, purpose: str, *, requested_by:
                               request_ip=ip))
     url = f"{settings.STORE_BASE_URL.rstrip('/')}/reset-password?token={raw}" + ("&mode=setup" if purpose == "setup" else "")
     name = account.customer.full_name if account.customer else "Customer"
-    subject, html = (password_setup_link(name, url, settings.PASSWORD_SETUP_TTL_HOURS) if purpose == "setup"
-                     else password_reset_link(name, url, settings.PASSWORD_RESET_TTL_MINUTES))
+    content = (password_setup_link(name, url, settings.PASSWORD_SETUP_TTL_HOURS) if purpose == "setup"
+               else password_reset_link(name, url, settings.PASSWORD_RESET_TTL_MINUTES))
     configured = provider_configured()
-    email = EmailOutbox(customer_id=account.customer_id, to_email=account.email, subject=subject,
+    email = EmailOutbox(customer_id=account.customer_id, to_email=account.email, subject=content.subject,
                         body_html=SENSITIVE_BODY, render_context=None, is_sensitive=True,
                         status="Queued" if configured else "Skipped", error_message=None if configured else NOT_CONFIGURED)
     db.add(email)
     db.flush()
-    return Delivery(email.email_id, html, raw, email.status)
+    return Delivery(email.email_id, content.html, raw, email.status, content.text)
 
 
 async def deliver(delivery: Delivery) -> None:
@@ -116,7 +117,8 @@ async def deliver(delivery: Delivery) -> None:
     from app.services import email_service
     db = SessionLocal()
     try:
-        await email_service.send(db, delivery.email_id, body_override=delivery.html, secret=delivery.secret)
+        await email_service.send(db, delivery.email_id, body_override=delivery.html, text_override=delivery.text,
+                                 secret=delivery.secret)
     except Exception as exc:  # pragma: no cover - logged without the body or link
         logger.error("Password link email #%s failed: %s", delivery.email_id, type(exc).__name__)
     finally:
