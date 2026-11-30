@@ -27,7 +27,7 @@ export function ErrorFallback({ onRetry }) {
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, resetKey: props.resetKey };
     this.retry = this.retry.bind(this);
   }
 
@@ -35,13 +35,14 @@ export default class ErrorBoundary extends Component {
     return { hasError: true };
   }
 
+  // A new address (resetKey) clears the error, so the visitor can navigate away from a broken page.
+  static getDerivedStateFromProps(props, state) {
+    return props.resetKey !== state.resetKey ? { hasError: false, resetKey: props.resetKey } : null;
+  }
+
   componentDidCatch(error, info) {
     // Developers see the details in the console while running locally; visitors never do.
     if (import.meta.env.DEV) console.error('Storefront error boundary caught:', error, info?.componentStack);
-  }
-
-  componentDidUpdate(previous) {
-    if (this.state.hasError && previous.resetKey !== this.props.resetKey) this.setState({ hasError: false });
   }
 
   retry() {

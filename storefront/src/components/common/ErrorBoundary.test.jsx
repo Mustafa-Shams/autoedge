@@ -55,11 +55,9 @@ describe('storefront error boundary', () => {
   });
 
   it('clears itself when the visitor goes to another address', () => {
-    const boundary = crashedBoundary({ resetKey: '/cars/9' });
-    boundary.setState = vi.fn();
-    boundary.componentDidUpdate({ resetKey: '/cars/9' });
-    expect(boundary.setState).not.toHaveBeenCalled();
-    boundary.componentDidUpdate({ resetKey: '/cars/8' });
-    expect(boundary.setState).toHaveBeenCalledWith({ hasError: false });
+    const { state } = crashedBoundary({ resetKey: '/cars/9' });
+    expect(state.hasError).toBe(true);
+    expect(ErrorBoundary.getDerivedStateFromProps({ resetKey: '/cars/9' }, state)).toBeNull();
+    expect(ErrorBoundary.getDerivedStateFromProps({ resetKey: '/' }, state)).toEqual({ hasError: false, resetKey: '/' });
   });
 });
