@@ -6,7 +6,8 @@
  *   node packages/sync.mjs --check  exit 1 if any committed copy differs from its source or a stale copy remains
  *
  * Sources (single source of truth):
- *   packages/ui-tokens/tokens.json  → CSS variables, Tailwind v4 @theme (storefront), Tailwind v3 theme module (staff)
+ *   packages/ui-tokens/tokens.json  → CSS variables, Tailwind v4 @theme (storefront), Tailwind v3 theme module (staff),
+ *                                     backend/app/emails/tokens.json (email theme)
  *   packages/ui-tokens/base.css     → shared base styles
  *   packages/ui-kit/src/**          → src/ui/kit/** (components, helpers, their tests)
  *   packages/ui-kit/utils/**        → src/utils/** (central API date util + tests)
@@ -124,6 +125,9 @@ for (const app of APPS) {
 }
 outputs.set('storefront/src/styles/ae-theme.css', CSS_HEADER + tailwindV4Theme());
 outputs.set('frontend/tailwind.ae-tokens.js', tailwindV3Module());
+// Emails: the backend deploys from backend/ only, so it gets its own copy of the tokens (read by app/emails/theme.py).
+const { $comment: _sourceNote, ...tokenValues } = tokens;
+outputs.set('backend/app/emails/tokens.json', JSON.stringify({ $comment: NOTE, ...tokenValues }, null, 2) + '\n');
 
 const check = process.argv.includes('--check');
 const drift = [];
