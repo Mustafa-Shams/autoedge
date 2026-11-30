@@ -3,6 +3,7 @@ import { aeTheme } from "./tailwind.ae-tokens.js";
 /*
  * Phase 9a: the staff portal is light (theme G). The legacy colour names used by pages that are not rebuilt yet
  * (bg-*, text-*, accent-blue*, status-*) now point at the light palette, so every page is paper/ink/line/red.
+ * Aliases whose value is a token read the token (email-new-ui B2); the tuned shades below wait on UI_GAP_AUDIT Q1.
  * Light "-400" text shades written for the old dark theme are darkened so they stay readable on white (>= 4.5:1).
  */
 export default {
@@ -13,14 +14,14 @@ export default {
       colors: {
         bg: {
           primary:  "#F5F5F6",
-          card:     "#FFFFFF",
+          card:     "rgb(var(--ae-surface-rgb) / <alpha-value>)",
           elevated: "#F5F5F6",
-          border:   "#E6E6E6",
+          border:   "rgb(var(--ae-line-rgb) / <alpha-value>)",
         },
         text: {
-          primary:   "#1A1A1A",
-          secondary: "#5B6470",
-          muted:     "#5B6470",
+          primary:   "rgb(var(--ae-ink-rgb) / <alpha-value>)",
+          secondary: "rgb(var(--ae-ink-muted-rgb) / <alpha-value>)",
+          muted:     "rgb(var(--ae-ink-muted-rgb) / <alpha-value>)",
         },
         ...aeTheme.colors,
         accent: {
@@ -39,7 +40,7 @@ export default {
           cancelled: "#A61B1B",
           scheduled: "#1F5FAD",
         },
-        gray:   { 400: "#5B6470" },
+        gray:   { 400: "rgb(var(--ae-ink-muted-rgb) / <alpha-value>)" },
         yellow: { 400: "#7A4F00" },
         amber:  { 400: "#7A4F00" },
         green:  { 400: "#17652F" },
