@@ -204,6 +204,11 @@ def last_link_sent(db: Session, account_id: int):
         .order_by(PasswordResetToken.created_at.desc(), PasswordResetToken.token_id.desc()).first()
     if row is None:
         return None
-    return dict(sent_at=row.created_at, purpose=row.purpose,
+    # Link emails are created only by _issue, in the same transaction as their token, so the account's newest
+    # link email belongs to the newest link. Its status says whether the email really went out.
+    email = db.query(EmailOutbox.status).filter(
+        EmailOutbox.customer_id == row.account.customer_id, EmailOutbox.is_sensitive.is_(True),
+    ).order_by(EmailOutbox.email_id.desc()).first()
+    return dict(sent_at=row.created_at, purpose=row.purpose, email_status=email.status if email else None,
                 sent_by=row.requested_by.full_name if row.requested_by else None,
                 requested_by_customer=row.requested_by_user_id is None and row.purpose == "reset")

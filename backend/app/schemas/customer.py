@@ -41,6 +41,7 @@ class PasswordLinkStatus(BaseModel):
     has_account: bool
     sent_at: Optional[datetime] = None
     purpose: Optional[str] = None
+    email_status: Optional[str] = None  # outbox status of that email: Sent, Queued, Skipped, Failed or Suppressed
     sent_by: Optional[str] = None
     requested_by_customer: bool = False
 

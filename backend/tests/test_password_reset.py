@@ -198,6 +198,7 @@ def test_staff_send_reset_never_returns_the_link_and_is_audited(env):
     assert sent[-1].secret not in response.text
     status = client.get(f"{API}/customers/{customer_id}/password-link", headers=staff()).json()
     assert status["has_account"] and status["sent_by"] == "Manager Mia" and status["purpose"] == "reset"
+    assert status["email_status"] == "Skipped"  # the staff line says "requested", not "sent"
     assert sent[-1].secret not in str(status)
     with sessions() as db:
         assert db.query(PasswordResetToken).one().requested_by_user_id is not None
@@ -256,6 +257,10 @@ def test_link_is_delivered_but_never_stored(env, monkeypatch):
         row = db.query(EmailOutbox).filter_by(is_sensitive=True).one()
         assert row.status == "Sent" and raw not in row.body_html and raw not in str(row.render_context)
         assert db.query(PasswordResetToken).one().token_hash == hashlib.sha256(raw.encode()).hexdigest()
+    # The staff line reports the delivered email as Sent.
+    customer_id = client.get(f"{API}/customers/", headers=staff(), params={"search": "owner@mailbox.org"}).json()[0]["customer_id"]
+    status = client.get(f"{API}/customers/{customer_id}/password-link", headers=staff()).json()
+    assert status["email_status"] == "Sent" and raw not in str(status)
 
 
 def test_change_password_signs_out_other_sessions_and_keeps_this_one(env):
@@ -344,4 +349,6 @@ def test_staff_reset_says_queued_when_a_provider_is_configured(env, monkeypatch)
     customer_id, _ = signup(client)
     body = client.post(f"{API}/customers/{customer_id}/send-password-reset", headers=staff()).json()
     assert body == {"email_status": "Queued", "message": "Reset email queued for the customer's email address"}
+    line = client.get(f"{API}/customers/{customer_id}/password-link", headers=staff()).json()
+    assert line["email_status"] == "Queued"  # not delivered yet: the staff line says "requested"
     assert sent and sent[-1].secret not in str(body)

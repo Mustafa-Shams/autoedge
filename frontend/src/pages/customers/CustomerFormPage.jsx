@@ -141,7 +141,7 @@ export default function CustomerFormPage() {
               : passwordLink.isError ? "The last reset email could not load."
                 : !passwordLink.data?.has_account ? "This customer has no storefront account yet. They can sign up on the website with their email address."
                   : passwordLink.data?.sent_at
-                    ? <>Last {passwordLink.data.purpose === "setup" ? "set-password" : "reset"} email sent {formatDisplayDateTime(passwordLink.data.sent_at)}
+                    ? <>Last {passwordLink.data.purpose === "setup" ? "set-password" : "reset"} email {passwordLink.data.email_status === "Sent" ? "sent" : "requested"} {formatDisplayDateTime(passwordLink.data.sent_at)}
                       {passwordLink.data.sent_by ? <> by {passwordLink.data.sent_by}</> : passwordLink.data.requested_by_customer ? " (requested by the customer)" : ""}.</>
                     : "No reset email has been sent."}
           </p>
