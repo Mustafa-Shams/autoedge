@@ -64,9 +64,13 @@ export default function LoginPage() {
         {error && <Alert tone="error">{error}</Alert>}
         <Input id="login-email" type="email" label="Email" value={email} required autoComplete="email"
           placeholder="you@example.com" onChange={(e) => { setEmail(e.target.value); setError(''); }} />
-        <PasswordInput id="login-password" name="password" label="Password" value={password} required
-          autoComplete="current-password" placeholder="Your password"
-          onChange={(e) => { setPassword(e.target.value); setError(''); }} />
+        <div>
+          <PasswordInput id="login-password" name="password" label="Password" value={password} required
+            autoComplete="current-password" placeholder="Your password"
+            onChange={(e) => { setPassword(e.target.value); setError(''); }} />
+          {/* F1: forgot password */}
+          <Link to="/forgot-password" className="ae-link mt-1 inline-flex min-h-[44px] items-center text-sm font-semibold">Forgot password?</Link>
+        </div>
         <SlantButton type="submit" loading={submitting} loadingLabel="Logging in…">Log In</SlantButton>
       </form>
 

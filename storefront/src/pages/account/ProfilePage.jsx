@@ -4,6 +4,7 @@
  */
 import { useState, useEffect } from 'react';
 import useAuth from '../../hooks/useAuth';
+import { getCustomer, setAuth } from '../../store/authStore';
 import { getProfile, updateProfile, changePassword } from '../../api/storeApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import BackButton from '../../components/common/BackButton';
@@ -80,7 +81,9 @@ export default function ProfilePage() {
     }
     try {
       setSavingPw(true);
-      await changePassword(pwForm);
+      const res = await changePassword(pwForm);
+      // F1: changing the password signs out every other session; keep this one with the fresh token.
+      if (res.data?.access_token) setAuth(res.data.access_token, getCustomer());
       setPwForm({ current_password: '', new_password: '', confirm_password: '' });
       setPwMsg({ type: 'success', text: 'Password changed successfully' });
     } catch (err) {

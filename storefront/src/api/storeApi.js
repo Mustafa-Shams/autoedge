@@ -6,6 +6,9 @@ import { PASSWORD_CHECK } from './sessionExpiry';
 export const register = (data) => api.post('/store/auth/register', data);
 export const login = (data) => api.post('/store/auth/login', data);
 export const checkEmail = (email) => api.get('/store/auth/check-email', { params: { email } });
+// F1: the reply is the same whether or not the email has an account; the link only ever arrives by email.
+export const forgotPassword = (email) => api.post('/store/auth/forgot-password', { email });
+export const resetPassword = (data) => api.post('/store/auth/reset-password', data);
 
 // ── Account (customer token required) ───────────────────────────────
 

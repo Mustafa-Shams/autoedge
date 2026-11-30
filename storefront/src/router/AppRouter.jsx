@@ -23,6 +23,8 @@ const ContactPage = lazy(() => import('../pages/public/ContactPage'));
 // ── Auth pages ──────────────────────────────────────────────────────
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
 const SignupPage = lazy(() => import('../pages/auth/SignupPage'));
+const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
 
 // ── Account pages (protected) ───────────────────────────────────────
 const OverviewPage = lazy(() => import('../pages/account/OverviewPage'));
@@ -69,6 +71,8 @@ export default function AppRouter() {
         {/* Auth routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Protected account routes */}
         <Route
