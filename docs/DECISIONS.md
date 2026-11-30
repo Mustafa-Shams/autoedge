@@ -435,3 +435,14 @@ Owner's answers to the Phase 0 questions, and the rules they produced:
 - **Emails:** one shared layout (`backend/app/emails/layout.py`); colours only from `tokens.json` via the generated `backend/app/emails/tokens.json` and `theme.py`. Logo: text wordmark + tricolour rule, no hosted image. "Reservation expiring soon" kept on the new layout with no trigger. Emoji removed, sentence case for headings and buttons, subjects unchanged. Every email has a plain-text part; values are escaped. Details: docs/EMAIL_UI.md.
 - **UI gap audit:** docs/UI_GAP_AUDIT.md. Low-risk items fixed (token aliases, star colours, chart colours, compare tint, 4px radius on account pages); questions Q1–Q7 open (legacy palette into tokens, bank card corners, kit controls in the account area, dead components, copy case, theme-color, storefront error boundary).
 - **Guards:** `backend/tests/test_email_layout.py` (layout marker, token-only colours, no old colours or emoji, escaping, WCAG AA, token copy in sync, no hex in email code) and `packages/ui-kit/src/colours.test.js` (Vitest in both apps fails on a hex colour in `src/` outside generated token CSS, the dev gallery and the listed legacy palette).
+
+## November 30 — Owner's answers to the UI gap questions (branch `email-new-ui`)
+
+- **Q1:** the hand-tuned colours are tokens now (`paper-2`, `status-*`, `card-front-end`, `scroll-*`, `scroll-dark-*`) with their existing values; no visible change. The unused staff `teal-400` override was dropped. The colour guard has no exceptions any more and also checks the staff `tailwind.config.js`.
+- **Q2:** the demo bank card keeps its rounded corners (it depicts a real card).
+- **Q3:** account-area controls on kit components is a separate task (T1 in UI_GAP_AUDIT.md), after the expo.
+- **Q4:** `PasswordField`, `StockBadge` and `CommissionLineChart` deleted (unused).
+- **Q5:** account menu "Test drives", "Trade-ins", "Service bookings"; "Save changes" on Reviews.
+- **Q6:** `<meta name="theme-color">` = `paper` (white) in both apps, written by `sync.mjs`.
+- **Q7:** storefront error boundary: kit error state, "Try again" (reload) and "Back to home", fixed copy only (no error text or stack), resets on navigation.
+- The owner's Toyota C-HR photo files in the repo root are ignored, not committed.

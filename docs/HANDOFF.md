@@ -24,11 +24,12 @@ Resume here first.
 | Area | State |
 |---|---|
 | `main` | d59ded6 (F1 merged; deployment is the owner's call). |
-| Branch `email-new-ui` | From `main`. Not pushed, not merged, nothing deployed. UI rule at the top of CLAUDE.md/HANDOFF; every email on one shared layout (docs/EMAIL_UI.md); UI gap audit and low-risk fixes (docs/UI_GAP_AUDIT.md); colour guards in backend and both apps. No migration, no API change. |
+| Branch `email-new-ui` | From `main`. Not pushed, not merged, nothing deployed. UI rule at the top of CLAUDE.md/HANDOFF; every email on one shared layout (docs/EMAIL_UI.md); UI gap audit, low-risk fixes and the owner's answers Q1–Q7 (docs/UI_GAP_AUDIT.md): tuned colours now in `tokens.json`, three dead components deleted, account menu in sentence case, `theme-color` from `sync.mjs`, storefront error boundary. Colour guards in backend and both apps (no exceptions left). No migration, no API change. |
 | Email previews | `python scripts/render_email_previews.py` → `docs/EMAIL_PREVIEWS/index.html` (+ screenshots). Sample data only. |
-| UI screenshots | `docs/UI_MIGRATION/before`, `docs/UI_MIGRATION/after`, summary in `docs/UI_MIGRATION/README.md`. |
-| Tests | Backend pytest 287 passed (72 new in `tests/test_email_layout.py`); Vitest storefront 62, staff 75 (each run in two time zones; +1 = the colour guard); `node packages/sync.mjs --check` passes; lint 0 errors; both builds pass. |
-| Waiting on the owner | Review of the previews and screenshots; answers to UI_GAP_AUDIT Q1–Q7 (nothing in those was touched). |
+| UI screenshots | `docs/UI_MIGRATION/before`, `after`, `round2`, `q7-error-page`; summary in `docs/UI_MIGRATION/README.md`. |
+| Tests | Backend pytest 287 passed (72 in `tests/test_email_layout.py`); Vitest storefront 68, staff 75 (each passes in Asia/Karachi and UTC; includes the colour guard and 6 error-boundary tests); `node packages/sync.mjs --check` passes (122 files); lint 0 errors (storefront 33 warnings, staff 13, all pre-existing); both builds pass. |
+| Waiting on the owner | Final review and merge decision. Q1–Q7 answered and done (Q2 kept, Q3 = task T1 after the expo, written up in UI_GAP_AUDIT.md). |
+| Repo root | The owner's Toyota C-HR photo PNGs are ignored by `/2018-toyota-c-hr*.png` in `.gitignore` (vehicle photos belong in Cloudinary, not git). |
 | Live check (owner) | After deploy, send the manager test email from the staff Email log to your own address, then trigger a password reset for a test account; check both in Gmail web, Gmail app and Outlook. |
 
 ## Previous state — November 30, 2026 (F1 forgot password on `f1-forgot-password`, not merged)
