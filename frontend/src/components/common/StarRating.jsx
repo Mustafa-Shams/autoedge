@@ -9,7 +9,7 @@ export default function StarRating({ rating, size = "h-4 w-4", showText = false 
     <span className="inline-flex items-center gap-1.5" title={starRatingText(rating)}>
       <span className="inline-flex items-center gap-0.5" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((s) => (
-          <Star key={s} className={`${size} ${s <= n ? "fill-[#8A5A00] text-[#8A5A00]" : "text-ink/25"}`} />
+          <Star key={s} className={`${size} ${s <= n ? "fill-warning text-warning" : "text-ink/25"}`} />
         ))}
       </span>
       <span className="sr-only">{starRatingText(rating)}</span>
