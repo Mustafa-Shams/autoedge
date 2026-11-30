@@ -46,3 +46,6 @@ docs/ui refernce/
 ui-shots/
 # Local-only test photos for screenshots (never commit photos)
 local-assets/
+
+# Owner's local car photo working files (2018 Toyota C-HR shots). Vehicle photos are served from Cloudinary, never from git.
+/2018-toyota-c-hr*.png
