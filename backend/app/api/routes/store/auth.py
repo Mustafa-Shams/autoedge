@@ -3,14 +3,16 @@
 POST /store/auth/register   — Create account + bank + welcome notification
 POST /store/auth/login      — Email + password → token
 GET  /store/auth/check-email — Live availability check
+POST /store/auth/forgot-password — F1: email a reset link (always the same generic answer)
+POST /store/auth/reset-password  — F1: set a new password with the one-time link token
 """
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, Request, status, BackgroundTasks
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
-from app.core.security import verify_password, create_access_token
+from app.core.security import verify_password, customer_access_token
 from app.core.time import utcnow
 from app.models.customer import Customer
 from app.models.customer_account import CustomerAccount
@@ -21,7 +23,10 @@ from app.schemas.store_auth import (
     CheckEmailResponse,
     CustomerProfileResponse,
     CustomerTokenResponse,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
 )
+from app.services import password_reset
 
 router = APIRouter(prefix="/store/auth", tags=["store-auth"])
 
@@ -93,12 +98,7 @@ async def register(
         raise HTTPException(status_code=409, detail="An account with this email already exists.") from exc
 
     # Create token (auto-login)
-    token = create_access_token(
-        data={"sub": f"customer:{account.account_id}"},
-        scope="customer",
-        role="customer",
-        customer_id=customer.customer_id,
-    )
+    token = customer_access_token(account)
 
     return CustomerTokenResponse(
         access_token=token,
@@ -148,12 +148,7 @@ async def login(req: LoginRequest, db: Session = Depends(get_db)):
     customer = account.customer
 
     # Create token
-    token = create_access_token(
-        data={"sub": f"customer:{account.account_id}"},
-        scope="customer",
-        role="customer",
-        customer_id=customer.customer_id,
-    )
+    token = customer_access_token(account)
 
     return CustomerTokenResponse(
         access_token=token,
@@ -177,3 +172,34 @@ async def check_email(email: str, db: Session = Depends(get_db)):
         CustomerAccount.email == normalized
     ).first()
     return CheckEmailResponse(available=existing is None)
+
+
+@router.post("/forgot-password", status_code=status.HTTP_200_OK)
+async def forgot_password(req: ForgotPasswordRequest, request: Request, background_tasks: BackgroundTasks,
+                          db: Session = Depends(get_db)):
+    """F1: always the same answer and status, whether or not the email has an active account or a limit was hit.
+
+    The link is emailed by a background task after the response; it is never part of any response or log.
+    """
+    ip = request.client.host if request.client else None
+    try:
+        delivery = password_reset.request_reset(db, req.email, ip)
+        db.commit()
+    except Exception:
+        db.rollback()
+        delivery = None
+    password_reset.schedule(background_tasks, delivery)
+    return {"message": password_reset.GENERIC_FORGOT_MESSAGE}
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+async def reset_password(req: ResetPasswordRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    """F1: one message for unknown, used, replaced and expired links. The customer is not signed in afterwards."""
+    try:
+        password_reset.complete_reset(db, req.token, req.new_password, background_tasks)
+        db.commit()
+    except password_reset.InvalidResetLink:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=password_reset.INVALID_LINK_MESSAGE)
+    return {"message": "Your password has been changed. Sign in with your new password."}
+

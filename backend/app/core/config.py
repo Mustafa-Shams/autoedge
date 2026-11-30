@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     MAX_ACTIVE_TEST_DRIVES_PER_CUSTOMER: int = 3
     TEST_DRIVE_REQUEST_EXPIRY_HOURS: int = 48
     TRADE_IN_OFFER_VALID_DAYS: int = 7
+    # F1 password reset: link lifetimes and database-counted request limits.
+    PASSWORD_RESET_TTL_MINUTES: int = 60
+    PASSWORD_SETUP_TTL_HOURS: int = 72
+    PASSWORD_RESET_MAX_PER_ACCOUNT_PER_HOUR: int = 3
+    PASSWORD_RESET_MAX_PER_IP_PER_HOUR: int = 10
 
     # Email settings
     EMAIL_PROVIDER: str = "none"  # brevo | sendgrid | none

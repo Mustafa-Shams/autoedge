@@ -306,6 +306,52 @@ def top_up(store_url: str, customer_name: str, amount: str,
     return subject, body
 
 
+# ── F1: password emails ─────────────────────────────────────────────
+# password_reset_link and password_setup_link carry a one-time link: they are built in memory, sent once and never
+# stored (the outbox row keeps a placeholder body). They are deliberately NOT in TEMPLATES, so they can never be
+# rendered from a stored render_context.
+
+def password_reset_link(customer_name: str, url: str, minutes: int) -> tuple[str, str]:
+    from html import escape
+    subject = "Reset your AutoEdge password"
+    body = _wrap(
+        _p(f"Hi {escape(customer_name)},")
+        + _p("We received a request to reset the password for your AutoEdge account. "
+             f"Use the button below to choose a new password. The link works once and expires in {minutes} minutes.")
+        + _button(escape(url, quote=True), "Reset password")
+        + _p("If you did not ask for this, you can ignore this email: your password stays the same."),
+        "Reset your password"
+    )
+    return subject, body
+
+
+def password_setup_link(customer_name: str, url: str, hours: int) -> tuple[str, str]:
+    from html import escape
+    subject = "Set your AutoEdge password"
+    body = _wrap(
+        _p(f"Hi {escape(customer_name)},")
+        + _p("Our showroom team created an AutoEdge account for you. Use the button below to choose your password. "
+             f"The link works once and expires in {hours} hours.")
+        + _button(escape(url, quote=True), "Set password")
+        + _p("If the link has expired, use “Forgot password?” on the sign-in page to get a new one."),
+        "Set your password"
+    )
+    return subject, body
+
+
+def password_changed(store_url: str, customer_name: str) -> tuple[str, str]:
+    from html import escape
+    subject = "Your AutoEdge password was changed"
+    body = _wrap(
+        _p(f"Hi {escape(customer_name)},")
+        + _p("The password for your AutoEdge account was just changed and you were signed out everywhere.")
+        + _p("If this was not you, contact the showroom straight away.")
+        + _button(f"{store_url}/login", "Sign in"),
+        "Password changed"
+    )
+    return subject, body
+
+
 # ── Template dispatcher ──────────────────────────────────────────────
 
 TEMPLATES = {
@@ -327,6 +373,7 @@ TEMPLATES = {
     "restock_available": restock_available,
     "purchase_completed": purchase_completed,
     "top_up": top_up,
+    "password_changed": password_changed,
 }
 
 

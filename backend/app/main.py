@@ -64,7 +64,7 @@ async def _email_loop():
             with SessionLocal() as db:
                 email_ids = [
                     row.email_id for row in db.query(EmailOutbox.email_id)
-                    .filter(EmailOutbox.status == "Queued")
+                    .filter(EmailOutbox.status == "Queued", EmailOutbox.is_sensitive.is_(False))
                     .order_by(EmailOutbox.email_id).limit(50)
                 ]
             for email_id in email_ids:

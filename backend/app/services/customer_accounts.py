@@ -64,12 +64,15 @@ def _open_demo_bank_account(db: Session, customer_id: int) -> None:
 
 
 def open_customer_account(
-    db: Session, customer: Customer, password: str, background_tasks: BackgroundTasks | None = None,
+    db: Session, customer: Customer, password: str | None, background_tasks: BackgroundTasks | None = None,
 ) -> CustomerAccount:
+    """Open the storefront login and demo wallet. ``password=None`` (staff-created, F1) stores an unusable hash;
+    the caller then emails a set-password link."""
+    from app.services.password_reset import unusable_password_hash
     account = CustomerAccount(
         customer_id=customer.customer_id,
         email=customer.email,
-        password_hash=hash_password(password),
+        password_hash=hash_password(password) if password is not None else unusable_password_hash(),
         is_active=customer.is_active,
         email_verified=False,
     )

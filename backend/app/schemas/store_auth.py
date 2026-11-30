@@ -5,6 +5,8 @@ from datetime import datetime
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator, model_validator
 
+from app.core.passwords import validate_customer_password
+
 
 class RegisterRequest(BaseModel):
     """Customer registration request — spec section 7.1."""
@@ -44,15 +46,7 @@ class RegisterRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password(cls, v: str) -> str:
-        if v != v.strip() or len(v.encode("utf-8")) > 72:
-            raise ValueError("Password must be at most 72 bytes with no surrounding spaces")
-        if len(v) < 8:
-            raise ValueError("Password must be at least 8 characters")
-        if not re.search(r"[a-zA-Z]", v):
-            raise ValueError("Password must contain at least one letter")
-        if not re.search(r"\d", v):
-            raise ValueError("Password must contain at least one digit")
-        return v
+        return validate_customer_password(v)
 
     @model_validator(mode="after")
     def passwords_match(self):
@@ -142,13 +136,40 @@ class ChangePasswordRequest(BaseModel):
     @field_validator("new_password")
     @classmethod
     def validate_password(cls, v: str) -> str:
-        if len(v) < 8:
-            raise ValueError("Password must be at least 8 characters")
-        if not re.search(r"[a-zA-Z]", v):
-            raise ValueError("Password must contain at least one letter")
-        if not re.search(r"\d", v):
-            raise ValueError("Password must contain at least one digit")
-        return v
+        return validate_customer_password(v)
+
+    @model_validator(mode="after")
+    def passwords_match(self):
+        if self.new_password != self.confirm_password:
+            raise ValueError("New passwords do not match")
+        return self
+
+
+class ForgotPasswordRequest(BaseModel):
+    """F1: request a reset link. The reply never says whether the email has an account."""
+    email: str
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return str(v or "").strip().lower()[:150]
+
+
+class ResetPasswordRequest(BaseModel):
+    """F1: set a new password with the one-time token from the email link."""
+    token: str
+    new_password: str
+    confirm_password: str
+
+    @field_validator("token", mode="before")
+    @classmethod
+    def trim_token(cls, v: str) -> str:
+        return str(v or "").strip()[:200]
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        return validate_customer_password(v)
 
     @model_validator(mode="after")
     def passwords_match(self):

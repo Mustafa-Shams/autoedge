@@ -89,7 +89,8 @@ def get_current_customer(
     account = db.query(CustomerAccount).filter(
         CustomerAccount.customer_id == customer_id
     ).first()
-    if account is None:
+    # F1: tokens issued before a password reset/change carry an older auth_version (tokens without one count as 0).
+    if account is None or payload.get("auth_version", 0) != (account.auth_version or 0):
         raise credentials_exception
     if not account.is_active or not account.customer.is_active:
         raise HTTPException(

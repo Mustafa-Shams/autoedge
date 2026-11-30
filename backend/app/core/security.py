@@ -39,5 +39,15 @@ def create_access_token(
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
+def customer_access_token(account) -> str:
+    """F1: a customer token carries the account's auth_version; raising it (password reset/change) ends old sessions."""
+    return create_access_token(
+        data={"sub": f"customer:{account.account_id}", "auth_version": account.auth_version or 0},
+        scope="customer",
+        role="customer",
+        customer_id=account.customer_id,
+    )
+
+
 def decode_access_token(token: str) -> dict:
     return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])

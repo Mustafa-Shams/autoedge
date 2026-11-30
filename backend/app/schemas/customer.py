@@ -1,8 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator, model_validator
-
-from app.schemas.store_auth import RegisterRequest
+from pydantic import BaseModel, ConfigDict, EmailStr
 
 
 class CustomerBase(BaseModel):
@@ -16,20 +14,8 @@ class CustomerBase(BaseModel):
 
 
 class CustomerCreate(CustomerBase):
+    """F1: staff never type a customer password. The account gets an unusable password and a set-password link."""
     email: EmailStr
-    password: str
-    confirm_password: str
-
-    @field_validator("password")
-    @classmethod
-    def validate_password(cls, value):
-        return RegisterRequest.validate_password(value)
-
-    @model_validator(mode="after")
-    def passwords_match(self):
-        if self.password != self.confirm_password:
-            raise ValueError("Passwords do not match")
-        return self
 
 
 class CustomerUpdate(BaseModel):
@@ -40,19 +26,6 @@ class CustomerUpdate(BaseModel):
     id_type: Optional[str] = None
     id_number: Optional[str] = None
     notes: Optional[str] = None
-    new_password: Optional[str] = None
-    confirm_password: Optional[str] = None
-
-    @field_validator("new_password")
-    @classmethod
-    def validate_new_password(cls, value):
-        return RegisterRequest.validate_password(value) if value is not None else None
-
-    @model_validator(mode="after")
-    def passwords_match(self):
-        if self.new_password != self.confirm_password:
-            raise ValueError("Passwords do not match")
-        return self
 
 
 class CustomerResponse(CustomerBase):
@@ -61,3 +34,13 @@ class CustomerResponse(CustomerBase):
     customer_id: int
     created_at: datetime
     is_active: bool
+
+
+class PasswordLinkStatus(BaseModel):
+    """F1: read-only line on the staff customer page. Never contains a link or a password."""
+    has_account: bool
+    sent_at: Optional[datetime] = None
+    purpose: Optional[str] = None
+    sent_by: Optional[str] = None
+    requested_by_customer: bool = False
+

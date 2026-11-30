@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 from app.db.base import Base
 from app.core.time import utcnow
@@ -17,6 +17,8 @@ class EmailOutbox(Base):
     error_message = Column(Text)
     created_at = Column(DateTime, nullable=False, default=utcnow)
     sent_at = Column(DateTime)
+    # F1: emails carrying a one-time link. The body is never stored and the staff Email log masks the row.
+    is_sensitive = Column(Boolean, nullable=False, default=False, server_default="false")
 
     # Relationships
     customer = relationship("Customer")

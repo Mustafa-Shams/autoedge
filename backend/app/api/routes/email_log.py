@@ -67,7 +67,9 @@ async def list_email_log(
             "customer_id": e.customer_id,
             "customer_name": customer_name,
             "to_email": e.to_email,
-            "subject": e.subject,
+            # F1: password reset / setup emails carried a one-time link; show only a label and the status.
+            "subject": "Password reset email" if e.is_sensitive else e.subject,
+            "is_sensitive": bool(e.is_sensitive),
             "status": e.status,
             "error_message": e.error_message,
             "created_at": e.created_at.isoformat() if e.created_at else None,
@@ -111,8 +113,12 @@ async def send_test_email(
 
 @router.post("/{email_id}/retry")
 async def retry_email(email_id: int, db: Session = Depends(get_db), _=Depends(MANAGER)):
-    if db.get(EmailOutbox, email_id) is None:
+    email = db.get(EmailOutbox, email_id)
+    if email is None:
         raise HTTPException(status_code=404, detail="Email log entry not found.")
+    if email.is_sensitive:
+        raise HTTPException(status_code=409, detail="This email contained a one-time link and cannot be resent. "
+                                                    "Send a new password reset link from the customer's page instead.")
     result = await send(db, email_id, retry=True)
     if result is None:
         raise HTTPException(status_code=409, detail="This email cannot be retried or is already being processed.")

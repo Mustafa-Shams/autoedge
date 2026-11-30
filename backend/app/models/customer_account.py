@@ -15,6 +15,8 @@ class CustomerAccount(Base):
     email_verified = Column(Boolean, nullable=False, default=False)
     last_login_at = Column(DateTime)
     created_at = Column(DateTime, nullable=False, default=utcnow)
+    # F1: raised on password reset and change; customer tokens carry it, older tokens stop working.
+    auth_version = Column(Integer, nullable=False, default=0, server_default="0")
 
     # Relationships
     customer = relationship("Customer", back_populates="account")

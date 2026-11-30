@@ -125,8 +125,13 @@ def _redact(message: str) -> str:
     return message.replace(key, "[redacted]").replace(repr(key)[1:-1], "[redacted]")
 
 
-async def send(db: Session, email_id: int, *, retry: bool = False) -> DeliveryResult | None:
-    """Claim an outbox row so the worker and manual retries cannot send it together."""
+async def send(db: Session, email_id: int, *, retry: bool = False,
+               body_override: str | None = None, secret: str | None = None) -> DeliveryResult | None:
+    """Claim an outbox row so the worker and manual retries cannot send it together.
+
+    F1: a sensitive row (one-time link) is sent only with ``body_override``, the HTML built in memory by the caller;
+    it is never written to the row, and ``secret`` (the raw token) is scrubbed from any provider error text.
+    """
     statuses = ("Failed", "Skipped") if retry else ("Queued",)
     email = (
         db.query(EmailOutbox)
@@ -135,6 +140,12 @@ async def send(db: Session, email_id: int, *, retry: bool = False) -> DeliveryRe
     )
     if email is None:
         return None
+    if email.is_sensitive and body_override is None:
+        return None  # nothing stored to send: only the request that created the link can deliver it
+
+    def scrub(text: str) -> str:
+        text = _redact(text)
+        return text.replace(secret, "[link removed]") if secret else text
 
     email.error_message = None
     provider_status = None
@@ -148,7 +159,9 @@ async def send(db: Session, email_id: int, *, retry: bool = False) -> DeliveryRe
         detail = "Email suppressed for a demo or test address."
     else:
         try:
-            if email.render_context:
+            if body_override is not None:
+                pass  # sensitive: delivered from memory below, never stored
+            elif email.render_context:
                 context = email.render_context.copy()
                 path = context.pop("activity_path", None)
                 fallback = context.pop("fallback_message", None)
@@ -163,10 +176,11 @@ async def send(db: Session, email_id: int, *, retry: bool = False) -> DeliveryRe
                         email.body_html += f'<a href="{url}">View details</a>'
             recipient_name = email.customer.full_name if email.customer else None
             response = await PROVIDERS[settings.EMAIL_PROVIDER.lower()](
-                email.to_email, recipient_name or email.to_email, email.subject, email.body_html,
+                email.to_email, recipient_name or email.to_email, email.subject,
+                body_override if body_override is not None else email.body_html,
             )
             provider_status = response.status_code
-            provider_body = _redact(response.text)
+            provider_body = scrub(response.text)
             if response.is_success:
                 email.status = "Sent"
                 email.sent_at = utcnow()
@@ -175,7 +189,7 @@ async def send(db: Session, email_id: int, *, retry: bool = False) -> DeliveryRe
                 email.error_message = f"HTTP {provider_status}: {provider_body}"
         except Exception as exc:
             email.status = "Failed"
-            email.error_message = _redact(str(exc) or type(exc).__name__)
+            email.error_message = scrub(str(exc) or type(exc).__name__)
 
     key = settings.EMAIL_API_KEY
     logger.log(

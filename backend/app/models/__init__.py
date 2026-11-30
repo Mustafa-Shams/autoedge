@@ -31,9 +31,11 @@ from app.models.sales_assistance import SalesAssistance
 from app.models.trade_acquisition import TradeAcquisition
 
 from app.models.deal_activity import DealActivity
+from app.models.password_reset_token import PasswordResetToken
 
 __all__ = [
     "DealActivity",
+    "PasswordResetToken",
     "Base",
     "User",
     "Vehicle",

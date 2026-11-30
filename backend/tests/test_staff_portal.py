@@ -569,13 +569,17 @@ def test_expiry_atomic_refund_and_repeat_safety(setup, read_from):
         assert db.query(Notification).filter_by(customer_id=customer_id, type="reservation_expired").count() == 1
 
 
-def test_staff_customer_provisioning_reset_and_deactivation(setup):
+def test_staff_customer_provisioning_reset_and_deactivation(setup, monkeypatch):
+    # F1: staff no longer set customer passwords; the customer sets it with the emailed setup link.
+    from app.services import password_reset
+    links = []
+
+    async def capture(delivery):
+        links.append(delivery.secret)
+
+    monkeypatch.setattr(password_reset, "deliver", capture)
     client, sessions, manager = setup
-    data = {
-        "full_name": "Staff Created", "email": "StaffCreated@example.com", "phone": "+923001234567",
-        "password": PASSWORD, "confirm_password": PASSWORD,
-    }
-    assert client.post(f"{API}/customers/", headers=manager, json={**data, "confirm_password": "different"}).status_code == 422
+    data = {"full_name": "Staff Created", "email": "StaffCreated@example.com", "phone": "+923001234567"}
     response = client.post(f"{API}/customers/", headers=manager, json=data)
     assert response.status_code == 201, response.text
     assert "password" not in response.json() and "password_hash" not in response.json()
@@ -588,19 +592,22 @@ def test_staff_customer_provisioning_reset_and_deactivation(setup):
         assert bank.balance == settings.DEMO_STARTING_BALANCE == opening.amount
 
     login = {"email": data["email"], "password": PASSWORD}
+    assert client.post(f"{API}/store/auth/login", json=login).status_code == 401  # no usable password yet
+    assert client.post(f"{API}/store/auth/reset-password", json={
+        "token": links[-1], "new_password": PASSWORD, "confirm_password": PASSWORD}).status_code == 200
     response = client.post(f"{API}/store/auth/login", json=login)
     assert response.status_code == 200, response.text
     customer = headers(response.json()["access_token"])
     new = "ChangedPass92"
     assert client.put(f"{API}/customers/{customer_id}", headers=manager, json={
         "new_password": new, "confirm_password": new,
-    }).status_code == 200
-    assert client.post(f"{API}/store/auth/login", json=login).status_code == 401
-    assert client.post(f"{API}/store/auth/login", json={**login, "password": new}).status_code == 200
+    }).status_code == 200  # ignored: staff cannot change a customer password
+    assert client.post(f"{API}/store/auth/login", json={**login, "password": new}).status_code == 401
+    assert client.post(f"{API}/store/auth/login", json=login).status_code == 200
     assert client.delete(f"{API}/customers/{customer_id}", headers=manager).status_code == 409
     assert client.post(f"{API}/customers/{customer_id}/deactivate", headers=manager).json()["is_active"] is False
     assert client.get(f"{API}/store/me", headers=customer).status_code == 403
-    assert client.post(f"{API}/store/auth/login", json={**login, "password": new}).status_code == 403
+    assert client.post(f"{API}/store/auth/login", json=login).status_code == 403
 
 
 def test_legacy_customer_can_gain_an_account_or_be_deleted(setup):
@@ -612,10 +619,12 @@ def test_legacy_customer_can_gain_an_account_or_be_deleted(setup):
         db.flush()
         legacy_id, disposable_id = legacy.customer_id, disposable.customer_id
     assert client.delete(f"{API}/customers/{disposable_id}", headers=manager).status_code == 204
-    updated = client.put(f"{API}/customers/{legacy_id}", headers=manager, json={
-        "new_password": PASSWORD, "confirm_password": PASSWORD,
-    })
-    assert updated.status_code == 200, updated.text
+    # F1: staff cannot give a legacy customer a password; staff "Send password reset link" explains why, and the
+    # customer signs up with the same email, which links the new account to the existing customer record.
+    refused = client.post(f"{API}/customers/{legacy_id}/send-password-reset", headers=manager)
+    assert refused.status_code == 409 and "no storefront account" in refused.json()["detail"]
+    linked_id, _ = signup(client, "legacy@example.com")
+    assert linked_id == legacy_id
     assert client.post(f"{API}/store/auth/login", json={
         "email": "legacy@example.com", "password": PASSWORD,
     }).status_code == 200

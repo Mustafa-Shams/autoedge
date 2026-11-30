@@ -1,12 +1,13 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_role
 from app.crud.crud_customer import get_customer, get_customers, create_customer, update_customer
-from app.schemas.customer import CustomerCreate, CustomerUpdate, CustomerResponse
+from app.schemas.customer import CustomerCreate, CustomerUpdate, CustomerResponse, PasswordLinkStatus
+from app.services import password_reset
 from app.models.bank_account import BankAccount
 from app.models.bank_transaction import BankTransaction
 from app.models.customer import Customer
@@ -36,15 +37,59 @@ async def list_customers(
 @router.post("/", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
 async def create_new_customer(
     customer_in: CustomerCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    _=Depends(ALLOWED),
+    staff=Depends(ALLOWED),
 ):
+    """F1: no password from staff; the customer gets an email with a link to set it (PASSWORD_SETUP_TTL_HOURS)."""
     try:
-        return create_customer(db, customer_in)
+        customer, delivery = create_customer(db, customer_in, staff.user_id)
     except (IntegrityError, ValueError) as exc:
         db.rollback()
         message = str(exc) if isinstance(exc, ValueError) else "A customer with this email already exists."
         raise HTTPException(status_code=409, detail=message) from exc
+    password_reset.schedule(background_tasks, delivery)
+    return customer
+
+
+@router.post("/{customer_id}/send-password-reset", status_code=status.HTTP_202_ACCEPTED)
+async def send_password_reset(
+    customer_id: int,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    staff=Depends(ALLOWED),
+):
+    """F1: email a reset link to the customer's own login address. Staff never see the link; nothing is returned."""
+    customer = get_customer(db, customer_id)
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    account = customer.account
+    if account is None or not account.email:
+        raise HTTPException(status_code=409, detail="This customer has no storefront account. "
+                                                    "They can sign up on the website with their email address.")
+    if not account.is_active or not customer.is_active:
+        raise HTTPException(status_code=409, detail="This customer's account is deactivated.")
+    try:
+        delivery = password_reset.staff_send_reset(db, account, staff.user_id)
+        db.commit()
+    except password_reset.ResetLimitReached:
+        db.rollback()
+        raise HTTPException(status_code=429, detail="A reset email was sent several times in the last hour. "
+                                                    "Ask the customer to use the newest email, or try again later.")
+    password_reset.schedule(background_tasks, delivery)
+    return {"message": "Reset email sent"}
+
+
+@router.get("/{customer_id}/password-link", response_model=PasswordLinkStatus)
+async def password_link_status(customer_id: int, db: Session = Depends(get_db), _=Depends(ALLOWED)):
+    """F1: when the last reset/setup email was sent and by whom (never the link itself)."""
+    customer = get_customer(db, customer_id)
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    if customer.account is None:
+        return PasswordLinkStatus(has_account=False)
+    last = password_reset.last_link_sent(db, customer.account.account_id)
+    return PasswordLinkStatus(has_account=True, **(last or {}))
 
 
 @router.get("/{customer_id}", response_model=CustomerResponse)
