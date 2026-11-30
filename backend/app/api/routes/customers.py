@@ -77,7 +77,11 @@ async def send_password_reset(
         raise HTTPException(status_code=429, detail="A reset email was sent several times in the last hour. "
                                                     "Ask the customer to use the newest email, or try again later.")
     password_reset.schedule(background_tasks, delivery)
-    return {"message": "Reset email sent"}
+    # Say what really happened: without an email provider the row is logged as Skipped and nothing reaches the customer.
+    if delivery.status == "Skipped":
+        return {"email_status": "Skipped",
+                "message": "Email delivery is not configured, so no reset email was sent. The request is in the Email log."}
+    return {"email_status": "Queued", "message": "Reset email queued for the customer's email address"}
 
 
 @router.get("/{customer_id}/password-link", response_model=PasswordLinkStatus)

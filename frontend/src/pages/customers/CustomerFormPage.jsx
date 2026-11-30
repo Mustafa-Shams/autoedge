@@ -47,8 +47,11 @@ export default function CustomerFormPage() {
   });
   const resetLink = useMutation({
     mutationFn: () => customersApi.sendPasswordReset(id),
-    onSuccess: () => {
-      setToast({ tone: "success", text: "Reset email sent" });
+    // The API says whether an email really went out: "Skipped" means no email provider is configured.
+    onSuccess: (data) => {
+      const skipped = data?.email_status === "Skipped";
+      setToast({ tone: skipped ? "warning" : "success",
+        text: data?.message || (skipped ? "Email delivery is not configured, so no reset email was sent." : "Reset email queued") });
       queryClient.invalidateQueries({ queryKey: ["customer-password-link", id] });
     },
   });

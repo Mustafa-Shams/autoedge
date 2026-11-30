@@ -51,6 +51,7 @@ class Delivery:
     email_id: int
     html: str
     secret: str
+    status: str = "Queued"  # outbox status at creation: "Skipped" when no email provider is configured
 
 
 def hash_token(raw: str) -> str:
@@ -106,7 +107,7 @@ def _issue(db: Session, account: CustomerAccount, purpose: str, *, requested_by:
                         status="Queued" if configured else "Skipped", error_message=None if configured else NOT_CONFIGURED)
     db.add(email)
     db.flush()
-    return Delivery(email.email_id, html, raw)
+    return Delivery(email.email_id, html, raw, email.status)
 
 
 async def deliver(delivery: Delivery) -> None:

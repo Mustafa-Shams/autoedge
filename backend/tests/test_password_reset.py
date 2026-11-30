@@ -192,7 +192,9 @@ def test_staff_send_reset_never_returns_the_link_and_is_audited(env):
     client, sessions, sent = env
     customer_id, _ = signup(client)
     response = client.post(f"{API}/customers/{customer_id}/send-password-reset", headers=staff())
-    assert response.status_code == 202 and response.json() == {"message": "Reset email sent"}
+    # No provider in this fixture: the answer says honestly that nothing was sent.
+    assert response.status_code == 202 and response.json()["email_status"] == "Skipped"
+    assert "not configured" in response.json()["message"]
     assert sent[-1].secret not in response.text
     status = client.get(f"{API}/customers/{customer_id}/password-link", headers=staff()).json()
     assert status["has_account"] and status["sent_by"] == "Manager Mia" and status["purpose"] == "reset"
@@ -316,3 +318,30 @@ def test_undelivered_link_emails_are_marked_failed_not_left_queued(env):
         old, new = db.query(EmailOutbox).filter_by(is_sensitive=True).order_by(EmailOutbox.email_id).all()
         assert (old.status, old.error_message) == ("Failed", password_reset.UNDELIVERED_MESSAGE)
         assert new.status == "Queued"  # a fresh row is left for its own background task
+
+
+def test_no_provider_never_leaves_a_queued_row(env):
+    """Every path that writes the outbox (sign-up notification, forgot, staff reset, staff-created customer's
+    set-password link, manager test email) logs Skipped at once when no email provider is configured."""
+    client, sessions, sent = env
+    customer_id, _ = signup(client)
+    forgot(client, "owner@example.com")
+    assert client.post(f"{API}/customers/{customer_id}/send-password-reset", headers=staff()).json()["email_status"] == "Skipped"
+    assert client.post(f"{API}/customers/", headers=staff(), json={
+        "full_name": "Desk Made", "email": "desk.made@example.com", "phone": "+923001234568"}).status_code == 201
+    assert client.post(f"{API}/email-log/test", headers=staff(), json={"to": "owner@mailbox.org"}).status_code == 503
+    with sessions() as db:
+        statuses = {row.status for row in db.query(EmailOutbox)}
+        assert db.query(EmailOutbox).filter_by(is_sensitive=True).count() == 3
+    assert statuses == {"Skipped"}, statuses
+
+
+def test_staff_reset_says_queued_when_a_provider_is_configured(env, monkeypatch):
+    client, sessions, sent = env
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
+    monkeypatch.setattr(settings, "EMAIL_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "EMAIL_FROM_ADDRESS", "noreply@autoedge.test")
+    customer_id, _ = signup(client)
+    body = client.post(f"{API}/customers/{customer_id}/send-password-reset", headers=staff()).json()
+    assert body == {"email_status": "Queued", "message": "Reset email queued for the customer's email address"}
+    assert sent and sent[-1].secret not in str(body)

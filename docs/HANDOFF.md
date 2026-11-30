@@ -9,14 +9,48 @@ Resume here first.
 | `main` | 005c6fc "Merge ui-overhaul" (the UI overhaul is merged into `main`; deployment is the owner's call). |
 | Branch `f1-forgot-password` | From `main`. Customer forgot/reset password, staff "Send password reset link", staff can no longer set customer passwords. Not pushed, not merged. Rules: DECISIONS.md "F1". |
 | Migration | `0017_password_reset` (new table `password_reset_tokens`, `customer_accounts.auth_version`, `email_outbox.is_sensitive`). Tested locally: upgrade, downgrade, re-upgrade on a throwaway copy and on `autoedge_demo_local` (now at 0017). The downgrade refuses to run once the token table has rows (audit trail). |
-| Tests | Backend pytest 213 passed (12 F1 tests in `tests/test_password_reset.py`); Vitest staff 74, storefront 61; lint unchanged. |
+| Tests | Backend pytest 215 passed (14 F1 tests in `tests/test_password_reset.py`); Vitest staff 74, storefront 61; lint unchanged. |
 
-### Deploying F1 (owner only)
+### F1 after approval (November 30)
 
-1. Make a fresh Neon backup branch.
-2. Deploy the **backend first** (it accepts old customer tokens as version 0), with the new Procfile, and run `alembic upgrade 0017_password_reset` against the intended database.
-3. Then deploy both frontends. Optional env vars: `PASSWORD_RESET_TTL_MINUTES` (60), `PASSWORD_SETUP_TTL_HOURS` (72), `PASSWORD_RESET_MAX_PER_ACCOUNT_PER_HOUR` (3), `PASSWORD_RESET_MAX_PER_IP_PER_HOUR` (10). Links use the existing `STORE_BASE_URL`.
-4. Real delivery needs the email provider configured (`EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM_ADDRESS`); without it the rows are logged as Skipped and no link is sent.
+- The owner approved F1. Queued "Password reset email" rows #49 and #51 in `ui-shots/f1/staff-email-log-1440.png` were made at 11:17 (screenshot 11:18) by the walkthrough's link helper, before commit 7d23893 (11:25). That helper issued links without a delivery task, and before 7d23893 link rows always started Queued. Now every outbox writer logs Skipped at once when no provider is configured (`notify`, `password_reset._issue`, the manager test email). Test: `test_no_provider_never_leaves_a_queued_row`.
+- The staff "Send password reset link" answer now reports what happened: `{"email_status": "Skipped" | "Queued", "message": ...}`. The customer page shows a warning toast "Email delivery is not configured, so no reset email was sent…" or a success toast "Reset email queued…". (Uncommitted until the owner asks.)
+- `scripts/post_migration_check.py` now expects `0017_password_reset` and checks the F1 table and columns.
+- Rehearsed locally on a throwaway copy of `autoedge_demo_local`: downgrade to 0016, then db_check, upgrade to 0017, db_check, compare and post-migration check. Result: alembic 0016 -> 0017, tables 33 -> 34, `+ password_reset_tokens` (0 rows), "No existing table lost rows.", "All checks passed."
+
+### Deploying F1 (owner only; agents never run these)
+
+Order matters in one direction. The new backend reads `auth_version`/`is_sensitive`, so the migration must run **before** the new backend starts. The old backend works on the migrated schema: both new columns have server defaults and the old code never touches the new table. So: migrate first, then push.
+
+1. Neon: create backup branch `pre-f1-YYYYMMDD` from the primary at **Now**.
+2. Railway variables (no new ones required): `STORE_BASE_URL` must be the live storefront URL, because the links use it. Real delivery needs `EMAIL_PROVIDER=brevo`, `EMAIL_API_KEY` and `EMAIL_FROM_ADDRESS`. Optional: `PASSWORD_RESET_TTL_MINUTES` (60), `PASSWORD_SETUP_TTL_HOURS` (72), `PASSWORD_RESET_MAX_PER_ACCOUNT_PER_HOUR` (3), `PASSWORD_RESET_MAX_PER_IP_PER_HOUR` (10). Railway Settings → Deploy → Custom Start Command: if one is set, it overrides the Procfile, so change it to the Procfile line (with `--proxy-headers --forwarded-allow-ips="*"`).
+3. Optional rehearsal on a Neon branch `f1-test`: same commands as step 4 with that branch's direct string, plus `alembic downgrade 0016_enquiry_category` and `alembic upgrade 0017_password_reset` once more.
+4. Migrate the primary from one PowerShell window in the repo root, using the direct (non-pooled) connection string. Commands are below this list.
+5. Merge and push: `git switch main`, then `git merge --ff-only f1-forgot-password`, then `git push origin main`. Railway and both Vercel projects deploy from this push.
+6. Live smoke test: see the steps in the owner's chat (`/health`, forgot/reset with a real mailbox, staff toast, Email log row Sent, response headers on `/reset-password`).
+
+Commands for step 4:
+
+```powershell
+$env:DB_CHECK_URL = Read-Host "PRIMARY direct connection string"
+$env:DATABASE_URL = $env:DB_CHECK_URL
+Remove-Item Env:AUTOEDGE_TESTING -ErrorAction SilentlyContinue
+backend\venv\Scripts\python.exe scripts\db_check.py > $env:TEMP\f1-before.json
+Set-Location backend
+.\venv\Scripts\python.exe -m alembic current                       # expect 0016_enquiry_category
+.\venv\Scripts\python.exe -m alembic upgrade 0017_password_reset
+.\venv\Scripts\python.exe -m alembic current                       # expect 0017_password_reset (head)
+Set-Location ..
+backend\venv\Scripts\python.exe scripts\db_check.py > $env:TEMP\f1-after.json
+backend\venv\Scripts\python.exe scripts\compare_db_check.py $env:TEMP\f1-before.json $env:TEMP\f1-after.json
+backend\venv\Scripts\python.exe scripts\post_migration_check.py   # expect "All checks passed."
+Remove-Item Env:DATABASE_URL, Env:DB_CHECK_URL
+```
+
+Rollback:
+- If the upgrade fails, nothing changed (one transaction).
+- If the migration succeeded but the push has not happened, the old code keeps working. `alembic downgrade 0016_enquiry_category` also works while `password_reset_tokens` is empty.
+- If the new code is live and broken, redeploy the previous Railway deployment and promote the previous Vercel deployments. The old code runs on the 0017 schema, so no database restore is needed.
 
 ### Known limits of F1
 
