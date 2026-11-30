@@ -26,10 +26,12 @@ from app.models.customer_account import CustomerAccount
 from app.models.email_outbox import EmailOutbox
 from app.models.password_reset_token import PasswordResetToken
 from app.services.email_templates import password_reset_link, password_setup_link
+from app.services.email_service import NOT_CONFIGURED, provider_configured
 from app.services.notify_service import notify
 
 logger = logging.getLogger(__name__)
 
+UNDELIVERED_MESSAGE = "Not sent: the server restarted before delivery. Send a new password reset link."
 GENERIC_FORGOT_MESSAGE = "If an account exists for this email, we sent a link. It works for 60 minutes."
 INVALID_LINK_MESSAGE = "This link is invalid or has expired"
 SENSITIVE_BODY = "<p>[Password reset email: the one-time link is not stored.]</p>"
@@ -98,8 +100,10 @@ def _issue(db: Session, account: CustomerAccount, purpose: str, *, requested_by:
     name = account.customer.full_name if account.customer else "Customer"
     subject, html = (password_setup_link(name, url, settings.PASSWORD_SETUP_TTL_HOURS) if purpose == "setup"
                      else password_reset_link(name, url, settings.PASSWORD_RESET_TTL_MINUTES))
+    configured = provider_configured()
     email = EmailOutbox(customer_id=account.customer_id, to_email=account.email, subject=subject,
-                        body_html=SENSITIVE_BODY, render_context=None, status="Queued", is_sensitive=True)
+                        body_html=SENSITIVE_BODY, render_context=None, is_sensitive=True,
+                        status="Queued" if configured else "Skipped", error_message=None if configured else NOT_CONFIGURED)
     db.add(email)
     db.flush()
     return Delivery(email.email_id, html, raw)
@@ -174,6 +178,15 @@ def complete_reset(db: Session, raw_token: str, new_password: str, background_ta
                    "If this was not you, contact the showroom.",
            link_path="/login", background_tasks=background_tasks)
     return account
+
+
+def fail_undelivered(db: Session, older_than_minutes: int = 15) -> int:
+    """Link emails are sent from memory by the request's background task. A row still Queued later was never sent
+    (for example the server restarted) and cannot be sent from the database: mark it Failed with a clear note."""
+    cutoff = utcnow() - timedelta(minutes=older_than_minutes)
+    return db.query(EmailOutbox).filter(
+        EmailOutbox.is_sensitive.is_(True), EmailOutbox.status == "Queued", EmailOutbox.created_at < cutoff,
+    ).update({EmailOutbox.status: "Failed", EmailOutbox.error_message: UNDELIVERED_MESSAGE}, synchronize_session=False)
 
 
 def revoke_open_links(db: Session, account_id: int) -> None:

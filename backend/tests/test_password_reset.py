@@ -296,3 +296,23 @@ def test_staff_created_customer_sets_own_password_with_setup_link(env):
     assert client.put(f"{API}/customers/{customer_id}", headers=staff(), json={
         "new_password": "Hijack1234", "confirm_password": "Hijack1234"}).status_code == 200
     assert login(client, "staff.made@example.com", "Hijack1234").status_code == 401
+
+
+def test_undelivered_link_emails_are_marked_failed_not_left_queued(env):
+    client, sessions, sent = env
+    signup(client)
+    forgot(client, "owner@example.com")
+    with sessions.begin() as db:
+        row = db.query(EmailOutbox).filter_by(is_sensitive=True).one()
+        assert row.status == "Skipped" and row.error_message == email_service.NOT_CONFIGURED  # no provider: not queued
+        row.status = "Queued"  # as if a configured server stopped before the background task ran
+        row.created_at = utcnow() - timedelta(minutes=16)
+        fresh = EmailOutbox(customer_id=row.customer_id, to_email=row.to_email, subject=row.subject, body_html="x",
+                            status="Queued", is_sensitive=True)
+        db.add(fresh)
+    with sessions.begin() as db:
+        assert password_reset.fail_undelivered(db) == 1
+    with sessions() as db:
+        old, new = db.query(EmailOutbox).filter_by(is_sensitive=True).order_by(EmailOutbox.email_id).all()
+        assert (old.status, old.error_message) == ("Failed", password_reset.UNDELIVERED_MESSAGE)
+        assert new.status == "Queued"  # a fresh row is left for its own background task

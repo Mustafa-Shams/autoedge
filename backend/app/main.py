@@ -61,6 +61,9 @@ async def _email_loop():
 
     while True:
         try:
+            from app.services.password_reset import fail_undelivered
+            with SessionLocal.begin() as db:
+                fail_undelivered(db)  # F1: link emails can only be sent by the request that created them
             with SessionLocal() as db:
                 email_ids = [
                     row.email_id for row in db.query(EmailOutbox.email_id)
