@@ -21,6 +21,7 @@ from app.services.trade_acquisition import trade_credit
 from app.models.vehicle import Vehicle
 from app.models.stock_movement import StockMovement
 from app.services import bank_service
+from app.services.customer_events import money, notify_event, vehicle_label
 from app.services.sale_refunds import cancellation_fee, refund_amount, refundable_paid  # noqa: F401
 from app.services.stock_service import get_vehicle_for_update, sync_vehicle_status, _notify_restock_requesters
 
@@ -123,6 +124,49 @@ def purchase(db: Session, account, request: PurchaseRequest):
     return sale
 
 
+CANCELLATION_EVENTS = ("sale_cancellation_requested", "sale_cancellation_approved", "sale_cancellation_declined")
+
+
+def _utc(moment):
+    return moment.replace(tzinfo=timezone.utc) if moment else None
+
+
+def cancellation_timeline(db, sale, deal):
+    """Steps of the latest cancellation request: Request sent, Under review, Approved or Declined, Refund issued.
+    Built from the deal, the refund transaction and the customer's cancellation notifications (the notification is
+    the record of a decline). None when the customer never asked to cancel this purchase."""
+    from app.models.notification import Notification
+    notes = (db.query(Notification)
+             .filter(Notification.customer_id == sale.customer_id, Notification.type.in_(CANCELLATION_EVENTS),
+                     Notification.link_path == f"/account/purchases#sale-{sale.sale_id}")
+             .order_by(Notification.created_at, Notification.notification_id).all())
+    last_request = next((n for n in reversed(notes) if n.type == "sale_cancellation_requested"), None)
+    decided = [n for n in notes if last_request is None or n.notification_id > last_request.notification_id]
+    declined = next((n for n in decided if n.type == "sale_cancellation_declined"), None)
+    refund = db.query(BankTransaction).filter_by(sale_id=sale.sale_id, txn_type="Refund").first()
+    requested_at = deal.refund_requested_at or (last_request.created_at if last_request else None)
+    if deal.stage == "Refunded":
+        status = "approved"
+    elif deal.refund_requested_at:
+        status = "under_review"
+    elif declined:
+        status = "declined"
+    else:
+        return None
+    approved = next((n for n in decided if n.type == "sale_cancellation_approved"), None)
+    decision_at = (approved.created_at if approved else refund.created_at if refund else None) if status == "approved"         else declined.created_at if declined else None
+    steps = [
+        {"key": "sent", "label": "Request sent", "state": "done", "at": _utc(requested_at)},
+        {"key": "review", "label": "Under review", "state": "current" if status == "under_review" else "done", "at": None},
+        {"key": "decision", "label": {"approved": "Approved", "declined": "Declined"}.get(status, "Approved or declined"),
+         "state": "todo" if status == "under_review" else status, "at": _utc(decision_at)},
+        {"key": "refund", "label": "Refund issued", "at": _utc(refund.created_at) if refund else None,
+         "state": "done" if refund else ("skipped" if status == "declined" else "todo"),
+         "amount": refund.amount if refund else None},
+    ]
+    return {"status": status, "steps": steps}
+
+
 def receipts(db, customer_id, sale_id=None):
     query = (db.query(Sale, Deal, InventoryUnit, Vehicle, BankTransaction, Enquiry.enquiry_id)
              .join(Deal, Deal.sale_id == Sale.sale_id)
@@ -143,6 +187,7 @@ def receipts(db, customer_id, sale_id=None):
         "refund_if_cancelled": refund_amount(sale, deal) if (sale.payment_type == "Demo Wallet" or deal.payment_verified_at) else None,
         "cancellation_fee_if_cancelled": cancellation_fee(sale, deal) if (sale.payment_type == "Demo Wallet" or deal.payment_verified_at) else None,
         "refund_percent": settings.SALE_CANCELLATION_REFUND_PERCENT,
+        "cancellation": cancellation_timeline(db, sale, deal),
         "enquiry_id": enquiry_id, "trade_in_id": sale.trade_in_id,
         "pickup_deadline": deal.pickup_deadline.replace(tzinfo=timezone.utc) if deal.pickup_deadline else None,
         "cash_received": deal.cash_received, "external_funding": deal.external_funding,
@@ -173,7 +218,11 @@ def cancel_purchase(db, sale_id, *, customer_id=None, manager_id=None, agree_tra
     if sale.trade_in_id and not agree_trade_return:
         raise PurchaseConflict(f"Confirm return of the original trade-in and the {settings.SALE_CANCELLATION_REFUND_PERCENT}% cash and wallet refund")
     if manager_id is None:
-        deal.refund_requested_at = deal.refund_requested_at or utcnow()
+        if deal.refund_requested_at is None:
+            deal.refund_requested_at = utcnow()
+            notify_event(db, "sale_cancellation_requested", sale.customer_id, sale_id=sale_id,
+                         vehicle=vehicle_label(vehicle), percent=settings.SALE_CANCELLATION_REFUND_PERCENT,
+                         refund=money(refund_amount(sale, deal)))
         return
     if not deal.refund_requested_at:
         raise PurchaseConflict("The customer has not requested cancellation")
@@ -186,6 +235,10 @@ def cancel_purchase(db, sale_id, *, customer_id=None, manager_id=None, agree_tra
         if trade.acquisition:
             trade.acquisition.returned_at = utcnow()
     amount = refund_amount(sale, deal)
+    notify_event(db, "sale_cancellation_approved", sale.customer_id, sale_id=sale_id, vehicle=vehicle_label(vehicle),
+                 percent=settings.SALE_CANCELLATION_REFUND_PERCENT, refund=money(amount),
+                 fee_percent=100 - settings.SALE_CANCELLATION_REFUND_PERCENT, fee=money(cancellation_fee(sale, deal)),
+                 extra=f" Your trade-in #{sale.trade_in_id} is returned to you." if sale.trade_in_id else "")
     if amount > 0:
         txn = bank_service.credit(db, sale.customer_id, amount, "Refund",
                                   f"{settings.SALE_CANCELLATION_REFUND_PERCENT}% pre-pickup refund for sale #{sale_id}")
@@ -199,3 +252,20 @@ def cancel_purchase(db, sale_id, *, customer_id=None, manager_id=None, agree_tra
     if vehicle.stock_quantity == 1:
         _notify_restock_requesters(db, vehicle)
     db.flush()
+
+
+def decline_cancellation(db, sale_id, *, manager_id, reason=None):
+    """Manager declines a customer's cancellation request: the purchase stays active (awaiting pickup) and the open
+    request is closed. The customer's notification is the record of the decline (no extra column, no migration)."""
+    deal = db.query(Deal).filter_by(sale_id=sale_id).with_for_update().one_or_none()
+    if deal is None:
+        raise LookupError("Purchase not found")
+    if deal.stage != "Awaiting pickup" or not deal.refund_requested_at:
+        raise PurchaseConflict("There is no open cancellation request for this purchase")
+    sale = db.get(Sale, sale_id)
+    deal.refund_requested_at = None
+    note = (reason or "").strip()
+    notify_event(db, "sale_cancellation_declined", sale.customer_id, sale_id=sale_id, vehicle=vehicle_label(sale.vehicle),
+                 reason=f" Reason: {note}." if note else "")
+    db.flush()
+

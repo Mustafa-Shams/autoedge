@@ -10,6 +10,7 @@ from app.models.bank_transaction import BankTransaction
 from app.models.deal import Deal
 from app.models.enquiry import Enquiry
 from app.models.sale import Sale
+from app.services.customer_events import money, notify_event, vehicle_label
 
 
 class PaymentEvidence(BaseModel):
@@ -52,6 +53,8 @@ def verify_payment(db, sale, staff_id, evidence):
     deal.payment_reference = evidence.reference
     deal.payment_verified_by = staff_id
     deal.payment_verified_at = utcnow()
+    notify_event(db, "deal_payment_verified", sale.customer_id, sale_id=sale.sale_id, vehicle=vehicle_label(sale.vehicle),
+                 paid=money(due))
 
 
 def purchase_thread(db, sale_id, customer_id=None):
@@ -80,4 +83,8 @@ def set_pickup_deadline(db, sale_id, deadline: datetime):
     deal = db.query(Deal).filter_by(sale_id=sale_id).with_for_update().one_or_none()
     if not deal or deal.stage != "Awaiting pickup" or deal.refund_requested_at:
         raise ValueError("Pickup scheduling is unavailable for this sale")
+    if deal.pickup_deadline != deadline:
+        sale = db.get(Sale, sale_id)
+        notify_event(db, "deal_pickup_scheduled", sale.customer_id, sale_id=sale_id, vehicle=vehicle_label(sale.vehicle),
+                     deadline=f"{deadline:%b %d, %Y, %H:%M} UTC")
     deal.pickup_deadline = deadline

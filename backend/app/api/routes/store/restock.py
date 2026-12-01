@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_db, get_current_customer
+from app.services.customer_events import notify_event, vehicle_label
 from app.core.time import utcnow
 from app.models.customer_account import CustomerAccount
 from app.models.vehicle import Vehicle
@@ -95,6 +96,7 @@ async def request_restock(
         created_at=utcnow(),
     )
     db.add(request)
+    notify_event(db, "restock_requested", account.customer_id, vehicle_id=vehicle.vehicle_id, vehicle=vehicle_label(vehicle))
     db.commit()
     db.refresh(request)
 

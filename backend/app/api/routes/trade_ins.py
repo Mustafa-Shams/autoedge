@@ -21,6 +21,7 @@ from app.models.trade_in_request import TradeInRequest, TradeInImage
 from app.models.customer import Customer
 from app.models.vehicle import Vehicle
 from app.services.notify_service import notify
+from app.services.customer_events import notify_event
 
 router = APIRouter(tags=["staff-trade-ins"])
 
@@ -220,6 +221,9 @@ async def update_trade_in(
             offered_value=f"${trade_in.offered_value:,.2f}",
         )
     elif body.status == "Under Review":
+        if trade_in.status != "Under Review":
+            notify_event(db, "trade_in_under_review", trade_in.customer_id,
+                         vehicle=f"{trade_in.year} {trade_in.make} {trade_in.model}")
         trade_in.status = "Under Review"
     elif body.status is not None:
         raise HTTPException(status_code=422, detail=f"Invalid status transition: '{body.status}'")

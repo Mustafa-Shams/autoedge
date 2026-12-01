@@ -53,3 +53,74 @@ Also found: `notify()` accepted any `notification_type` string, so new notificat
 title and no link. Customer actions on their own items (closing their own enquiry, withdrawing a restock request,
 cancelling their own trade-in, editing or deleting their own review) are not listed: the customer did them and sees the
 result at once.
+
+## After (branch `phase1-flows`)
+
+All notifications go through `notify()`, which now refuses any type that is not in the catalogue
+`backend/app/services/customer_events.py` (`EVENTS`: title + deep link for every type). The new events are sent with
+`notify_event()`, whose wording, amounts and links live in the catalogue. Each also queues an email on the shared
+layout (the generic notice template), like every other notification.
+
+| # | Customer event | Before | After (type → deep link) |
+|---|---|---|---|
+| 7 | Full payment verified | none | `deal_payment_verified` → `/account/purchases#sale-{id}` (amount paid) |
+| 8 | Pickup arranged | none | `deal_pickup_scheduled` → purchase (date and time, UTC) |
+| 9 | Car collected | none | `deal_collected` → `/account/garage` (VIN) |
+| 10 | Cancellation request received | none | `sale_cancellation_requested` → purchase ("80% of your payment, $X, returns…") |
+| 11 | Cancellation approved + refund | **none** | `sale_cancellation_approved` → purchase ("80% of your payment, $X, was refunded… 20% fee of $Y"; trade-in return noted) |
+| 12 | Cancellation declined | not possible | new manager action `POST /sales/{id}/decline-refund` (optional reason) → `sale_cancellation_declined` → purchase |
+| 17 | Test drive cancelled by staff | none | `test_drive_cancelled` → `/account/test-drives` |
+| 18 | Test drive moved / completed / no-show | none | `test_drive_rescheduled`, `test_drive_completed`, `test_drive_missed` → test drives |
+| 22 | Service work started | none | `service_in_progress` → `/account/service-bookings` |
+| 25 | Trade-in request received | none | `trade_in_received` → `/account/trade-ins` |
+| 26 | Trade-in under review | none | `trade_in_under_review` → trade-ins |
+| 28 | Inspection scheduled | none | `trade_in_inspection_scheduled` → trade-ins (date and time, UTC) |
+| 29 | Inspection terms ready | none | `trade_in_terms_ready` → trade-ins (value) |
+| 30 | Trade-in paid out | none | `trade_in_completed` → trade-ins (amount) |
+| 32 | Enquiry received | none | `enquiry_received` → `/account/enquiries/{id}` |
+| 34 | Enquiry closed by staff | none | `enquiry_closed` → the enquiry |
+| 37 | Restock request received | none | `restock_requested` → `/cars/{id}` |
+| 39 | Review hidden / shown again | none | `review_hidden`, `review_visible` → `/account/reviews` |
+
+Unchanged and already present: #1–6, #13–16, #19–21, #23–24, #27, #31, #33, #35, #36 (reservation and service
+refunds), #38. Repeated staff clicks (verifying the same payment, the same pickup time, the same visibility) do not
+send a second notification.
+
+**Cancellation timeline.** The customer's purchase shows "Request sent → Under review → Approved / Declined → Refund
+issued" (`receipts()[].cancellation`, `components/account/CancellationTimeline.jsx`). A decline needs no new column:
+the request is closed (`deals.refund_requested_at` cleared) and the `sale_cancellation_declined` notification is the
+dated record of the decision. The customer may ask again; the timeline shows the latest request.
+
+**Guards** (`backend/tests/test_notifications.py`): every type used in the code must be in the catalogue; `notify()`
+refuses unknown types; every literal status/stage change in the app must be listed with the notification it sends (or
+why it is silent), so a new status change fails the test until someone decides; one test per group of transitions
+checks the notification, its link and its amounts.
+
+## Refund rule verification (A5)
+
+**Before:** `purchase_service.refund_amount()` returned **20%** of the cash and wallet payments
+(`paid * Decimal("0.20")`), so the showroom kept 80%. Worked example (the existing test): a $12,000 car, $1,200 deposit
+plus $10,800 from the wallet = $12,000 paid → **$2,400** back to the wallet, $9,600 kept.
+
+**After (owner rule):** `SALE_CANCELLATION_REFUND_PERCENT = 80` (`core/config.py`, math in `services/sale_refunds.py`).
+Same example → **$9,600** back, **$2,400** cancellation fee. A showroom (finance) sale with $3,000 cash paid and $9,000
+lender funding → $2,400 back, $600 fee (lender funding is never refunded by the showroom). Reservation deposit refunds
+(90%, `CANCELLATION_FEE_PERCENT = 10`) are a different rule and unchanged. Historical rows are not modified.
+
+Read-only query for Neon (lists every cancelled or refunded sale, what was paid, what was refunded and the percentage):
+
+```sql
+SELECT s.sale_id, s.customer_id, s.sale_date, s.status AS sale_status, d.stage AS deal_stage, s.payment_type,
+       s.sale_price, s.discount, s.trade_in_credit, s.deposit_credit, d.cash_received,
+       CASE WHEN s.payment_type = 'Demo Wallet' THEN s.sale_price - s.discount - s.trade_in_credit
+            ELSE COALESCE(d.cash_received, 0) + s.deposit_credit END AS refundable_paid,
+       d.refund_requested_at, r.amount AS refunded_amount, r.created_at AS refunded_at,
+       ROUND(100 * r.amount / NULLIF(CASE WHEN s.payment_type = 'Demo Wallet'
+                                          THEN s.sale_price - s.discount - s.trade_in_credit
+                                          ELSE COALESCE(d.cash_received, 0) + s.deposit_credit END, 0), 1) AS refunded_percent
+FROM sales s
+LEFT JOIN deals d ON d.sale_id = s.sale_id
+LEFT JOIN bank_transactions r ON r.sale_id = s.sale_id AND r.txn_type = 'Refund'
+WHERE s.status = 'Cancelled' OR d.stage = 'Refunded' OR d.refund_requested_at IS NOT NULL OR r.txn_id IS NOT NULL
+ORDER BY s.sale_id;
+```

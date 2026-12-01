@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 from typing import Optional
 
 from app.api.deps import get_db, require_role
+from app.services.customer_events import notify_event, vehicle_label
 from app.models.review import Review
 from app.models.customer import Customer
 from app.models.vehicle import Vehicle
@@ -125,6 +126,9 @@ async def update_review_visibility(
     if not review:
         raise HTTPException(status_code=404, detail="Review not found.")
 
+    if review.is_visible != body.is_visible:
+        notify_event(db, "review_visible" if body.is_visible else "review_hidden", review.customer_id,
+                     vehicle=vehicle_label(review.vehicle))
     review.is_visible = body.is_visible
     db.commit()
     db.refresh(review)

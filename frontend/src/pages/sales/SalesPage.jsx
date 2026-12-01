@@ -65,6 +65,8 @@ function PickupCell({ sale, user, refresh }) {
         await salesApi.schedulePickup(sale.sale_id, new Date(data.get("deadline")).toISOString());
       } else if (action === "refund") {
         await salesApi.approveRefund(sale.sale_id, data.has("trade"));
+      } else if (action === "decline") {
+        await salesApi.declineRefund(sale.sale_id, data.get("reason"));
       } else {
         await salesApi.handover(sale.sale_id, data.get("vin"), data.get("settlement"));
       }
@@ -118,6 +120,12 @@ function PickupCell({ sale, user, refresh }) {
         Cancellation fee kept by the showroom: <span className="ae-tabular font-semibold">{formatCurrency(sale.cancellation_fee)}</span> (20%).
       </p>}
       <Button type="submit" size="sm" variant="outline" loading={busy}>Approve 80% refund and release car</Button>
+    </form>}
+    {awaiting && sale.refund_requested && user.role === "manager" && <form className="space-y-2" onSubmit={e => submit(e, "decline")}>
+      <FormField label="Reason for declining (shown to the customer)">
+        <input className="input" name="reason" maxLength={300} placeholder="e.g. The car has already been prepared for handover" />
+      </FormField>
+      <Button type="submit" size="sm" variant="ghost" loading={busy}>Decline cancellation and keep the sale</Button>
     </form>}
     {hasModuleAccess(user, "enquiries", !sale.enquiry_id) && (sale.enquiry_id || canWrite) &&
       <Button size="sm" variant="ghost" disabled={busy} onClick={e => submit(e, "message")} icon={<MessageSquare aria-hidden="true" className="h-4 w-4" />}>Purchase messages</Button>}

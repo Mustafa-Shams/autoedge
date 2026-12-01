@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.services.customer_events import money, notify_event
 from app.core.time import utcnow
 from sqlalchemy import func
 from app.models.customer_vehicle import CustomerVehicle
@@ -100,6 +101,10 @@ def trade_credit(trade, customer_id, vehicle_id, balance):
     return min(a.inspected_value, balance)
 
 
+def _trade_label(trade):
+    return f"{trade.year} {trade.make} {trade.model}"
+
+
 def apply_staff_action(db, trade, user, body):
     a = trade.acquisition
     if not a or a.returned_at:
@@ -120,6 +125,8 @@ def apply_staff_action(db, trade, user, body):
         a.settled_amount, a.settlement_reference = body.amount, body.reference
         a.settled_at, a.settlement_by = utcnow(), user.user_id
         trade.status = "Completed"
+        notify_event(db, "trade_in_completed", trade.customer_id, vehicle=_trade_label(trade),
+                     amount=f"{money(body.amount)} paid by the showroom")
         return
     legacy_check = isinstance(body, Intake) and a.intake_at and not a.checked_at and not a.listing_id
     if trade.status != "Accepted" and not legacy_check:
@@ -129,7 +136,11 @@ def apply_staff_action(db, trade, user, body):
             raise ValueError("Inspection has already been recorded")
         if not body.appointment.tzinfo:
             raise ValueError("Supply an appointment with a time zone")
-        a.inspection_at = body.appointment.astimezone(timezone.utc).replace(tzinfo=None)
+        when = body.appointment.astimezone(timezone.utc).replace(tzinfo=None)
+        if a.inspection_at != when:
+            notify_event(db, "trade_in_inspection_scheduled", trade.customer_id, vehicle=_trade_label(trade),
+                         when=f"{when:%b %d, %Y, %H:%M} UTC")
+        a.inspection_at = when
     elif isinstance(body, InspectionTerms):
         if not a.inspection_at or a.terms_version != body.version:
             raise ValueError("Schedule an inspection and reload the current terms")
@@ -140,6 +151,7 @@ def apply_staff_action(db, trade, user, body):
         if a.intake_at and (user.role != "manager" or body.value != a.inspected_value or body.findings != a.findings):
             raise ValueError("After intake only a manager can revise the separate settlement")
         a.terms_version += 1
+        notify_event(db, "trade_in_terms_ready", trade.customer_id, vehicle=_trade_label(trade), value=money(body.value))
         a.inspected_value, a.findings = body.value, body.findings
         a.excess_amount, a.excess_terms, a.terms_by = body.excess, body.settlement, user.user_id
     elif isinstance(body, Intake):

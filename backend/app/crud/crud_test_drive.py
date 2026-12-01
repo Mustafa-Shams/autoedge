@@ -6,6 +6,7 @@ from app.models.customer import Customer
 from app.models.vehicle import Vehicle
 from app.models.user import User
 from app.services.deal_service import interest_id
+from app.services.customer_events import notify_event, vehicle_label
 from app.schemas.test_drive import TestDriveCreate, TestDriveUpdate
 
 
@@ -71,18 +72,42 @@ def update_test_drive(db: Session, test_drive_id: int, obj_in: TestDriveUpdate) 
     if not td:
         return None
     data = obj_in.model_dump(exclude_unset=True)
+    before = (td.status, td.scheduled_date, td.scheduled_time)
     for field, value in data.items():
         setattr(td, field, value)
+    _notify_staff_change(db, td, before)
     db.commit()
     db.refresh(td)
     _enrich(td, db)
     return td
 
 
+def _when(td):
+    return (f"{td.scheduled_date:%b %d, %Y}" if td.scheduled_date else "the booked day",
+            f"{td.scheduled_time:%H:%M}" if td.scheduled_time else "a time to be confirmed")
+
+
+def _notify_staff_change(db: Session, td: TestDrive, before) -> None:
+    """Customer hears about a staff edit: completed, missed, cancelled, or moved to another date or time."""
+    status, date, time = before
+    vehicle = vehicle_label(db.get(Vehicle, td.vehicle_id))
+    day, hour = _when(td)
+    if td.status != status and td.status in STAFF_EVENTS:
+        notify_event(db, STAFF_EVENTS[td.status], td.customer_id, vehicle=vehicle, date=day, time=hour)
+    elif td.status == "Scheduled" and (td.scheduled_date, td.scheduled_time) != (date, time):
+        notify_event(db, "test_drive_rescheduled", td.customer_id, vehicle=vehicle, date=day, time=hour)
+
+
+STAFF_EVENTS = {"Completed": "test_drive_completed", "No-Show": "test_drive_missed", "Cancelled": "test_drive_cancelled"}
+
+
 def delete_test_drive(db: Session, test_drive_id: int) -> Optional[TestDrive]:
     td = db.query(TestDrive).filter(TestDrive.test_drive_id == test_drive_id).first()
     if not td:
         return None
+    if td.status in ("Requested", "Scheduled"):
+        notify_event(db, "test_drive_cancelled", td.customer_id, vehicle=vehicle_label(db.get(Vehicle, td.vehicle_id)),
+                     date=_when(td)[0])
     db.delete(td)
     db.commit()
     return td

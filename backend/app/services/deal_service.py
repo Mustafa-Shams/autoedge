@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.deal import Deal, InventoryUnit
 from app.core.time import utcnow
+from app.services.customer_events import notify_event, vehicle_label
 from app.models.commission import Commission
 from app.models.customer_vehicle import CustomerVehicle
 from app.models.vehicle import Vehicle
@@ -104,6 +105,7 @@ def handover(db, sale, staff_id, entered_vin, settlement_reference=None):
     unit.vin, unit.verified_by, unit.verified_at = vin, staff_id, utcnow()
     deal.stage = "Collected"
     vehicle = db.get(Vehicle, deal.vehicle_id)
+    notify_event(db, "deal_collected", deal.customer_id, sale_id=sale.sale_id, vehicle=vehicle_label(vehicle), vin=vin)
     db.add(CustomerVehicle(customer_id=deal.customer_id, source_sale_id=sale.sale_id, vin_number=vin,
                            make=vehicle.make, model=vehicle.model, year=vehicle.year, color=vehicle.color))
     assistance = db.query(SalesAssistance).filter_by(sale_id=sale.sale_id).one_or_none()

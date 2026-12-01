@@ -10,6 +10,7 @@ import { getPurchases, openPurchaseConversation, requestPurchaseCancellation } f
 import { getCustomer } from '../../store/authStore';
 import { formatPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
+import CancellationTimeline from '../../components/account/CancellationTimeline';
 import EmptyState from '../../components/common/EmptyState';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { formatAccountDateTime, formatPurchaseDate } from '../../utils/accountDates';
@@ -98,6 +99,8 @@ export default function PurchasesPage() {
               )}
               {s.vin && <p>Verified VIN <span className="ae-tabular">{s.vin}</span> · <Link to="/account/garage" className="ae-link font-semibold">View garage</Link></p>}
             </div>
+
+            {s.cancellation && <div className="mt-4"><CancellationTimeline cancellation={s.cancellation} /></div>}
 
             {s.stage === 'Awaiting pickup' && s.refund_if_cancelled != null && !s.refund_requested && (
               <details className="ae-disclosure mt-4 rounded-ae border border-line">

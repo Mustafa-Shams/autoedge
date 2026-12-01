@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.models.customer import Customer
 from app.models.notification import Notification
 from app.models.email_outbox import EmailOutbox
+from app.services.customer_events import EVENTS
 from app.services.email_service import NOT_CONFIGURED, provider_configured
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,10 @@ def notify(
     Returns:
         The created Notification object (not yet committed — caller must commit).
     """
+    # 0. Only catalogued events (customer_events.EVENTS): nothing is created ad hoc.
+    if notification_type not in EVENTS:
+        raise ValueError(f"Unknown notification type {notification_type!r}: add it to customer_events.EVENTS")
+
     # 1. Create notification (always)
     notification = Notification(
         customer_id=customer_id,

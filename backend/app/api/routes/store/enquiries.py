@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy.orm import Session, joinedload
 
 from app.services.deal_service import interest_id
+from app.services.customer_events import notify_event, vehicle_label
 from app.api.deps import get_db, get_current_customer
 from app.core.enquiry_categories import CATEGORIES, default_category, effective_category, label
 from app.core.time import utcnow
@@ -196,6 +197,7 @@ async def create_enquiry(
     )
     db.add(enquiry)
     db.flush()
+    notify_event(db, "enquiry_received", account.customer_id, enquiry_id=enquiry.enquiry_id, subject=enquiry.subject)
 
     # Add first message
     msg = EnquiryMessage(

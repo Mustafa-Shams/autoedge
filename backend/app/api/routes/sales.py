@@ -17,7 +17,7 @@ from app.core.time import utcnow
 from app.models.sale import Sale
 from app.models.sales_assistance import SalesAssistance
 from app.services.deal_service import handover
-from app.services.purchase_service import cancel_purchase
+from app.services.purchase_service import cancel_purchase, decline_cancellation
 from app.services.showroom_service import PaymentEvidence, ReturnAgreement, purchase_thread, set_pickup_deadline, verify_payment
 
 router = APIRouter(prefix="/sales", tags=["sales"])
@@ -92,6 +92,25 @@ def start_conversation(sale=Depends(managed_sale), db: Session = Depends(get_db)
 def approve_refund(sale_id: int, body: ReturnAgreement | None = None, db: Session = Depends(get_db), user=Depends(MANAGER_ONLY)):
     try:
         cancel_purchase(db, sale_id, manager_id=user.user_id, agree_trade_return=bool(body and body.agree_trade_return))
+        db.commit()
+        return get_sale(db, sale_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(409, str(exc)) from exc
+
+
+class DeclineCancellation(BaseModel):
+    reason: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/{sale_id}/decline-refund", response_model=SaleResponse)
+def decline_refund(sale_id: int, body: DeclineCancellation | None = None, db: Session = Depends(get_db),
+                   user=Depends(MANAGER_ONLY)):
+    """Manager declines the customer's cancellation request; the purchase stays active and the customer is told."""
+    try:
+        decline_cancellation(db, sale_id, manager_id=user.user_id, reason=body.reason if body else None)
         db.commit()
         return get_sale(db, sale_id)
     except LookupError as exc:

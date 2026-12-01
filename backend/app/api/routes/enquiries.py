@@ -13,6 +13,7 @@ from pydantic import BaseModel, field_validator
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_db, get_current_user, require_role, require_enquiry_access
+from app.services.customer_events import notify_event, vehicle_label
 from app.core.enquiry_categories import CATEGORIES, can_see, category_expression, effective_category, visible_filter
 from app.core.time import utcnow
 from app.models.enquiry import Enquiry, EnquiryMessage
@@ -257,6 +258,8 @@ async def update_enquiry(
     if body.status is not None:
         if body.status not in ("Open", "Answered", "Closed"):
             raise HTTPException(status_code=422, detail="Invalid status.")
+        if body.status == "Closed" and enquiry.status != "Closed" and enquiry.customer_id:
+            notify_event(db, "enquiry_closed", enquiry.customer_id, enquiry_id=enquiry.enquiry_id, subject=enquiry.subject)
         enquiry.status = body.status
 
     if body.assigned_to is not None:

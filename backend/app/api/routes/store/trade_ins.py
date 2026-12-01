@@ -17,6 +17,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.services.deal_service import interest_id
+from app.services.customer_events import notify_event
 from app.api.deps import get_db, get_current_customer
 from app.core.config import settings
 from app.core.time import utcnow
@@ -220,6 +221,7 @@ async def create_trade_in(
     )
     db.add(trade_in)
     db.flush()  # Get trade_in_id
+    notify_event(db, "trade_in_received", trade_in.customer_id, vehicle=f"{trade_in.year} {trade_in.make} {trade_in.model}")
 
     # Add images
     for url in body.image_urls:

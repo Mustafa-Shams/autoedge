@@ -16,6 +16,8 @@ from app.models.service_part import ServicePart
 from app.models.vehicle import Vehicle
 from app.models.customer import Customer
 from app.models.customer_vehicle import CustomerVehicle
+from app.models.service_type import ServiceType
+from app.services.customer_events import notify_event, vehicle_label
 from app.models.user import User
 from app.schemas.service import ServiceJobCreate, ServiceJobUpdate, ServicePartCreate
 
@@ -116,6 +118,11 @@ def update_service_job(db: Session, job_id: int, obj_in: ServiceJobUpdate) -> Op
         if target == "Cancelled" and booking.status != "Cancelled":
             cancel_booking(db, booking.customer_id, booking.booking_id)
         elif target == "In Progress":
+            if booking.status != target:
+                car = db.get(CustomerVehicle, booking.cv_id)
+                service = db.get(ServiceType, booking.service_type_id)
+                notify_event(db, "service_in_progress", booking.customer_id, service=service.name if service else "service",
+                             vehicle=vehicle_label(car))
             booking.status = target
         elif target == "Completed":
             complete_booking_from_job(db, job_id)
