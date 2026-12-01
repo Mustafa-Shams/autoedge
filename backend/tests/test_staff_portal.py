@@ -208,7 +208,8 @@ def test_purchase_payment_retry_and_verified_handover(setup, use_hold):
         assert db.query(Commission).count() == 0
 
 
-def test_paid_cancellation_refunds_twenty_percent_including_deposit(setup):
+def test_paid_cancellation_refunds_eighty_percent_including_deposit(setup):
+    """Owner rule 2026-12-01: $12,000 paid (deposit $1,200 + wallet $10,800) -> $9,600 refund, $2,400 fee."""
     client, sessions, manager = setup
     customer_id, buyer = signup(client)
     _, other = signup(client, "other@example.com")
@@ -233,15 +234,20 @@ def test_paid_cancellation_refunds_twenty_percent_including_deposit(setup):
     assert client.post(approve, headers=manager).status_code == 409
     assert client.post(f"{url}/{sale_id}/cancel", headers=other).status_code == 404
     assert client.post(f"{url}/{sale_id}/cancel", headers=buyer).status_code == 200
+    staff_view = client.get(f"{API}/sales/{sale_id}", headers=manager).json()
+    assert Decimal(staff_view["refund_if_approved"]) == Decimal("9600.00")
+    assert Decimal(staff_view["cancellation_fee"]) == Decimal("2400.00")
     assert client.post(approve, headers=sales).status_code == 403
     assert client.post(f"{API}/sales/{sale_id}/handover", headers=manager, json={"vin":"JTDKN3DU0A0123456"}).status_code == 409
     for _ in range(2):
         approved = client.post(approve, headers=manager)
         assert approved.status_code == 200, approved.text
     receipt = client.get(url, headers=buyer).json()[0]
-    assert receipt["refund_amount"] == 2400 and receipt["stage"] == "Refunded"
+    assert receipt["refund_amount"] == 9600 and receipt["stage"] == "Refunded"
     with sessions() as db:
-        assert db.query(BankAccount).filter_by(customer_id=customer_id).one().balance == 2400
+        assert db.query(BankAccount).filter_by(customer_id=customer_id).one().balance == 9600
+        refund = db.query(BankTransaction).filter_by(sale_id=sale_id, txn_type="Refund").one()
+        assert refund.amount == Decimal("9600.00") and "80% pre-pickup refund" in refund.description
         assert db.query(StockMovement).filter_by(reason="Sale Refund").count() == 1
         assert db.get(Vehicle, vehicle_id).stock_quantity == 1
         assert db.query(Commission).count() == 0
@@ -314,7 +320,8 @@ def test_showroom_payment_messages_and_settlement(setup, with_trade):
     assert client.post(f"{API}/store/enquiries/{thread}/messages", headers=buyer, json={"body":"Can I collect Friday?"}).status_code == 200
     receipt = client.get(f"{API}/store/purchases", headers=buyer).json()[0]
     assert receipt["enquiry_id"] == thread and receipt["pickup_deadline"] == "2099-12-05T13:00:00+00:00"
-    assert receipt["refund_if_cancelled"] == 600
+    # $3,000 cash paid at the showroom (lender funding excluded): 80% back = $2,400, fee $600.
+    assert receipt["refund_if_cancelled"] == 2400 and receipt["cancellation_fee_if_cancelled"] == 600
     if with_trade:
         assert client.post(customer_url + "/cancel", headers=buyer).status_code == 409
     agreement = {"agree_trade_return": with_trade}
@@ -325,7 +332,7 @@ def test_showroom_payment_messages_and_settlement(setup, with_trade):
         assert client.post(staff_url + "/approve-refund", headers=manager, json=agreement).status_code == 200
     with sessions() as db:
         assert db.get(Vehicle, car).stock_quantity == 1
-        assert db.query(BankTransaction).filter_by(sale_id=sale, txn_type="Refund").one().amount == 600
+        assert db.query(BankTransaction).filter_by(sale_id=sale, txn_type="Refund").one().amount == 2400
         assert db.query(Commission).count() == 0
     if with_trade:
         assert client.get(f"{API}/trade-ins/{trade_id}", headers=manager).json()["status"] == "Cancelled"

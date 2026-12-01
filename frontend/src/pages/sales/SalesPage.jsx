@@ -113,7 +113,11 @@ function PickupCell({ sale, user, refresh }) {
     {awaiting && sale.refund_requested && <p className="flex items-center gap-1.5 text-sm text-warning"><Clock aria-hidden="true" className="h-4 w-4 shrink-0" />Cancellation awaiting manager approval.</p>}
     {awaiting && sale.refund_requested && user.role === "manager" && <form className="space-y-2" onSubmit={e => submit(e, "refund")}>
       {sale.trade_in_id && <label className="flex items-start gap-2 text-sm text-ink"><input type="checkbox" name="trade" required className="mt-0.5 h-5 w-5 accent-accent" /> I agree to the settlement and confirm return of trade-in #{sale.trade_in_id} to its owner.</label>}
-      <Button type="submit" size="sm" variant="outline" loading={busy}>Approve 20% refund and release car</Button>
+      {sale.refund_if_approved != null && <p className="text-sm text-ink">
+        Refund to the customer's demo wallet: <span className="ae-tabular font-semibold">{formatCurrency(sale.refund_if_approved)}</span> (80%).
+        Cancellation fee kept by the showroom: <span className="ae-tabular font-semibold">{formatCurrency(sale.cancellation_fee)}</span> (20%).
+      </p>}
+      <Button type="submit" size="sm" variant="outline" loading={busy}>Approve 80% refund and release car</Button>
     </form>}
     {hasModuleAccess(user, "enquiries", !sale.enquiry_id) && (sale.enquiry_id || canWrite) &&
       <Button size="sm" variant="ghost" disabled={busy} onClick={e => submit(e, "message")} icon={<MessageSquare aria-hidden="true" className="h-4 w-4" />}>Purchase messages</Button>}

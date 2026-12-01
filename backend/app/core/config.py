@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     RESERVATION_MIN_HOLD_DAYS: int = 7
     RESERVATION_MAX_HOLD_DAYS: int = 30
     CANCELLATION_FEE_PERCENT: int = 10
+    # Owner decision 2026-12-01: an approved cancellation of a fully paid sale before pickup refunds 80% of the cash and
+    # wallet payments to the demo wallet; the showroom keeps a 20% cancellation fee. (Replaces the earlier 20% refund.)
+    SALE_CANCELLATION_REFUND_PERCENT: int = 80
     MAX_ACTIVE_RESERVATIONS_PER_CUSTOMER: int = 3
     MAX_ACTIVE_TEST_DRIVES_PER_CUSTOMER: int = 3
     TEST_DRIVE_REQUEST_EXPIRY_HOURS: int = 48

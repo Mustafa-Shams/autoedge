@@ -21,6 +21,7 @@ from app.models.sale import Sale
 from app.models.vehicle import Vehicle
 from app.models.customer import Customer
 from app.models.deal import Deal
+from app.services.sale_refunds import cancellation_fee, refund_amount
 from app.models.enquiry import Enquiry
 from app.models.user import User
 from app.models.reservation import Reservation
@@ -47,6 +48,9 @@ def _enrich(sale: Sale, db: Session) -> Sale:
     sale.deal_id = deal.deal_id if deal else None
     sale.pickup_status = deal.stage if deal else None
     sale.refund_requested = bool(deal and deal.refund_requested_at)
+    refundable = deal is not None and (sale.payment_type == "Demo Wallet" or deal.payment_verified_at is not None)
+    sale.refund_if_approved = refund_amount(sale, deal) if refundable else None
+    sale.cancellation_fee = cancellation_fee(sale, deal) if refundable else None
     sale.unit_id = deal.unit_id if deal else None
     sale.payment_verified = bool(deal and (deal.payment_verified_at or sale.payment_type == "Demo Wallet"))
     acquisition = sale.trade_in.acquisition if sale.trade_in else None

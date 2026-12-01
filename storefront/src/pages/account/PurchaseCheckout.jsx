@@ -131,7 +131,7 @@ export default function PurchaseCheckout() {
 
           <div className="space-y-2 text-sm text-ink-muted">
             <p>Collect at the showroom. Staff will verify the car’s VIN at handover.</p>
-            <p>Cancellation before pickup requires manager approval. Your demo wallet receives 20% of the total paid, including your deposit.</p>
+            <p>Cancellation before pickup requires manager approval. Your demo wallet receives 80% of the total paid, including your deposit; the showroom keeps a 20% cancellation fee.</p>
             {offer.trade_in_id && <p>Both parties must agree to return your trade-in. Its value is excluded from the cash and wallet refund.</p>}
             {Number(offer.excess_at_pickup) > 0 && <p>Separately agreed payment to you at pickup · <span className="ae-tabular">{formatPrice(offer.excess_at_pickup)}</span></p>}
           </div>

@@ -76,7 +76,7 @@ A new customer reserves a car, offers their old car as a trade-in, accepts the o
 
 Show afterwards: the deal stage is "Cancelled", the statement shows the deposit as a Debit and the refund as a Credit, and the car's stock is back to its starting count.
 
-If the customer had already **paid in full** and then cancelled before pickup, the rule is different: a manager must approve, the wallet gets 20% of what was paid, and a trade-in that the showroom already holds is returned only after both sides agree.
+If the customer had already **paid in full** and then cancelled before pickup, the rule is different: a manager must approve, the wallet gets 80% of what was paid (the showroom keeps a 20% cancellation fee), and a trade-in that the showroom already holds is returned only after both sides agree.
 
 ---
 

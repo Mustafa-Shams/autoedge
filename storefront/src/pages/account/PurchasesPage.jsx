@@ -109,7 +109,7 @@ export default function PurchasesPage() {
                   </span>
                 </summary>
                 <div className="border-t border-line px-4 pb-4 pt-3">
-                <p className="my-2 text-sm">Manager approval returns <span className="ae-tabular font-semibold">{formatPrice(s.refund_if_cancelled)}</span> to your demo wallet, 20% of cash and wallet payments including the deposit.</p>
+                <p className="my-2 text-sm">Manager approval returns <span className="ae-tabular font-semibold">{formatPrice(s.refund_if_cancelled)}</span> to your demo wallet: {s.refund_percent ?? 80}% of cash and wallet payments including the deposit. The showroom keeps a {100 - (s.refund_percent ?? 80)}% cancellation fee{s.cancellation_fee_if_cancelled != null && <> of <span className="ae-tabular font-semibold">{formatPrice(s.cancellation_fee_if_cancelled)}</span></>}.</p>
                 {s.trade_in_id && <p className="text-sm">Your original trade-in #{s.trade_in_id} must be returned before either vehicle is released.</p>}
                 <SlantButton variant="outline" arrow={false} className="mt-3" disabled={pending === s.sale_id} onClick={() => act(s, 'cancel')}>
                   {s.trade_in_id ? 'Agree to trade-in return and request cancellation' : 'Request cancellation'}

@@ -23,7 +23,7 @@ Before editing a step, mark it in progress in HANDOFF.md with its intended outco
 
 - The demo wallet pays for storefront purchases. EMI remains an estimate. Existing reservation refund rules apply to holds.
 - A customer can purchase before staff verify the VIN. Handover requires staff verification against the physical unit.
-- A manager-approved cancellation before pickup returns 20% of the cash and wallet payments, including paid deposits. If the showroom received a trade-in, both parties must agree to return it and staff must confirm physical return before releasing either vehicle.
+- A manager-approved cancellation before pickup returns 80% of the cash and wallet payments, including paid deposits; the showroom keeps a 20% cancellation fee (owner decision 2026-12-01, replacing the earlier 20% refund). If the showroom received a trade-in, both parties must agree to return it and staff must confirm physical return before releasing either vehicle.
 - One salesperson with recorded qualifying assistance before payment earns a commission at handover. Qualifying assistance is a sale-related conversation, completed test drive, or walk-in appointment.
 - Trade-in credit requires inspection, customer approval of current terms and physical intake. A standalone acquisition requires a manager-recorded payment before resale. For trade-in value above a purchase balance, the customer and manager agree on the exact excess before purchase, and staff record the separate payment at pickup.
 - If historical sale and reservation ownership is ambiguous, the migration stops and identifies the record for reconciliation.

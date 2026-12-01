@@ -42,6 +42,8 @@ class SaleResponse(SaleBase):
     sale_date: datetime
     pickup_status: Optional[str] = None
     refund_requested: bool = False
+    refund_if_approved: Optional[Decimal] = None  # 80% of cash and wallet payments
+    cancellation_fee: Optional[Decimal] = None    # the 20% the showroom keeps
     payment_verified: bool = False
     excess_at_pickup: Decimal = Decimal("0")
     cash_received: Optional[Decimal] = None

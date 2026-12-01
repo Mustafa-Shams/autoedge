@@ -5,6 +5,7 @@ from datetime import timezone
 from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import verify_password
 from app.core.time import utcnow
 from app.crud.crud_sale import complete_sale
@@ -20,6 +21,7 @@ from app.services.trade_acquisition import trade_credit
 from app.models.vehicle import Vehicle
 from app.models.stock_movement import StockMovement
 from app.services import bank_service
+from app.services.sale_refunds import cancellation_fee, refund_amount, refundable_paid  # noqa: F401
 from app.services.stock_service import get_vehicle_for_update, sync_vehicle_status, _notify_restock_requesters
 
 
@@ -139,6 +141,8 @@ def receipts(db, customer_id, sale_id=None):
         "refund_requested": deal.refund_requested_at is not None,
         "refund_amount": refund_amount(sale, deal) if deal.stage == "Refunded" else None,
         "refund_if_cancelled": refund_amount(sale, deal) if (sale.payment_type == "Demo Wallet" or deal.payment_verified_at) else None,
+        "cancellation_fee_if_cancelled": cancellation_fee(sale, deal) if (sale.payment_type == "Demo Wallet" or deal.payment_verified_at) else None,
+        "refund_percent": settings.SALE_CANCELLATION_REFUND_PERCENT,
         "enquiry_id": enquiry_id, "trade_in_id": sale.trade_in_id,
         "pickup_deadline": deal.pickup_deadline.replace(tzinfo=timezone.utc) if deal.pickup_deadline else None,
         "cash_received": deal.cash_received, "external_funding": deal.external_funding,
@@ -151,13 +155,6 @@ def receipts(db, customer_id, sale_id=None):
         "wallet_charge": payment.amount if payment else Decimal("0"),
         "reference": payment.reference_code if payment else f"SALE-{sale.sale_id}",
     } for sale, deal, unit, vehicle, payment, enquiry_id in query.order_by(Sale.sale_id.desc())]
-
-
-def refund_amount(sale, deal):
-    paid = sale.sale_price - sale.discount - sale.trade_in_credit if sale.payment_type == "Demo Wallet" else (
-        (deal.cash_received or Decimal("0")) + sale.deposit_credit)
-    return (paid * Decimal("0.20")).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def cancel_purchase(db, sale_id, *, customer_id=None, manager_id=None, agree_trade_return=False):
@@ -174,7 +171,7 @@ def cancel_purchase(db, sale_id, *, customer_id=None, manager_id=None, agree_tra
     if deal.stage != "Awaiting pickup" or (sale.payment_type != "Demo Wallet" and not deal.payment_verified_at):
         raise PurchaseConflict("Cancellation requires verified full payment and a vehicle awaiting pickup")
     if sale.trade_in_id and not agree_trade_return:
-        raise PurchaseConflict("Confirm return of the original trade-in and the 20% cash and wallet refund")
+        raise PurchaseConflict(f"Confirm return of the original trade-in and the {settings.SALE_CANCELLATION_REFUND_PERCENT}% cash and wallet refund")
     if manager_id is None:
         deal.refund_requested_at = deal.refund_requested_at or utcnow()
         return
@@ -190,7 +187,8 @@ def cancel_purchase(db, sale_id, *, customer_id=None, manager_id=None, agree_tra
             trade.acquisition.returned_at = utcnow()
     amount = refund_amount(sale, deal)
     if amount > 0:
-        txn = bank_service.credit(db, sale.customer_id, amount, "Refund", f"20% pre-pickup refund for sale #{sale_id}")
+        txn = bank_service.credit(db, sale.customer_id, amount, "Refund",
+                                  f"{settings.SALE_CANCELLATION_REFUND_PERCENT}% pre-pickup refund for sale #{sale_id}")
         txn.sale_id = sale_id
     deal.stage, deal.unit_id, deal.refund_approved_by = "Refunded", None, manager_id
     sale.status = "Cancelled"
