@@ -5,6 +5,7 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import { RouteTransition, ScrollTopButton } from './components/layout/RouteEffects';
 import AppRouter from './router/AppRouter';
+import CompareBar from './components/cars/CompareBar';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { NotificationProvider } from './contexts/NotificationContext';
 
@@ -37,6 +38,8 @@ function Shell() {
           </ErrorBoundary>
         </main>
         <Footer />
+        {/* Compare bar: one instance, shown only on the cars list, car pages and the compare page */}
+        <CompareBar />
       </div>
       <ScrollTopButton />
     </NotificationProvider>

@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getServiceTypes, getVehicles } from '../../api/publicApi';
 import { requestRestock } from '../../api/storeApi';
-import CompareBar from '../../components/cars/CompareBar';
 import HeroSlider, { HeroSkeleton } from '../../components/home/HeroSlider';
 import useCompare from '../../hooks/useCompare';
 import useAuth from '../../hooks/useAuth';
@@ -319,7 +318,6 @@ export default function HomePage() {
       <Services services={services} />
       <VisitUs />
       <CtaBand />
-      <CompareBar />
     </div>
   );
 }

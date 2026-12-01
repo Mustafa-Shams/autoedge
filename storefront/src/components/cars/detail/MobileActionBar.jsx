@@ -1,32 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import useCompare from '../../../hooks/useCompare';
 import { cx } from '../../../ui/kit';
 
 const MOBILE = '(max-width: 1023.98px)';
 
 /**
  * MobileActionBar — below lg, a sticky bottom bar with the price and the main action (Phase 5).
- * It sits above the compare bar when that is open, pads the bottom of the page by its own height (below the footer)
+ * It sits above the compare bar when that is open (--ae-compare-bar-h, set by CompareBar), pads the bottom of the page by its own height (below the footer)
  * so it never covers the end of the page, lifts the floating scroll-to-top button (CSS variable --ae-float-offset), and slides away while a modal
  * or the lightbox is open (`hidden`).
  */
 export default function MobileActionBar({ priceLabel, hidden, children }) {
   const ref = useRef(null);
-  const { count } = useCompare();
   const [height, setHeight] = useState(0);
-  const [compareHeight, setCompareHeight] = useState(0);
 
   useEffect(() => {
     const measure = () => {
       setHeight(ref.current?.offsetHeight || 0);
-      setCompareHeight(document.getElementById('compare-bar')?.offsetHeight || 0);
     };
     const frame = requestAnimationFrame(measure);
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     if (observer && ref.current) observer.observe(ref.current);
     window.addEventListener('resize', measure);
     return () => { cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener('resize', measure); };
-  }, [count]);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -46,7 +42,7 @@ export default function MobileActionBar({ priceLabel, hidden, children }) {
 
   return (
     <>
-      <div ref={ref} style={{ bottom: compareHeight }} aria-hidden={hidden || undefined} inert={hidden || undefined}
+      <div ref={ref} style={{ bottom: 'var(--ae-compare-bar-h, 0px)' }} aria-hidden={hidden || undefined} inert={hidden || undefined}
         className={cx('ae-bottom-bar fixed inset-x-0 z-30 border-t border-line bg-paper shadow-ae-lift lg:hidden', hidden && 'is-hidden')}>
         <div className="ae-container flex items-center justify-between gap-4 py-3">
           <div className="min-w-0">

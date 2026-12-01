@@ -9,7 +9,6 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getVehicleDetail, getVehicleReviews, getVehicles } from '../../api/publicApi';
 import { addToWishlist, removeFromWishlist, getWishlist, requestRestock } from '../../api/storeApi';
-import CompareBar from '../../components/cars/CompareBar';
 import CheckoutModal from '../../components/payment/CheckoutModal';
 import TestDriveModal from '../../components/cars/TestDriveModal';
 import NewEnquiryModal from '../../components/enquiries/NewEnquiryModal';
@@ -377,7 +376,6 @@ export default function CarDetailPage() {
       <MobileActionBar priceLabel={formatDisplayPrice(vehicle.price)} hidden={modalOpen}>{primaryAction(true)}</MobileActionBar>
 
       {/* Compare bar */}
-      <CompareBar />
 
       {/* Checkout modal (P38) */}
       <CheckoutModal

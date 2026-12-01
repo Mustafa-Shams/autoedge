@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
-import useCompare from '../../hooks/useCompare';
 import { Icons, SlantButton } from '../../ui/kit';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -44,17 +43,14 @@ export function RouteTransition({ mainRef }) {
   return <div ref={bar} className="ae-progress" style={{ width: '0%', opacity: 0 }} aria-hidden="true" />;
 }
 
-const COMPARE_BAR_PAGES = /^\/($|cars($|\/))/;
-
 /**
- * Floating "back to top" button after scrolling; sits above the compare bar when that bar is showing and hides while
+ * Floating "back to top" button after scrolling; sits above the compare bar and the mobile action bar and hides while
  * the footer's own "Scroll to the top" button is on screen, so it never covers footer text.
  */
 export function ScrollTopButton() {
   const [scrolled, setScrolled] = useState(false);
   const [footerInView, setFooterInView] = useState(false);
   const { pathname } = useLocation();
-  const { count } = useCompare();
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 800);
     onScroll();
@@ -69,10 +65,11 @@ export function ScrollTopButton() {
     return () => observer.disconnect();
   }, [pathname]);
   if (!scrolled || footerInView) return null;
-  const lifted = count > 0 && COMPARE_BAR_PAGES.test(pathname);
+  // Sits 24px above whatever is fixed at the bottom: the compare bar (--ae-compare-bar-h, set only while it shows)
+  // plus the car page's mobile action bar (--ae-float-offset), so it never overlaps either at any width.
   return (
-    <span className={`ae-fade-in fixed right-5 z-30 sm:right-7 ${lifted ? 'bottom-32' : 'bottom-6'}`}
-      style={{ marginBottom: 'var(--ae-float-offset, 0px)' }}>
+    <span className="ae-fade-in fixed right-5 z-30 sm:right-7"
+      style={{ bottom: 'calc(var(--ae-compare-bar-h, 0px) + var(--ae-float-offset, 0px) + 1.5rem)' }}>
       <SlantButton icon={<Icons.ArrowUp className="h-5 w-5" />} label="Scroll to the top" className="drop-shadow-lg"
         onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })} />
     </span>

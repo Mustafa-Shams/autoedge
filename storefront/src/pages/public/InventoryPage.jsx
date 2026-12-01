@@ -12,7 +12,6 @@ import { useQuery } from '@tanstack/react-query';
 import CarGrid, { CarGridEmpty, CarGridSkeleton } from '../../components/cars/CarGrid';
 import FilterBar from '../../components/cars/FilterBar';
 import { EMPTY_FILTERS, activeFilterKeys } from '../../components/cars/filters';
-import CompareBar from '../../components/cars/CompareBar';
 import PageHeader from '../../components/layout/PageHeader';
 import useCompare from '../../hooks/useCompare';
 import useDebounce from '../../hooks/useDebounce';
@@ -270,7 +269,6 @@ export default function InventoryPage() {
       </section>
 
       {/* Compare bar */}
-      <CompareBar />
     </div>
   );
 }
