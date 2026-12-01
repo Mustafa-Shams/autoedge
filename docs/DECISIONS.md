@@ -455,3 +455,9 @@ Owner's answers to the Phase 0 questions, and the rules they produced:
 - **Hotlinks:** kept, shown with the safe fallback; the owner replaces them after running the read-only query.
 - **Presets:** hero 16:9 (phones 3:4 below 640 px), tile 3:4, card/compare 4:3, gallery 4:3, thumb 4:3, lightbox uncropped (`c_limit`), og 1200×630 built but unused; `c_fill,g_auto,f_auto,q_auto` + srcset; no `dpr_auto`.
 - **New cars:** mileage under 100 km, in the API (create and one-field edits) and the staff form; no database CHECK.
+
+## December 1 — Car photo boxes are 16:9 (branch `image-ratio`)
+
+- The owner's photos are 16:9, so the card, gallery and thumbnail presets and boxes (and compare, wishlist, account chips, staff previews) changed from 4:3 to 16:9. Earlier decision "box ratios from the box shapes" is replaced by "boxes follow the photo shape".
+- Hero (16:9 + 3:4 phone crop), body-type tiles (3:4) and the uncropped lightbox are unchanged. The phone gallery stays 16:9 (3:2 not recommended).
+- Staff upload hint: "Best: 16:9 landscape, car centred and filling about 65 to 70 percent of the width with empty space around it."

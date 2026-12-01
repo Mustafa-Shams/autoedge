@@ -17,7 +17,17 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 1, 2026 (listing images on `image-sizing`, not merged)
+## Current state — December 1, 2026 (16:9 car photo boxes on `image-ratio`, from `image-sizing`; not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `image-ratio` | From `image-sizing` (which is from `main` cdfc25d). Car photo boxes and presets card/gallery/thumb are 16:9 (were 4:3), hero/tiles/lightbox unchanged, staff preview 16:9 plus an upload hint. Front end only: no backend, API or migration change. IMAGE_PIPELINE.md section 8. Merge `image-sizing` and `image-ratio` together (the deploy note for `image-sizing` below still applies: set the three CLOUDINARY_* variables first). |
+| Tests | Backend pytest 312 passed; Vitest storefront 83, staff 89 (each passes in Asia/Karachi and UTC); `sync.mjs --check` passes (124 files); lint 0 errors (storefront 33, staff 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/images-16x9/` (before/after at 1280 and 390). |
+
+## Previous state — December 1, 2026 (listing images on `image-sizing`, not merged)
 
 Resume here first. Details: docs/IMAGE_PIPELINE.md (section 7 = as built).
 

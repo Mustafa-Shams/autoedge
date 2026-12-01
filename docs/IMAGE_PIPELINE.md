@@ -61,9 +61,9 @@ WHERE condition_type = 'New' AND mileage_km >= 100 ORDER BY vehicle_id;
 | `hero` | Home hero, desktop and tablet | `c_fill,g_auto,ar_16:9` | 1280, 1920, 2560 | `100vw` |
 | `heroMobile` | Home hero below 640px (art direction through `<picture>`) | `c_fill,g_auto,ar_3:4` | 480, 780, 1170 | `100vw` |
 | `tile` | Home body-type tiles | `c_fill,g_auto,ar_3:4` | 400, 600, 800 | grid |
-| `card` | Car cards, compare | `c_fill,g_auto,ar_4:3` | 400, 640, 960 | grid (`(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw`) |
-| `gallery` | Gallery main (box is 4:3) | `c_fill,g_auto,ar_4:3` | 640, 960, 1200, 1600 | `(min-width:1024px) 60vw, 100vw` |
-| `thumb` | Gallery thumbnails, wishlist, account chips | `c_fill,g_auto,ar_4:3` | 160, 320 | box width |
+| `card` | Car cards, compare | `c_fill,g_auto,ar_16:9` (was 4:3, see section 8) | 400, 640, 960 | grid (`(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw`) |
+| `gallery` | Gallery main (box is 16:9) | `c_fill,g_auto,ar_16:9` (was 4:3) | 640, 960, 1280, 1600 | `(min-width:1024px) 60vw, 100vw` |
+| `thumb` | Gallery thumbnails, wishlist, account chips | `c_fill,g_auto,ar_16:9` (was 4:3) | 160, 320, 480 | box width |
 | `lightbox` | Full-screen zoom: **never cropped** | `c_limit` | 1200, 1800, 2400 | `100vw` |
 | `og` | Share image (built, not used: see section 2) | `c_fill,g_auto,w_1200,h_630` | — | — |
 | `blur` | Low-quality placeholder under every photo | `c_fill,ar_<same>,w_32,q_auto:low,e_blur:1000` | — | — |
@@ -117,3 +117,21 @@ The API accepts any `mileage_km` for any `condition_type` (`schemas/vehicle.py`,
 - The rate limit is per server process (Railway runs one).
 - Per-car share images need prerendering (section 2); the `og` preset is ready.
 - Hotlinked photos are still served at their original size (they cannot be transformed); replace them through "Upload photo" after running the section 1 query.
+
+## 8. Car photo boxes follow the photos: 16:9 (branch `image-ratio`, owner 2026-12-01)
+
+The car photos are taken 16:9 (for example 1664×936). In 4:3 boxes `cover` cut about a quarter of the width and with it
+the car's nose and tail. The box shape now follows the photo shape:
+
+- **16:9:** `card` (Cars list, Home "newest", similar cars, compare), `gallery` (car page main photo), `thumb` (gallery
+  thumbnails, wishlist, account chips: deals, purchases, receipt, checkout, enquiries, service booking) and the staff
+  form previews and photo rows. CSS boxes `aspect-video`, skeletons `16 / 9`, `ar_16:9` in the CDN crop, width/height
+  attributes from the ratio (card 640×360, gallery 960×540, thumb 320×180). Account chips keep their old widths
+  (the photo is just shorter) so phone rows keep the same text width; the wishlist photo grows to 160px from 640px.
+- **Unchanged:** home hero 16:9 with the 3:4 phone crop, body-type tiles 3:4, lightbox never cropped. Customer trade-in
+  photos (any shape, uploaded by customers) keep their square chips.
+- **Phones:** the gallery photo is 358×201 at 390px. It reads well, so it stays 16:9; 3:2 would cut 16:9 photos again.
+- **Staff hint** beside "Upload photo": "Best: 16:9 landscape, car centred and filling about 65 to 70 percent of the
+  width with empty space around it." Uploads still accept ratios 1.3 to 2.0 (a 4:3 or 3:2 photo is trimmed top and
+  bottom to 16:9; the preview shows it before saving).
+- Screenshots: `docs/UI_MIGRATION/images-16x9/` (before/after, README inside).
