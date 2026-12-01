@@ -14,6 +14,7 @@ import TestDriveModal from '../../components/cars/TestDriveModal';
 import NewEnquiryModal from '../../components/enquiries/NewEnquiryModal';
 import DetailGallery from '../../components/cars/detail/DetailGallery';
 import MobileActionBar from '../../components/cars/detail/MobileActionBar';
+import CompareSuggestions from '../../components/cars/CompareSuggestions';
 import {
   ActionPanel, DetailProblem, DetailSkeleton, EmiSection, ReviewsSection, SimilarCars, SpecSection,
 } from '../../components/cars/detail/DetailSections';
@@ -302,7 +303,7 @@ export default function CarDetailPage() {
   const backHref = backSearch !== null ? `/cars${backSearch}` : '/cars';
   const jumps = [
     vehicle.description && ['overview', 'Overview'], ['specs', 'Specifications'], ['finance', 'Finance'],
-    ['reviews', 'Reviews'], similar.length > 0 && ['similar', 'Similar cars'],
+    ['reviews', 'Reviews'], ['compare-similar', 'Compare'], similar.length > 0 && ['similar', 'Similar cars'],
   ].filter(Boolean);
 
   return (
@@ -364,6 +365,14 @@ export default function CarDetailPage() {
         <Section id="reviews" eyebrow="What owners say" title="Reviews">
           <ReviewsSection vehicleId={id} loggedIn={loggedIn} reviews={reviews} stats={reviewStats} total={reviewTotal}
             onLoadMore={loadMoreReviews} onRefresh={refreshReviews} />
+        </Section>
+
+        <Section id="compare-similar" eyebrow="Side by side" title="Compare with similar">
+          <p className="-mt-2 mb-5 max-w-2xl text-sm text-ink-muted">
+            Cars like this one, chosen by body type, price (within 25%) and brand. Tap Add to put one in your comparison;
+            nothing is added for you.{!comparing && ' Add this car too with the Compare button above.'}
+          </p>
+          <CompareSuggestions baseId={vehicle.vehicle_id} selectedIds={compareIds} onAdd={toggleCompare} />
         </Section>
 
         {similar.length > 0 && (

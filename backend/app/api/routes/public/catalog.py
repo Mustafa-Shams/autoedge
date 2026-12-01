@@ -19,7 +19,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, case, and_, exists, literal
 from sqlalchemy.orm import Session
 
+from pydantic import BaseModel
+
 from app.api.deps import get_db
+from app.services.compare_suggestions import suggestions as compare_suggestions
 from app.models.vehicle import Vehicle
 from app.models.vehicle_image import VehicleImage
 from app.models.review import Review
@@ -349,6 +352,36 @@ async def compare_vehicles(
         ))
 
     return result
+
+
+class CompareSuggestion(BaseModel):
+    vehicle_id: int
+    make: str
+    model: str
+    year: int
+    price: Decimal
+    body_type: Optional[str] = None
+    fuel_type: Optional[str] = None
+    main_image_url: Optional[str] = None
+    reasons: List[str]
+
+
+def _id_list(raw: Optional[str]) -> set[int]:
+    return {int(part) for part in (raw or "").split(",") if part.strip().isdigit()}
+
+
+@router.get("/vehicles/{vehicle_id}/compare-suggestions", response_model=List[CompareSuggestion])
+def get_compare_suggestions(vehicle_id: int, exclude: Optional[str] = Query(None, max_length=200),
+                            db: Session = Depends(get_db)):
+    """Up to 4 in-stock cars to compare with this one, with plain reason chips. Rule-based (no AI); `exclude` is a
+    comma-separated list of car ids already selected. Nothing is added to the comparison here."""
+    base = db.query(Vehicle).filter(Vehicle.vehicle_id == vehicle_id, Vehicle.is_published == True).first()
+    if not base:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    return [CompareSuggestion(vehicle_id=car.vehicle_id, make=car.make, model=car.model, year=car.year, price=car.price,
+                              body_type=car.body_type, fuel_type=car.fuel_type, main_image_url=car.main_image_url,
+                              reasons=reasons)
+            for car, reasons in compare_suggestions(db, base, _id_list(exclude))]
 
 
 @router.get("/vehicles/{vehicle_id}", response_model=PublicVehicleDetail)
