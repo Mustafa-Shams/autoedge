@@ -1,12 +1,13 @@
 import { useNavigate } from 'react-router-dom';
-import { Icons, Logo } from '../../ui/kit';
+import { Icons } from '../../ui/kit';
+import AuthSidePanel from './AuthSidePanel';
 
 /**
- * AuthLayout — Phase 6 split layout for login and sign up. Desktop (lg+): the form on the left, a night panel on the
- * right with the logo lockup, a short line and the tricolour edge. Phones and tablets: a single form column (the
- * header already shows the logo). The Back control works like the old BackButton (history, else the fallback).
+ * AuthLayout — split layout for sign in, sign up, forgot and reset password. Desktop (lg+): the form on the left and
+ * the shared AuthSidePanel on the right (`aside` = its page line, `image` = optional background photo). Phones and
+ * tablets: a single full-width form column (the header already shows the logo). The Back control works like the old BackButton (history, else the fallback).
  */
-export default function AuthLayout({ eyebrow, title, intro, children, aside }) {
+export default function AuthLayout({ eyebrow, title, intro, children, aside, image }) {
   const navigate = useNavigate();
   const back = () => (window.history.length > 2 ? navigate(-1) : navigate('/'));
   return (
@@ -24,17 +25,7 @@ export default function AuthLayout({ eyebrow, title, intro, children, aside }) {
             <div className="mt-8">{children}</div>
           </div>
         </div>
-        <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:flex-col lg:justify-between lg:p-14" aria-label="AutoEdge">
-          <span aria-hidden="true" className="ae-hatch absolute inset-0 opacity-60" />
-          <span aria-hidden="true" className="absolute inset-y-0 left-0 flex w-2">
-            <span className="w-1 bg-stripe" /><span className="w-0.5 bg-white" /><span className="w-0.5 bg-accent" />
-          </span>
-          <div className="relative"><Logo variant="lockup" size="lg" tone="dark" decorative /></div>
-          <div className="relative max-w-sm">
-            <p className="ae-display text-3xl uppercase leading-tight">Your next car is waiting in the showroom.</p>
-            {aside && <div className="mt-6 text-sm text-night-muted">{aside}</div>}
-          </div>
-        </aside>
+        <AuthSidePanel line={aside} image={image} />
       </div>
     </div>
   );

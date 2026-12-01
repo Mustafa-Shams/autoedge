@@ -135,7 +135,7 @@ export default function SignupPage() {
   return (
     <AuthLayout eyebrow="Customer account" title="Create account"
       intro={<>Already have an account? <Link to={loginHref} className="ae-link font-semibold">Log in</Link></>}
-      aside="Create a free demo account: every account comes with a demo wallet, so no real money is ever used.">
+      aside="Your demo wallet is created with your account, so no real money is ever used.">
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         {submitError && <Alert tone="error">{submitError}</Alert>}
 
