@@ -9,7 +9,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { getTradeIn, getTradeIns, updateTradeIn } from '../../api/tradeInsApi';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, Search, HandCoins, ImageOff } from 'lucide-react';
-import { Alert, Button, DataTable, Lightbox, Modal, SlantButton, Toast } from '../../ui/kit';
+import { Alert, Button, DataTable, Lightbox, Modal, SlantButton, Toast, presetSrcSet, presetUrl } from '../../ui/kit';
 import AcquisitionPanel from './AcquisitionPanel';
 import { formatCurrencyOrDash as formatPrice, formatDate, formatDateTime } from '../../utils/formatters';
 import { emptyText, loadErrorText, moneyInputValue } from '../../utils/listText';
@@ -24,7 +24,8 @@ import FormField from '../../components/common/FormField';
 import ListFooter from '../../components/common/ListFooter';
 
 const STATUS_OPTIONS = ['', 'Submitted', 'Under Review', 'Offer Made', 'Accepted', 'Declined', 'Expired', 'Completed', 'Cancelled'];
-/** A trade-in photo; a missing or broken image shows an icon with "Photo unavailable" instead of a blank box. */
+/** A trade-in photo (kit thumb preset; the lightbox shows it uncropped); a missing or broken image shows an icon with
+ * "Photo unavailable" instead of a blank box. */
 function PhotoTile({ src, index, label, onOpen }) {
   const [failed, setFailed] = useState(!src);
   if (failed) {
@@ -38,7 +39,8 @@ function PhotoTile({ src, index, label, onOpen }) {
   return (
     <button type="button" aria-label={`Open photo ${index + 1}`} onClick={onOpen}
       className="aspect-square overflow-hidden rounded-ae-sm border border-line bg-ink/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-      <img src={src} alt={`Photo ${index + 1} of ${label}`} className="h-full w-full object-cover" onError={() => setFailed(true)} />
+      <img src={presetUrl(src, 'thumb', 320)} srcSet={presetSrcSet(src, 'thumb')} sizes="160px" loading="lazy" decoding="async"
+        alt={`Photo ${index + 1} of ${label}`} className="h-full w-full object-cover" onError={() => setFailed(true)} />
     </button>
   );
 }
@@ -271,7 +273,9 @@ export default function TradeInsPage() {
       </Modal>
 
       <Lightbox open={lightboxOpen && Boolean(d?.images?.length)} index={lightboxIndex}
-        images={(d?.images || []).map((img, i) => ({ src: img.image_url, alt: `Trade-in photo ${i + 1}` }))}
+        images={(d?.images || []).map((img, i) => ({
+          src: presetUrl(img.image_url, 'lightbox', 2400), srcSet: presetSrcSet(img.image_url, 'lightbox'), alt: `Trade-in photo ${i + 1}`,
+        }))}
         onIndexChange={setLightboxIndex} onClose={() => setLightboxOpen(false)} />
 
       <Toast open={Boolean(successMessage)} tone="success" onClose={() => setSuccessMessage(null)}>{successMessage}</Toast>

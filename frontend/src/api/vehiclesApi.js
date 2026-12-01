@@ -12,4 +12,12 @@ export const vehiclesApi = {
   deleteImage: (vehicleId, imageId) => api.delete(`/api/v1/vehicles/${vehicleId}/images/${imageId}`).then(r => r.data),
   // Decision #23: Bulk image replacement — atomic save of main + additional images
   replaceImages: (vehicleId, data) => api.put(`/api/v1/vehicles/${vehicleId}/images/bulk`, data).then(r => r.data),
+  // Image pipeline: the server checks, cleans and uploads one photo; returns { url, width, height, warning }.
+  uploadPhoto: (file) => {
+    const form = new FormData();
+    form.append("file", file);
+    // multipart: the instance defaults to JSON, which would make axios turn the FormData into JSON
+    return api.post("/api/v1/vehicles/images/upload", form, { headers: { "Content-Type": "multipart/form-data" } })
+      .then(r => r.data);
+  },
 };

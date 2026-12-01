@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import {
   Plus,
   Trash2,
@@ -13,12 +13,16 @@ import {
   Check,
   X,
   AlertTriangle,
+  Eye,
+  Upload,
 } from "lucide-react";
 import { vehiclesApi } from "../../api/vehiclesApi";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import BackButton from "../../components/common/BackButton";
 import PageHeader from "../../components/common/PageHeader";
-import { Alert, SlantButton } from "../../ui/kit";
+import PhotoPreview from "../../components/vehicles/PhotoPreview";
+import { newCarMileageCheck } from "../../utils/vehicleRules";
+import { Alert, CarImage, SlantButton, Spinner } from "../../ui/kit";
 
 const CONDITION_TYPES = ["New", "Used", "Certified"];
 const FUEL_TYPES = ["Petrol", "Diesel", "Electric", "Hybrid"];
@@ -27,6 +31,9 @@ const BODY_TYPES = ["Sedan", "SUV", "Truck", "Hatchback", "Coupe", "Convertible"
 const DRIVETRAINS = ["FWD", "RWD", "AWD", "4WD"];
 
 const MAX_ADDITIONAL = 8;
+// Image pipeline (docs/IMAGE_PIPELINE.md): the server re-checks everything; these only give quick feedback.
+const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
+const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 function isValidUrl(str) {
   return /^https?:\/\/.+/i.test(str?.trim());
@@ -48,6 +55,10 @@ export default function VehicleFormPage() {
   const [imageSaveError, setImageSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const newUrlRef = useRef(null);
+  const fileRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState(null); // { tone, text }
+  const [previewIndex, setPreviewIndex] = useState(0); // 0 = main photo, then the additional photos in order
 
   const { data: existing, isLoading } = useQuery({
     queryKey: ["vehicle", id],
@@ -55,7 +66,15 @@ export default function VehicleFormPage() {
     enabled: isEdit,
   });
 
-  const { register, handleSubmit, reset, getValues, formState: { errors } } = useForm();
+  const { register, handleSubmit, reset, getValues, setValue, control, formState: { errors } } = useForm();
+
+  // Photos in storefront order (main first) for the live preview and the automatic alt text.
+  const [watchedMain, watchedYear, watchedMake, watchedModel] = useWatch({ control, name: ["main_image_url", "year", "make", "model"] });
+  const mainUrl = (watchedMain || "").trim();
+  const photoList = [mainUrl, ...imageUrls.map((img) => img.image_url)].filter(Boolean);
+  const shownIndex = Math.min(previewIndex, Math.max(photoList.length - 1, 0));
+  const vehicleName = [watchedYear, watchedMake, watchedModel].filter((part) => part && !Number.isNaN(part)).join(" ") || "This car";
+  const photosFull = Boolean(mainUrl) && imageUrls.length >= MAX_ADDITIONAL;
 
   // Populate form + images when existing data loads
   useEffect(() => {
@@ -110,6 +129,41 @@ export default function VehicleFormPage() {
     }
     setImageUrls([...imageUrls, { image_url: url, sort_order: imageUrls.length + 1 }]);
     setNewImageUrl("");
+  }
+
+  // Upload one photo: the server checks it, removes location data and stores it; it joins the list here and is
+  // published only when the vehicle is saved.
+  async function uploadPhoto(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploadMessage(null);
+    if (file.size > PHOTO_MAX_BYTES) {
+      setUploadMessage({ tone: "error", text: "This photo is larger than 10 MB. Export it smaller (for example as a JPEG) and try again." });
+      return;
+    }
+    setUploading(true);
+    try {
+      const result = await vehiclesApi.uploadPhoto(file);
+      if (!getValues("main_image_url")?.trim()) {
+        setValue("main_image_url", result.url, { shouldDirty: true });
+        setPreviewIndex(0);
+      } else {
+        setImageUrls((list) => [...list, { image_url: result.url, sort_order: list.length + 1 }]);
+        setPreviewIndex(imageUrls.length + 1);
+      }
+      setUploadMessage(result.warning
+        ? { tone: "warning", text: result.warning }
+        : { tone: "success", text: "Photo uploaded. Check the preview, then save the vehicle to publish it." });
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      const text = err?.response?.status === 503
+        ? "Image upload is not configured. You can still save the rest of this form; existing photos stay as they are."
+        : (typeof detail === "string" ? detail : "The photo could not be uploaded. Please try again.");
+      setUploadMessage({ tone: "error", text });
+    } finally {
+      setUploading(false);
+    }
   }
 
   function removeImageUrl(index) {
@@ -306,12 +360,15 @@ export default function VehicleFormPage() {
                 </select>
               </Field>
               <Field label="Condition">
-                <select {...register("condition_type")} className="input">
+                <select {...register("condition_type", { deps: ["mileage_km"] })} className="input">
                   {CONDITION_TYPES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </Field>
-              <Field label="Mileage (km)">
-                <input type="number" {...register("mileage_km", { valueAsNumber: true })} placeholder="e.g. 12000" className="input" />
+              <Field label="Mileage (km)" error={errors.mileage_km?.message}>
+                <input type="number" {...register("mileage_km", {
+                  valueAsNumber: true,
+                  validate: (km) => newCarMileageCheck(getValues("condition_type"), km),
+                })} placeholder="e.g. 12000" className="input" aria-invalid={Boolean(errors.mileage_km)} />
               </Field>
               <Field label="VIN Number">
                 <input {...register("vin_number")} placeholder="e.g. 17-character VIN" className="input" />
@@ -377,14 +434,41 @@ export default function VehicleFormPage() {
 
           {/* ── Images Section (Decision #23) ────────────────────────── */}
           <div>
-            <h2 className="ae-display mb-4 text-xl uppercase text-ink">Images</h2>
+            <h2 className="ae-display mb-2 text-xl uppercase text-ink">Images</h2>
+            <p className="mb-4 text-sm text-ink-muted">
+              Upload landscape JPEG, PNG or WebP photos (4:3 to 2:1), at least 1280 pixels wide (1600 or more looks
+              sharper), up to 10 MB. The first photo is the main photo. Location data is removed automatically.
+            </p>
 
-            {/* Main image URL with thumbnail */}
-            <Field label="Main Image URL (cover photo)">
-              <input {...register("main_image_url")} placeholder="e.g. https://…" className="input" />
-            </Field>
-            {/* Main image preview */}
-            <MainImagePreview getValues={getValues} />
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <input ref={fileRef} id="vehicle-photo-upload" type="file" accept={PHOTO_TYPES} className="sr-only"
+                onChange={uploadPhoto} disabled={uploading || photosFull} />
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading || photosFull}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-ae-sm bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45">
+                {uploading ? <Spinner /> : <Upload aria-hidden="true" className="h-4 w-4" />}
+                {uploading ? "Checking and uploading…" : "Upload photo"}
+              </button>
+              {photosFull && <span className="text-sm text-ink-muted">All {MAX_ADDITIONAL + 1} photo places are used.</span>}
+            </div>
+            {uploadMessage && (
+              <Alert tone={uploadMessage.tone} className="mb-4" role={uploadMessage.tone === "error" ? "alert" : "status"}>
+                {uploadMessage.text}
+              </Alert>
+            )}
+
+            <PhotoPreview url={photoList[shownIndex]} vehicleName={vehicleName} index={shownIndex} count={photoList.length} />
+
+            {/* Main image URL */}
+            <div className="mt-5">
+              <Field label="Main Image URL (cover photo)">
+                <input {...register("main_image_url")} placeholder="Filled in when you upload a photo" className="input" />
+              </Field>
+              {mainUrl && shownIndex !== 0 && (
+                <button type="button" onClick={() => setPreviewIndex(0)} className="ae-link mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm">
+                  <Eye aria-hidden="true" className="h-4 w-4" /> Preview the main photo
+                </button>
+              )}
+            </div>
 
             {/* Additional images */}
             <div className="mt-5">
@@ -399,15 +483,9 @@ export default function VehicleFormPage() {
                     key={`img-${i}`}
                     className="flex items-center gap-2 group"
                   >
-                    {/* Thumbnail */}
-                    <div className="w-12 h-9 rounded-md overflow-hidden bg-ink/[0.04] border border-line flex-shrink-0">
-                      <img
-                        src={img.image_url}
-                        alt={`Additional ${i + 1}`}
-                        className="w-full h-full object-cover"
-                        onError={(e) => { e.target.style.display = "none"; }}
-                      />
-                    </div>
+                    {/* Thumbnail (kit thumb preset, new-UI placeholder if the link fails) */}
+                    <CarImage src={img.image_url} preset="thumb" sizes="48px" markHeight={14}
+                      alt={photoList.length ? `Photo ${i + (mainUrl ? 2 : 1)}` : ""} className="h-9 w-12 shrink-0 rounded-ae-sm border border-line" />
 
                     {/* URL display / edit */}
                     <div className="flex-1 min-w-0">
@@ -443,6 +521,15 @@ export default function VehicleFormPage() {
                     {/* Actions */}
                     {editingIndex !== i && (
                       <div className="flex items-center gap-0.5">
+                        {/* Preview */}
+                        <button
+                          type="button"
+                          onClick={() => setPreviewIndex(i + (mainUrl ? 1 : 0))}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-ae-sm text-ink-muted hover:text-ink transition-colors"
+                          title="Preview this photo" aria-label={`Preview, image ${i + 1}`}
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
                         {/* Make main */}
                         <button
                           type="button"
@@ -573,41 +660,6 @@ export default function VehicleFormPage() {
         </form>
       </div>
 
-  );
-}
-
-// ── Main image thumbnail preview ─────────────────────────────────────
-
-function MainImagePreview({ getValues }) {
-  const [src, setSrc] = useState("");
-  const [show, setShow] = useState(false);
-
-  // Poll the form value every 500ms (simpler than registering a watcher)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const val = getValues("main_image_url") || "";
-      if (val !== src) {
-        setSrc(val);
-        setShow(isValidUrl(val));
-      }
-    }, 500);
-    return () => clearInterval(interval);
-  }, [getValues, src]);
-
-  if (!show || !src) return null;
-
-  return (
-    <div className="mt-2 flex items-center gap-3">
-      <div className="w-20 h-14 rounded-ae overflow-hidden bg-ink/[0.04] border border-line">
-        <img
-          src={src}
-          alt="Main preview"
-          className="w-full h-full object-cover"
-          onError={(e) => { e.target.style.display = "none"; }}
-        />
-      </div>
-      <span className="text-xs text-ink-muted">Main image preview</span>
-    </div>
   );
 }
 
