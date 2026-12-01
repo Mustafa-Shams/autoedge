@@ -6,13 +6,19 @@ Manual stock edits write a stock_movements row (handled in crud_vehicle).
 
 Decision #23: Added PUT /vehicles/{id}/images/bulk for atomic image replacement.
 GET /vehicles/{id} now returns images[] in the response.
+
+Image pipeline (docs/IMAGE_PIPELINE.md): POST /vehicles/images/upload checks, cleans and uploads one listing photo.
+Every write path only accepts NEW image URLs from our Cloudinary folder; URLs already saved on the vehicle stay valid.
+A NEW car must have under 100 km.
 """
+import logging
 from decimal import Decimal
 from typing import List, Literal, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
-from app.api.deps import get_db, require_role
+from app.api.deps import get_db, require_module, require_role
 from app.crud.crud_vehicle import (
     get_vehicle, get_vehicle_page, get_available_vehicles,
     create_vehicle, update_vehicle, delete_vehicle,
@@ -23,12 +29,63 @@ from app.schemas.vehicle import (
 )
 from app.models.vehicle import Vehicle
 from app.models.vehicle_image import VehicleImage
+from app.schemas.vehicle import NEW_CAR_MILEAGE_MESSAGE, new_car_mileage_ok
+from app.services import vehicle_images
+from app.services.vehicle_images import ImageRejected
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/vehicles", tags=["vehicles"])
 
 ALL_ROLES = require_role(["manager", "sales_executive", "technician", "receptionist"])
 MANAGER_SALES = require_role(["manager", "sales_executive"])
 MANAGER_ONLY = require_role(["manager"])
+VEHICLES_WRITE = require_module("vehicles")  # POST needs "full" access to the vehicles module
+
+
+def _saved_urls(vehicle: Vehicle) -> set[str]:
+    return {u for u in [vehicle.main_image_url, *(img.image_url for img in vehicle.images)] if u}
+
+
+def _check_urls(urls, existing) -> None:
+    try:
+        vehicle_images.check_new_listing_urls(urls, existing)
+    except ImageRejected as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+
+
+@router.post("/images/upload")
+async def upload_listing_photo(
+    request: Request,
+    file: UploadFile = File(...),
+    user=Depends(MANAGER_SALES),
+    _module=Depends(VEHICLES_WRITE),
+):
+    """Check, clean (orientation applied, metadata removed) and upload one listing photo. Returns its URL; the vehicle
+    form then saves it with the other photos. 503 when Cloudinary is not configured; nothing else changes."""
+    if not vehicle_images.upload_configured():
+        raise HTTPException(status_code=503, detail=vehicle_images.NOT_CONFIGURED)
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > vehicle_images.MAX_BYTES + 64 * 1024:
+        raise HTTPException(status_code=413, detail="This photo is larger than 10 MB. Export it smaller (for example as "
+                                                    "a JPEG) and try again.")
+    if not vehicle_images.allow_upload(user.user_id):
+        raise HTTPException(status_code=429, detail="Too many photos uploaded in a short time. Wait a few minutes and "
+                                                    "try again.")
+    data = await file.read(vehicle_images.MAX_BYTES + 1)
+    try:
+        clean = await run_in_threadpool(vehicle_images.process_image, data)
+        result = await vehicle_images.upload_to_cloudinary(clean)
+    except ImageRejected as exc:
+        logger.info("Listing photo refused for user %s: %s", user.user_id, exc.message)
+        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+    url = result.get("secure_url", "")
+    if not vehicle_images.listing_url_pattern().match(url):
+        logger.warning("Cloudinary returned an unexpected URL shape for user %s", user.user_id)
+        raise HTTPException(status_code=502, detail="The image service returned an unexpected answer. Please try again.")
+    logger.info("Listing photo uploaded by user %s: %s %sx%s, %s bytes", user.user_id, clean.content_type,
+                clean.width, clean.height, len(clean.content))
+    return {"url": url, "width": clean.width, "height": clean.height, "warning": clean.warning}
 
 
 @router.get("/available", response_model=List[VehicleResponse])
@@ -82,6 +139,7 @@ async def create_new_vehicle(
     db: Session = Depends(get_db),
     _=Depends(MANAGER_SALES),
 ):
+    _check_urls([vehicle_in.main_image_url], set())
     return create_vehicle(db, vehicle_in)
 
 
@@ -92,6 +150,17 @@ async def update_vehicle_detail(
     db: Session = Depends(get_db),
     current_user=Depends(MANAGER_SALES),
 ):
+    current = get_vehicle(db, vehicle_id)
+    if not current:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    changes = vehicle_in.model_dump(exclude_unset=True)
+    # The rule holds for the saved result, so an edit that changes only one of the two fields is checked too.
+    condition = changes["condition_type"] if changes.get("condition_type") is not None else current.condition_type
+    mileage = changes["mileage_km"] if changes.get("mileage_km") is not None else current.mileage_km
+    if not new_car_mileage_ok(condition, mileage):
+        raise HTTPException(status_code=422, detail=NEW_CAR_MILEAGE_MESSAGE)
+    if "main_image_url" in changes:
+        _check_urls([changes["main_image_url"]], _saved_urls(current))
     v = update_vehicle(db, vehicle_id, vehicle_in, current_user_id=current_user.user_id)
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
@@ -128,6 +197,7 @@ async def bulk_replace_images(
     v = db.query(Vehicle).filter(Vehicle.vehicle_id == vehicle_id).first()
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
+    _check_urls([body.main_image_url, *(img.image_url for img in body.images)], _saved_urls(v))
 
     # Update main_image_url on the vehicle row
     v.main_image_url = body.main_image_url
@@ -161,6 +231,9 @@ async def add_vehicle_image(
     v = get_vehicle(db, vehicle_id)
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
+    if not isinstance(body.get("image_url"), str) or not body["image_url"].strip():
+        raise HTTPException(status_code=422, detail="image_url is required")
+    _check_urls([body["image_url"].strip()], _saved_urls(v))
 
     image = VehicleImage(
         vehicle_id=vehicle_id,

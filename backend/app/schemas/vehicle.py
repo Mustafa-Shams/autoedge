@@ -1,7 +1,16 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Optional, List
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+# Owner decision 2026-12-01: a NEW car has delivery mileage only.
+NEW_CAR_MAX_KM = 100
+NEW_CAR_MILEAGE_MESSAGE = (f"A new car must have under {NEW_CAR_MAX_KM} km. Lower the mileage, or set the condition "
+                           "to Used or Certified.")
+
+
+def new_car_mileage_ok(condition_type, mileage_km) -> bool:
+    return str(condition_type or "").strip().lower() != "new" or (mileage_km or 0) < NEW_CAR_MAX_KM
 
 
 class VehicleBase(BaseModel):
@@ -30,6 +39,12 @@ class VehicleCreate(VehicleBase):
     seats: Optional[int] = None
     drivetrain: Optional[str] = None
     is_published: bool = True
+
+    @model_validator(mode="after")
+    def new_car_has_no_real_mileage(self):
+        if not new_car_mileage_ok(self.condition_type, self.mileage_km):
+            raise ValueError(NEW_CAR_MILEAGE_MESSAGE)
+        return self
 
 
 class VehicleUpdate(BaseModel):

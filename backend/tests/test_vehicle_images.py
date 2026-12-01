@@ -26,6 +26,18 @@ from app.db.base import Base  # noqa: E402
 
 client = TestClient(app)
 
+# Image pipeline: new listing URLs must come from our Cloudinary folder autoedge/vehicles (docs/IMAGE_PIPELINE.md).
+CLOUD = "autoedge-test"
+LISTING = f"https://res.cloudinary.com/{CLOUD}/image/upload/v1700000000/autoedge/vehicles/"
+
+
+@pytest.fixture(autouse=True)
+def cloudinary_configured(monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "CLOUDINARY_CLOUD_NAME", CLOUD)
+    monkeypatch.setattr(settings, "CLOUDINARY_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "CLOUDINARY_API_SECRET", "test-secret")
+
 
 def _staff_token():
     """Login as default staff user (admin@autoedge.com) or create one."""
@@ -67,7 +79,7 @@ def _create_vehicle(token, make="TestMake", model="TestModel"):
         "year": 2024,
         "price": 25000.00,
         "condition_type": "New",
-        "main_image_url": "https://example.com/main.jpg",
+        "main_image_url": LISTING + "main.jpg",
     }, headers=_auth(token))
     assert resp.status_code == 201, f"Create vehicle failed: {resp.text}"
     return resp.json()["vehicle_id"]
@@ -81,23 +93,23 @@ class TestBulkReplaceImages:
         vid = _create_vehicle(token, "BulkTest", "Model1")
 
         resp = client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/front.jpg",
+            "main_image_url": LISTING + "front.jpg",
             "images": [
-                {"image_url": "https://example.com/side.jpg", "sort_order": 1},
-                {"image_url": "https://example.com/back.jpg", "sort_order": 2},
-                {"image_url": "https://example.com/interior.jpg", "sort_order": 3},
+                {"image_url": LISTING + "side.jpg", "sort_order": 1},
+                {"image_url": LISTING + "back.jpg", "sort_order": 2},
+                {"image_url": LISTING + "interior.jpg", "sort_order": 3},
             ],
         }, headers=_auth(token))
         assert resp.status_code == 200
         data = resp.json()
-        assert data["main_image_url"] == "https://example.com/front.jpg"
+        assert data["main_image_url"] == LISTING + "front.jpg"
         assert len(data["images"]) == 3
         # Check sort order preserved
         urls = [img["image_url"] for img in data["images"]]
         assert urls == [
-            "https://example.com/side.jpg",
-            "https://example.com/back.jpg",
-            "https://example.com/interior.jpg",
+            LISTING + "side.jpg",
+            LISTING + "back.jpg",
+            LISTING + "interior.jpg",
         ]
 
     def test_bulk_replace_overwrites_previous_images(self):
@@ -106,25 +118,25 @@ class TestBulkReplaceImages:
 
         # First set
         client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/old-main.jpg",
+            "main_image_url": LISTING + "old-main.jpg",
             "images": [
-                {"image_url": "https://example.com/old1.jpg", "sort_order": 1},
-                {"image_url": "https://example.com/old2.jpg", "sort_order": 2},
+                {"image_url": LISTING + "old1.jpg", "sort_order": 1},
+                {"image_url": LISTING + "old2.jpg", "sort_order": 2},
             ],
         }, headers=_auth(token))
 
         # Replace with new set
         resp = client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/new-main.jpg",
+            "main_image_url": LISTING + "new-main.jpg",
             "images": [
-                {"image_url": "https://example.com/new1.jpg", "sort_order": 1},
+                {"image_url": LISTING + "new1.jpg", "sort_order": 1},
             ],
         }, headers=_auth(token))
         assert resp.status_code == 200
         data = resp.json()
-        assert data["main_image_url"] == "https://example.com/new-main.jpg"
+        assert data["main_image_url"] == LISTING + "new-main.jpg"
         assert len(data["images"]) == 1
-        assert data["images"][0]["image_url"] == "https://example.com/new1.jpg"
+        assert data["images"][0]["image_url"] == LISTING + "new1.jpg"
 
     def test_bulk_replace_clear_all_images(self):
         token = _staff_token()
@@ -132,8 +144,8 @@ class TestBulkReplaceImages:
 
         # Add images first
         client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
-            "images": [{"image_url": "https://example.com/extra.jpg", "sort_order": 1}],
+            "main_image_url": LISTING + "main.jpg",
+            "images": [{"image_url": LISTING + "extra.jpg", "sort_order": 1}],
         }, headers=_auth(token))
 
         # Clear all
@@ -162,7 +174,7 @@ class TestImageValidation:
         token = _staff_token()
         vid = _create_vehicle(token, "ValTest", "InvalidURL")
         resp = client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
+            "main_image_url": LISTING + "main.jpg",
             "images": [
                 {"image_url": "not-a-url", "sort_order": 1},
             ],
@@ -181,10 +193,10 @@ class TestImageValidation:
     def test_reject_more_than_8_images(self):
         token = _staff_token()
         vid = _create_vehicle(token, "ValTest", "TooMany")
-        images = [{"image_url": f"https://example.com/img{i}.jpg", "sort_order": i}
+        images = [{"image_url": f"{LISTING}img{i}.jpg", "sort_order": i}
                   for i in range(9)]
         resp = client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
+            "main_image_url": LISTING + "main.jpg",
             "images": images,
         }, headers=_auth(token))
         assert resp.status_code == 422
@@ -193,10 +205,10 @@ class TestImageValidation:
         token = _staff_token()
         vid = _create_vehicle(token, "ValTest", "Duplicates")
         resp = client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
+            "main_image_url": LISTING + "main.jpg",
             "images": [
-                {"image_url": "https://example.com/same.jpg", "sort_order": 1},
-                {"image_url": "https://example.com/same.jpg", "sort_order": 2},
+                {"image_url": LISTING + "same.jpg", "sort_order": 1},
+                {"image_url": LISTING + "same.jpg", "sort_order": 2},
             ],
         }, headers=_auth(token))
         assert resp.status_code == 422
@@ -204,10 +216,10 @@ class TestImageValidation:
     def test_accept_exactly_8_images(self):
         token = _staff_token()
         vid = _create_vehicle(token, "ValTest", "Exactly8")
-        images = [{"image_url": f"https://example.com/img{i}.jpg", "sort_order": i}
+        images = [{"image_url": f"{LISTING}img{i}.jpg", "sort_order": i}
                   for i in range(8)]
         resp = client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
+            "main_image_url": LISTING + "main.jpg",
             "images": images,
         }, headers=_auth(token))
         assert resp.status_code == 200
@@ -223,10 +235,10 @@ class TestGetVehicleIncludesImages:
 
         # Add images via bulk
         client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
+            "main_image_url": LISTING + "main.jpg",
             "images": [
-                {"image_url": "https://example.com/a.jpg", "sort_order": 1},
-                {"image_url": "https://example.com/b.jpg", "sort_order": 2},
+                {"image_url": LISTING + "a.jpg", "sort_order": 1},
+                {"image_url": LISTING + "b.jpg", "sort_order": 2},
             ],
         }, headers=_auth(token))
 
@@ -236,8 +248,8 @@ class TestGetVehicleIncludesImages:
         data = resp.json()
         assert "images" in data
         assert len(data["images"]) == 2
-        assert data["images"][0]["image_url"] == "https://example.com/a.jpg"
-        assert data["images"][1]["image_url"] == "https://example.com/b.jpg"
+        assert data["images"][0]["image_url"] == LISTING + "a.jpg"
+        assert data["images"][1]["image_url"] == LISTING + "b.jpg"
 
     def test_get_vehicle_no_images(self):
         token = _staff_token()
@@ -257,11 +269,11 @@ class TestSortOrder:
         vid = _create_vehicle(token, "SortTest", "Order")
 
         resp = client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
+            "main_image_url": LISTING + "main.jpg",
             "images": [
-                {"image_url": "https://example.com/third.jpg", "sort_order": 3},
-                {"image_url": "https://example.com/first.jpg", "sort_order": 1},
-                {"image_url": "https://example.com/second.jpg", "sort_order": 2},
+                {"image_url": LISTING + "third.jpg", "sort_order": 3},
+                {"image_url": LISTING + "first.jpg", "sort_order": 1},
+                {"image_url": LISTING + "second.jpg", "sort_order": 2},
             ],
         }, headers=_auth(token))
         assert resp.status_code == 200
@@ -276,28 +288,28 @@ class TestSortOrder:
 
         # Initial order
         client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
+            "main_image_url": LISTING + "main.jpg",
             "images": [
-                {"image_url": "https://example.com/a.jpg", "sort_order": 1},
-                {"image_url": "https://example.com/b.jpg", "sort_order": 2},
-                {"image_url": "https://example.com/c.jpg", "sort_order": 3},
+                {"image_url": LISTING + "a.jpg", "sort_order": 1},
+                {"image_url": LISTING + "b.jpg", "sort_order": 2},
+                {"image_url": LISTING + "c.jpg", "sort_order": 3},
             ],
         }, headers=_auth(token))
 
         # Swap order
         resp = client.put(f"/api/v1/vehicles/{vid}/images/bulk", json={
-            "main_image_url": "https://example.com/main.jpg",
+            "main_image_url": LISTING + "main.jpg",
             "images": [
-                {"image_url": "https://example.com/c.jpg", "sort_order": 1},
-                {"image_url": "https://example.com/a.jpg", "sort_order": 2},
-                {"image_url": "https://example.com/b.jpg", "sort_order": 3},
+                {"image_url": LISTING + "c.jpg", "sort_order": 1},
+                {"image_url": LISTING + "a.jpg", "sort_order": 2},
+                {"image_url": LISTING + "b.jpg", "sort_order": 3},
             ],
         }, headers=_auth(token))
         assert resp.status_code == 200
         urls = [img["image_url"] for img in resp.json()["images"]]
-        assert urls[0] == "https://example.com/c.jpg"
-        assert urls[1] == "https://example.com/a.jpg"
-        assert urls[2] == "https://example.com/b.jpg"
+        assert urls[0] == LISTING + "c.jpg"
+        assert urls[1] == LISTING + "a.jpg"
+        assert urls[2] == LISTING + "b.jpg"
 
 
 class TestSingleImageEndpoints:
@@ -307,11 +319,11 @@ class TestSingleImageEndpoints:
         token = _staff_token()
         vid = _create_vehicle(token, "SingleTest", "Add")
         resp = client.post(f"/api/v1/vehicles/{vid}/images", json={
-            "image_url": "https://example.com/single.jpg",
+            "image_url": LISTING + "single.jpg",
             "sort_order": 1,
         }, headers=_auth(token))
         assert resp.status_code == 201
-        assert resp.json()["image_url"] == "https://example.com/single.jpg"
+        assert resp.json()["image_url"] == LISTING + "single.jpg"
 
     def test_delete_single_image(self):
         token = _staff_token()
@@ -319,7 +331,7 @@ class TestSingleImageEndpoints:
 
         # Add
         add_resp = client.post(f"/api/v1/vehicles/{vid}/images", json={
-            "image_url": "https://example.com/to-delete.jpg",
+            "image_url": LISTING + "to-delete.jpg",
             "sort_order": 1,
         }, headers=_auth(token))
         image_id = add_resp.json()["image_id"]
@@ -341,6 +353,6 @@ class TestUnauthorizedAccess:
 
     def test_add_image_no_token(self):
         resp = client.post("/api/v1/vehicles/1/images", json={
-            "image_url": "https://example.com/x.jpg",
+            "image_url": LISTING + "x.jpg",
         })
         assert resp.status_code == 401

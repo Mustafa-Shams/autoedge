@@ -52,6 +52,20 @@ class Settings(BaseSettings):
     # Store URLs
     STORE_BASE_URL: str = "http://localhost:5174"
 
+    # Listing photos (staff upload): signed uploads to Cloudinary. Empty = upload not configured (the endpoint answers
+    # 503 "Image upload is not configured"; existing photos keep working). Never logged.
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
+
+    @field_validator("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET")
+    @classmethod
+    def clean_cloudinary_setting(cls, value: str) -> str:
+        value = value.strip()
+        while len(value) >= 2 and value[0] in {"'", '"'} and value[-1] == value[0]:
+            value = value[1:-1].strip()
+        return value
+
     # Image sources (local only — used by fetch_vehicle_images.py)
     PEXELS_API_KEY: str = ""
     UNSPLASH_ACCESS_KEY: str = ""
