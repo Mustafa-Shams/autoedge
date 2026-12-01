@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import DetailGallery, { lightboxImages } from './DetailGallery';
+import DetailGallery from './DetailGallery';
+import { lightboxImages } from './lightboxImages';
 
 const CLOUD = (name) => `https://res.cloudinary.com/autoedge/image/upload/v1/autoedge/vehicles/${name}.jpg`;
 const photos = [{ image_id: 1, image_url: CLOUD('front') }, { image_id: 2, image_url: CLOUD('side') },

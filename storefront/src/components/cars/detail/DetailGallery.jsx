@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { CarImage, cx, Icons, IconButton, Lightbox, photoAlt, presetSrcSet, presetUrl } from '../../../ui/kit';
+import { CarImage, cx, Icons, IconButton, Lightbox, photoAlt } from '../../../ui/kit';
+import { lightboxImages } from './lightboxImages';
 
 /**
  * DetailGallery — car detail photos (Phase 5). Large main photo (4:3, fixed, cross-fade between photos, zoom on hover
@@ -9,15 +10,6 @@ import { CarImage, cx, Icons, IconButton, Lightbox, photoAlt, presetSrcSet, pres
  * Every photo box keeps the night gradient + shield underneath (kit CarImage), so nothing is ever blank.
  * Crops: main photo "gallery" (4:3), thumbnails "thumb" (4:3, same order as the main photo), lightbox never cropped.
  */
-/** Lightbox photos: the uncropped "lightbox" preset (c_limit), so the zoom always shows the whole photo. */
-export function lightboxImages(images, vehicleName) {
-  return images.map((img, i) => ({
-    src: presetUrl(img.image_url, 'lightbox', 2400),
-    srcSet: presetSrcSet(img.image_url, 'lightbox'),
-    alt: photoAlt(vehicleName, i, images.length),
-  }));
-}
-
 export default function DetailGallery({ images = [], vehicleName, outOfStock = false, onLightboxChange }) {
   const [active, setActive] = useState(0);
   const [lightbox, setLightbox] = useState(false);
