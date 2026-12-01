@@ -152,3 +152,34 @@ All emails: footer lines unchanged; a hidden inbox preview line (the email's own
 - **Slanted buttons:** the storefront's skewed button cannot be drawn reliably in email (Outlook and Gmail have no CSS transforms), so the email button is an upright red block with the green bar beside it.
 - **Logo shield:** no image (owner decision); the wordmark is text, so it looks the same with images blocked.
 - **Retried old rows:** a test email stored before this branch (no `render_context`) is retried with its old stored HTML and no text part; every notification email is re-rendered on the new layout when sent or retried.
+
+## 11. Slanted button (branch `phase0-polish`)
+
+Every email button is now the storefront's split button: a red parallelogram leaning back like "\" with the green accent
+stripe (tricolour with the white card between them), label uppercase and letter-spaced like the site.
+
+- **How:** the slanted ends are "border triangles": a zero-size block in its own table cell whose top/bottom border is
+  the button colour and whose left/right border is the **card colour** (solid; dark mode swaps it to `night-2` through
+  the `ae-cut-l` / `ae-cut-r` classes, also for Outlook.com's `[data-ogsb]`). The red middle is an ordinary table cell
+  with `bgcolor` and a real `<a href>` text link. Outlook on Windows gets a **VML** parallelogram (link on the shape,
+  label in a text box) inside `<!--[if mso]>`; the HTML version is wrapped in `<!--[if !mso]><!-->` so Outlook never
+  shows both. Constants: `BUTTON_H` 48px, `SLANT` 12px, stripe gap 6px (`app/emails/layout.py`).
+- **Fallback by construction:** if a client ignores the triangle borders, those cells are simply empty, and what is left
+  is the upright red button with its link (`docs/EMAIL_PREVIEWS/22-password-reset-link.no-slant.html` and its
+  screenshots). The fallback sits 42px further right (the empty cells) and loses the small green bar; it is never broken.
+- **Tests:** `tests/test_email_layout.py` checks the cuts and their solid card colour, the dark-mode rules, the VML block
+  (same link, accent fill, parallelogram path), the `!mso` wrapper, and that removing the triangles leaves the upright
+  button.
+
+**Which clients show the slant** (from how each client renders; only the Chromium previews were checked here, so a
+check on real devices or in Litmus / Email on Acid before relying on it is recommended):
+
+| Client | Result |
+|---|---|
+| Apple Mail (macOS), iOS Mail | Slant (HTML triangles), dark mode with dark card corners |
+| Gmail web, Gmail apps (iOS, Android) | Slant (HTML triangles). The Gmail apps' own dark mode recolours the email; the corners are recoloured with the card, so the shape stays, but the exact colours are Gmail's |
+| Outlook.com, new Outlook for Windows, Outlook for Mac, Outlook iOS/Android | Slant (HTML triangles); Outlook.com dark mode via `[data-ogsb]` |
+| Outlook 2007–2021 / Microsoft 365 desktop for Windows (Word engine) | Slant drawn with VML |
+| Yahoo Mail, AOL, Samsung Email, Thunderbird | Slant (HTML triangles) |
+| Clients that ignore borders on empty blocks, or strip `<style>` and conditional comments in unusual ways (some older Android mail apps, Windows 10 Mail) | Upright fallback button (still a working link) |
+| Images off | No change: the button uses no images |

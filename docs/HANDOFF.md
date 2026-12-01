@@ -17,7 +17,18 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 1, 2026 (16:9 car photo boxes on `image-ratio`, from `image-sizing`; not merged)
+## Current state — December 1, 2026 (phase-0 polish on `phase0-polish`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `phase0-polish` | From `main` e186486. Not pushed, not merged, nothing deployed, no migration, no API change. (1) Slanted split button in every email (border triangles + VML for Outlook on Windows; upright fallback); (2) compare bar only on the cars list, car pages and compare page, one instance in the shell, height-based padding, no overlap with scroll-to-top, "Choose another car to compare" on a selected car's own page; (3) hero Pause in the bottom control row + scroll padding for the sticky header; (4) `AuthSidePanel` replaces the empty dark panels (auth pages, About, Contact). |
+| Tests | Backend pytest 362 passed (50 new email-button tests in `tests/test_email_layout.py`); Vitest storefront 98, staff 89 (each passes in Asia/Karachi and UTC); `sync.mjs --check` passes; lint 0 errors (storefront 33, staff 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/phase0/` (before/after, README); email previews `docs/EMAIL_PREVIEWS/` (incl. the no-slant fallback). |
+| Next (owner) | Compare suggestions (next brief); hero images and the AuthSidePanel `image` to be supplied by the owner. |
+
+## Previous state — December 1, 2026 (16:9 car photo boxes on `image-ratio`, merged)
 
 Resume here first.
 

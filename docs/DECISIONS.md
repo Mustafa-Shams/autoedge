@@ -461,3 +461,10 @@ Owner's answers to the Phase 0 questions, and the rules they produced:
 - The owner's photos are 16:9, so the card, gallery and thumbnail presets and boxes (and compare, wishlist, account chips, staff previews) changed from 4:3 to 16:9. Earlier decision "box ratios from the box shapes" is replaced by "boxes follow the photo shape".
 - Hero (16:9 + 3:4 phone crop), body-type tiles (3:4) and the uncropped lightbox are unchanged. The phone gallery stays 16:9 (3:2 not recommended).
 - Staff upload hint: "Best: 16:9 landscape, car centred and filling about 65 to 70 percent of the width with empty space around it."
+
+## December 1 — Phase-0 polish (branch `phase0-polish`)
+
+- **Email buttons** are slanted like the site (border triangles in solid card colours, VML for Outlook on Windows); a client that cannot draw the slant shows the upright button.
+- **Compare bar (owner A and C):** only on `/cars`, `/cars/:id` and `/compare`; one instance in the site shell; page padding equals its measured height; on a selected car's own page it says "Choose another car to compare"; no "Compare now" on the compare page itself. Compare suggestions are the next brief.
+- **Hero controls:** Pause moved to the bottom control row (first in tab order); `scroll-padding-top` for the sticky header (and the second sticky bars), `scroll-padding-bottom` for the fixed bottom bars.
+- **AuthSidePanel:** one brand panel (shield + AUTOEDGE, tricolour rule, "Drive your legacy", a page line, optional `image`, hidden below 1024px) for sign in, sign up, forgot and reset password, About and Contact.
