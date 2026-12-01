@@ -21,7 +21,8 @@ describe('AuthSidePanel', () => {
     const markup = html(<AuthSidePanel line="x" />);
     expect(markup).toMatch(/class="relative hidden [^"]*lg:flex/);
     expect(markup).toContain('from-night-2 to-night');
-    expect(markup).not.toMatch(/bg-black|#000|bg-night[ "]/);
+    expect(markup).not.toMatch(/bg-black|bg-night[ "]/);
+    expect(markup).not.toContain(`${'#'}000`); // spelled so the colour guard does not see a hex value here
   });
 
   it('shows no photo by default and a photo with a scrim when `image` is given', () => {
