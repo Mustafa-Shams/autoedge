@@ -147,7 +147,7 @@ export default function EnquiryDetailPage() {
         {/* Vehicle reference card */}
         {enquiry.vehicle && (
           <Link to={`/cars/${enquiry.vehicle.vehicle_id}`} className="group mt-5 flex items-center gap-4 border-t border-line pt-5">
-            <CarImage src={enquiry.vehicle.main_image_url} alt="" preset="thumb" sizes="96px" markHeight={24} className="aspect-video w-24 shrink-0 rounded-ae-sm" />
+            <CarImage src={enquiry.vehicle.main_image_url} alt="" preset="thumb" sizes="96px" markHeight={24} className="aspect-video w-20 shrink-0 rounded-ae-sm" />
             <span>
               <span className="block text-sm font-semibold group-hover:text-accent">{enquiry.vehicle.year} {enquiry.vehicle.make} {enquiry.vehicle.model}</span>
               <span className="block text-xs text-ink-muted">View vehicle</span>
