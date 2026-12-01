@@ -77,6 +77,11 @@ def forced_dark(html: str) -> str:
     return html.replace("@media (prefers-color-scheme: dark){", "@media all{", 1)
 
 
+def without_slant(html: str) -> str:
+    """Simulates a client that ignores the button's border triangles: the upright fallback button remains."""
+    return html.replace("</head>", "<style>.ae-cut-l,.ae-cut-r{border:0 !important;}</style>\n</head>", 1)
+
+
 def index_page() -> str:
     c, light = theme.COLOR, theme.LIGHT
     rows = "".join(
@@ -115,6 +120,8 @@ def main():
         (OUT / f"{name}.html").write_text(email.html, encoding="utf-8", newline="\n")
         (OUT / f"{name}.dark.html").write_text(forced_dark(email.html), encoding="utf-8", newline="\n")
         (OUT / f"{name}.txt").write_text(f"Subject: {email.subject}\n\n{email.text}", encoding="utf-8", newline="\n")
+        if name == "22-password-reset-link":
+            (OUT / f"{name}.no-slant.html").write_text(without_slant(email.html), encoding="utf-8", newline="\n")
     (OUT / "index.html").write_text(index_page(), encoding="utf-8", newline="\n")
     print(f"Wrote {len(EMAILS)} email previews to {OUT.relative_to(ROOT)} (open index.html)")
 
