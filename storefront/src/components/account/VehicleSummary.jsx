@@ -32,7 +32,7 @@ export function VehicleThumb({ vehicleId, vehicle, className = '' }) {
   const { image, name, loading } = useVehicleSummary(vehicleId, vehicle);
   if (loading) return <Skeleton className={cx('aspect-[4/3] w-24 shrink-0 rounded-ae-sm', className)} />;
   return (
-    <CarImage src={image} alt={name} width={240} widths={[240, 480]} sizes="96px" markHeight={28}
+    <CarImage src={image} alt={name} preset="thumb" sizes="96px" markHeight={28}
       className={cx('aspect-[4/3] w-24 shrink-0 rounded-ae-sm', className)} />
   );
 }

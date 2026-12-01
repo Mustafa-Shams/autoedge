@@ -158,7 +158,7 @@ export default function TradeInsPage() {
                       className="w-16 h-16 rounded-ae overflow-hidden bg-bg-elevated border border-bg-border flex-shrink-0"
                     >
                       {/* Phase 10 fixes: a photo that fails shows the shield placeholder, not an empty box. */}
-                      <CarImage src={img.image_url} alt={`Photo ${idx + 1}`} width={128} widths={[128, 256]} sizes="64px" markHeight={20}
+                      <CarImage src={img.image_url} alt={`Photo ${idx + 1}`} preset="thumb" sizes="64px" markHeight={20}
                         className="h-full w-full" />
                     </div>
                   ))}

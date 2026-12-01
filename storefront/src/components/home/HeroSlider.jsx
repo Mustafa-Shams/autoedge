@@ -124,7 +124,7 @@ export default function HeroSlider({ slides }) {
         return (
           <div key={slide.id} className={`ae-hero-slide ${active ? 'is-active' : ''} ${active && playing ? 'is-playing' : ''}`}
             role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`} aria-hidden={!active} inert={!active}>
-            <CarImage src={slide.imageUrl} alt={slide.alt} width={1920} widths={[960, 1440, 1920, 2560]} sizes="100vw"
+            <CarImage src={slide.imageUrl} alt={slide.alt} preset="hero" mobilePreset="heroMobile"
               priority={i === 0} markHeight={320} fill />
             <div className="ae-hero-scrim" aria-hidden="true" />
             <div className="absolute inset-0 flex items-end pb-28 sm:items-center sm:pb-0">

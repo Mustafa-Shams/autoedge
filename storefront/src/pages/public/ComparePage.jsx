@@ -41,7 +41,7 @@ function CarHead({ v, onRemove }) {
     <div className="flex h-full flex-col">
       <Link to={`/cars/${v.vehicle_id}`} tabIndex={-1} aria-hidden="true" className="block">
         {/* Always show main_image_url as the compare card cover (Decision #23) */}
-        <CarImage src={v.main_image_url} width={600} sizes="(min-width: 1024px) 25vw, 60vw" markHeight={48}
+        <CarImage src={v.main_image_url} preset="card" sizes="(min-width: 1024px) 25vw, 60vw" markHeight={48}
           className="aspect-[4/3] w-full rounded-ae-sm" />
       </Link>
       <p className="ae-label mt-4 text-ink-muted">{v.make}</p>

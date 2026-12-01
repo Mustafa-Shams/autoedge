@@ -1,52 +1,93 @@
 // GENERATED from packages/ by packages/sync.mjs. Do not edit here; edit the source and re-run the sync.
 import { describe, expect, it } from 'vitest';
-import { cloudImage, cloudSrcSet } from './image';
+import { PRESETS, blurUrl, isCloudinary, photoAlt, presetSize, presetSrcSet, presetUrl } from './image';
 
-const CLOUD = 'https://res.cloudinary.com/demo/image/upload/v1712345678/autoedge/cars/camry_2023.jpg';
+const BASE = 'https://res.cloudinary.com/autoedge/image/upload/';
+const CLOUD = `${BASE}v1712345678/autoedge/vehicles/chr_front.jpg`;
+const tail = 'v1712345678/autoedge/vehicles/chr_front.jpg';
 
-describe('cloudImage', () => {
-  it('inserts format, quality and width after /upload/ for Cloudinary URLs', () => {
-    expect(cloudImage(CLOUD, 800)).toBe('https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_800/v1712345678/autoedge/cars/camry_2023.jpg');
-    expect(cloudImage('https://res.cloudinary.com/demo/image/upload/sample.jpg', 399.6))
-      .toBe('https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_400/sample.jpg');
+describe('presetUrl', () => {
+  it('crops every box preset to its ratio with subject-aware fill, format and quality', () => {
+    expect(presetUrl(CLOUD, 'card', 640)).toBe(`${BASE}c_fill,g_auto,ar_4:3,w_640,f_auto,q_auto/${tail}`);
+    expect(presetUrl(CLOUD, 'hero', 1920)).toBe(`${BASE}c_fill,g_auto,ar_16:9,w_1920,f_auto,q_auto/${tail}`);
+    expect(presetUrl(CLOUD, 'heroMobile', 780)).toBe(`${BASE}c_fill,g_auto,ar_3:4,w_780,f_auto,q_auto/${tail}`);
+    expect(presetUrl(CLOUD, 'tile', 600)).toBe(`${BASE}c_fill,g_auto,ar_3:4,w_600,f_auto,q_auto/${tail}`);
+    expect(presetUrl(CLOUD, 'gallery', 1200)).toBe(`${BASE}c_fill,g_auto,ar_4:3,w_1200,f_auto,q_auto/${tail}`);
+    expect(presetUrl(CLOUD, 'thumb', 160)).toBe(`${BASE}c_fill,g_auto,ar_4:3,w_160,f_auto,q_auto/${tail}`);
   });
 
-  it('returns any other URL unchanged', () => {
-    expect(cloudImage('http://127.0.0.1:8099/car-1.jpg', 800)).toBe('http://127.0.0.1:8099/car-1.jpg');
-    expect(cloudImage('https://example.com/image/upload/car.jpg', 800)).toBe('https://example.com/image/upload/car.jpg');
-    expect(cloudImage('https://res.cloudinary.com/demo/video/upload/clip.mp4', 800)).toBe('https://res.cloudinary.com/demo/video/upload/clip.mp4');
-    expect(cloudImage('/images/car.jpg', 800)).toBe('/images/car.jpg');
-    expect(cloudImage('', 800)).toBe('');
-    expect(cloudImage(null, 800)).toBe(null);
-    expect(cloudImage(undefined, 800)).toBe(undefined);
+  it('never crops the lightbox: c_limit keeps the whole photo', () => {
+    const url = presetUrl(CLOUD, 'lightbox', 2400);
+    expect(url).toBe(`${BASE}c_limit,w_2400,f_auto,q_auto/${tail}`);
+    expect(url).not.toMatch(/c_fill|ar_|g_auto/);
   });
 
-  it('leaves already-transformed URLs unchanged', () => {
-    const sized = 'https://res.cloudinary.com/demo/image/upload/c_fill,w_300,h_200/v1/car.jpg';
-    expect(cloudImage(sized, 800)).toBe(sized);
-    const ours = cloudImage(CLOUD, 800);
-    expect(cloudImage(ours, 1200)).toBe(ours);
-    const quality = 'https://res.cloudinary.com/demo/image/upload/q_auto:good/car.jpg';
-    expect(cloudImage(quality, 800)).toBe(quality);
+  it('builds the 1200x630 share image (og)', () => {
+    expect(presetUrl(CLOUD, 'og')).toBe(`${BASE}c_fill,g_auto,w_1200,h_630,f_auto,q_auto/${tail}`);
   });
 
-  it('ignores a missing or invalid width', () => {
-    expect(cloudImage(CLOUD)).toBe(CLOUD);
-    expect(cloudImage(CLOUD, 0)).toBe(CLOUD);
-    expect(cloudImage(CLOUD, 'wide')).toBe(CLOUD);
+  it('defaults to the middle width and never serves the original or uses dpr_auto', () => {
+    for (const name of Object.keys(PRESETS)) {
+      const url = presetUrl(CLOUD, name);
+      expect(url).not.toBe(CLOUD);
+      expect(url).toMatch(/\/(c_fill|c_limit),[^/]*w_\d+[^/]*,f_auto,q_auto\//);
+      expect(url).not.toContain('dpr_');
+    }
+    expect(presetUrl(CLOUD, 'card')).toContain(',w_640,');
+  });
+
+  it('returns other URLs unchanged (hotlinks, local files, empty values, video, http)', () => {
+    for (const url of ['https://www.pakwheels.com/x/car.jpg', 'http://127.0.0.1:8099/car-1.jpg', '/images/car.jpg', '',
+      null, undefined, 'https://example.com/image/upload/car.jpg', `${BASE.replace('image', 'video')}clip.mp4`,
+      CLOUD.replace('https:', 'http:')]) {
+      expect(presetUrl(url, 'card', 640)).toBe(url);
+      expect(presetSrcSet(url, 'card')).toBeUndefined();
+      expect(blurUrl(url, 'card')).toBeUndefined();
+    }
+  });
+
+  it('never stacks a second transformation', () => {
+    const sized = `${BASE}c_fill,w_300,h_200/v1/car.jpg`;
+    expect(presetUrl(sized, 'card', 640)).toBe(sized);
+    expect(presetUrl(presetUrl(CLOUD, 'card', 640), 'gallery', 1200)).toBe(presetUrl(CLOUD, 'card', 640));
+  });
+
+  it('rejects an unknown preset name', () => {
+    expect(() => presetUrl(CLOUD, 'banner')).toThrow('Unknown image preset');
   });
 });
 
-describe('cloudSrcSet', () => {
-  it('lists one sized URL per width for Cloudinary', () => {
-    expect(cloudSrcSet(CLOUD, [400, 800])).toBe(
-      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_400/v1712345678/autoedge/cars/camry_2023.jpg 400w, '
-      + 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_800/v1712345678/autoedge/cars/camry_2023.jpg 800w',
-    );
+describe('presetSrcSet', () => {
+  it('lists one URL per preset width', () => {
+    expect(presetSrcSet(CLOUD, 'card')).toBe([400, 640, 960]
+      .map((w) => `${BASE}c_fill,g_auto,ar_4:3,w_${w},f_auto,q_auto/${tail} ${w}w`).join(', '));
+    expect(presetSrcSet(CLOUD, 'lightbox').split(', ').map((s) => s.split(' ')[1])).toEqual(['1200w', '1800w', '2400w']);
+    expect(presetSrcSet(CLOUD, 'heroMobile')).toContain('ar_3:4,w_480');
+  });
+});
+
+describe('blurUrl, presetSize, isCloudinary, photoAlt', () => {
+  it('blur placeholder has the same crop, 32px wide, low quality', () => {
+    expect(blurUrl(CLOUD, 'card')).toBe(`${BASE}c_fill,g_auto,ar_4:3,w_32,q_auto:low,e_blur:1000,f_auto/${tail}`);
+    expect(blurUrl(CLOUD, 'lightbox')).toBeUndefined();
   });
 
-  it('is undefined for other or already-transformed URLs', () => {
-    expect(cloudSrcSet('http://127.0.0.1:8099/car-1.jpg', [400, 800])).toBeUndefined();
-    expect(cloudSrcSet('https://res.cloudinary.com/demo/image/upload/w_300/car.jpg', [400, 800])).toBeUndefined();
+  it('width and height follow the box ratio (no layout shift)', () => {
+    expect(presetSize('card')).toEqual({ width: 640, height: 480 });
+    expect(presetSize('hero')).toEqual({ width: 1920, height: 1080 });
+    expect(presetSize('heroMobile')).toEqual({ width: 780, height: 1040 });
+    expect(presetSize('og')).toEqual({ width: 1200, height: 630 });
+  });
+
+  it('recognises only https Cloudinary image uploads', () => {
+    expect(isCloudinary(CLOUD)).toBe(true);
+    expect(isCloudinary('https://evil.example/res.cloudinary.com/image/upload/x.jpg')).toBe(false);
+  });
+
+  it('alt text comes from the vehicle and the photo position', () => {
+    expect(photoAlt('2018 Toyota C-HR')).toBe('2018 Toyota C-HR, main photo');
+    expect(photoAlt('2018 Toyota C-HR', 0, 5)).toBe('2018 Toyota C-HR, main photo');
+    expect(photoAlt('2018 Toyota C-HR', 1, 5)).toBe('2018 Toyota C-HR, photo 2 of 5');
+    expect(photoAlt('')).toBe('Car, main photo');
   });
 });

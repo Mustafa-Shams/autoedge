@@ -13,7 +13,7 @@ import useCompare from '../../hooks/useCompare';
 import useAuth from '../../hooks/useAuth';
 import { SHOWROOM } from '../../config/showroom';
 import { formatDisplayPrice } from '../../utils/formatters';
-import { CarCard, CarImage, Carousel, Icons, LogoMark, Reveal, SectionTitle, SkeletonCard, SlantButton } from '../../ui/kit';
+import { CarCard, CarImage, Carousel, Icons, LogoMark, Reveal, SectionTitle, SkeletonCard, SlantButton, photoAlt } from '../../ui/kit';
 
 const LIST_SIZE = 50; // the catalog's maximum page size; covers the whole demo showroom
 
@@ -49,7 +49,7 @@ function PhotoTiles({ vehicles, complete }) {
             <Reveal key={tile.name} delay={i * 60}>
               <Link to={`/cars?body_type=${encodeURIComponent(tile.name)}`} className="ae-tile aspect-[4/5] bg-gradient-to-b from-night-2 to-night sm:aspect-[3/4]">
                 {tile.image
-                  ? <CarImage src={tile.image.src} width={600} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                  ? <CarImage src={tile.image.src} preset="tile"
                       markHeight={96} fill imgClassName="ae-tile-img" />
                   : <span className="ae-hatch absolute inset-0" aria-hidden="true" />}
                 <span className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/30 to-transparent" aria-hidden="true" />
@@ -304,7 +304,7 @@ export default function HomePage() {
       make: v.make,
       model: v.model,
       imageUrl: v.main_image_url,
-      alt: carName(v),
+      alt: photoAlt(carName(v)),
       href: `/cars/${v.vehicle_id}`,
       strap: [formatDisplayPrice(v.price), String(v.year), v.fuel_type].filter(Boolean).join(' · '),
     })), [vehicles]);

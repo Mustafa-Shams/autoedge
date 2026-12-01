@@ -176,7 +176,7 @@ export default function CheckoutModal({
         <div className="space-y-6">
           {/* Car summary */}
           <div className="flex items-center gap-4">
-            <CarImage src={vehicle.main_image_url} alt={vehicleName} width={240} widths={[240, 480]} sizes="112px"
+            <CarImage src={vehicle.main_image_url} alt={vehicleName} preset="thumb" sizes="112px"
               markHeight={28} className="aspect-[4/3] w-28 shrink-0 rounded-ae-sm" />
             <div className="min-w-0">
               <p className="ae-display text-xl uppercase leading-tight text-ink">{vehicle.make} {vehicle.model}</p>

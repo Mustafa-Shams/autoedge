@@ -12,7 +12,7 @@ import { stockStatus } from '../../components/cars/detail/specs';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { formatDisplayPrice } from '../../utils/formatters';
 import BackButton from '../../components/common/BackButton';
-import { Alert, Badge, CarImage } from '../../ui/kit';
+import { Alert, Badge, CarImage, photoAlt } from '../../ui/kit';
 
 export default function WishlistPage() {
   const [items, setItems] = useState([]);
@@ -91,7 +91,7 @@ export default function WishlistPage() {
           {items.map((item) => (
             <div key={item.vehicle_id} className="bg-bg-card border border-bg-border rounded-ae p-4 flex items-center gap-4">
               <Link to={`/cars/${item.vehicle_id}`} className="flex-shrink-0" aria-label={`View ${item.year} ${item.make} ${item.model}`}>
-                <CarImage src={item.main_image_url} alt={`${item.year} ${item.make} ${item.model}`} width={320} sizes="128px" markHeight={28}
+                <CarImage src={item.main_image_url} alt={photoAlt(`${item.year} ${item.make} ${item.model}`)} preset="thumb" sizes="128px" markHeight={28}
                   className="aspect-[4/3] w-24 rounded-ae-sm sm:w-32" />
               </Link>
               <div className="flex-1 min-w-0">

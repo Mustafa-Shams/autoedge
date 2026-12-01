@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CarImage, cloudImage, cloudSrcSet, cx, Icons, IconButton, Lightbox } from '../../../ui/kit';
+import { CarImage, cx, Icons, IconButton, Lightbox, photoAlt, presetSrcSet, presetUrl } from '../../../ui/kit';
 
 /**
  * DetailGallery — car detail photos (Phase 5). Large main photo (4:3, fixed, cross-fade between photos, zoom on hover
@@ -7,7 +7,17 @@ import { CarImage, cloudImage, cloudSrcSet, cx, Icons, IconButton, Lightbox } fr
  * focus trap). On close, focus goes to the thumbnail of the photo being viewed (or back to the main photo).
  * Photo credits and "Images are for illustration only." are kept from the old gallery (spec 11.4).
  * Every photo box keeps the night gradient + shield underneath (kit CarImage), so nothing is ever blank.
+ * Crops: main photo "gallery" (4:3), thumbnails "thumb" (4:3, same order as the main photo), lightbox never cropped.
  */
+/** Lightbox photos: the uncropped "lightbox" preset (c_limit), so the zoom always shows the whole photo. */
+export function lightboxImages(images, vehicleName) {
+  return images.map((img, i) => ({
+    src: presetUrl(img.image_url, 'lightbox', 2400),
+    srcSet: presetSrcSet(img.image_url, 'lightbox'),
+    alt: photoAlt(vehicleName, i, images.length),
+  }));
+}
+
 export default function DetailGallery({ images = [], vehicleName, outOfStock = false, onLightboxChange }) {
   const [active, setActive] = useState(0);
   const [lightbox, setLightbox] = useState(false);
@@ -29,7 +39,7 @@ export default function DetailGallery({ images = [], vehicleName, outOfStock = f
   if (count === 0) {
     return (
       <div>
-        <CarImage className={cx('aspect-[4/3] w-full rounded-ae', outOfStock && 'grayscale')} markHeight={140} />
+        <CarImage preset="gallery" className={cx('aspect-[4/3] w-full rounded-ae', outOfStock && 'grayscale')} markHeight={140} />
         <p className="mt-3 text-xs text-ink-muted">No photos of this car yet.</p>
       </div>
     );
@@ -49,8 +59,8 @@ export default function DetailGallery({ images = [], vehicleName, outOfStock = f
           aria-label={`Open photo ${active + 1} of ${count} of the ${vehicleName} in full screen`}>
           {images.map((img, i) => (
             <CarImage key={img.image_id ?? img.image_url} src={img.image_url} priority={i === 0}
-              alt={i === active ? `${vehicleName}, photo ${i + 1} of ${count}` : ''}
-              width={1200} widths={[640, 960, 1200, 1600]} sizes="(min-width: 1024px) 60vw, 100vw" markHeight={140} fill
+              alt={i === active ? photoAlt(vehicleName, i, count) : ''}
+              preset="gallery" markHeight={140} fill
               className={cx('ae-gallery-slide', i === active && 'is-active')}
               imgClassName={cx(outOfStock && 'grayscale')} />
           ))}
@@ -79,7 +89,7 @@ export default function DetailGallery({ images = [], vehicleName, outOfStock = f
                 aria-label={`Show photo ${i + 1} of ${count}`} aria-current={i === active ? 'true' : undefined}
                 className={cx('block overflow-hidden rounded-ae-sm border-2 transition-colors',
                   i === active ? 'border-accent' : 'border-transparent hover:border-ink-muted')}>
-                <CarImage src={img.image_url} width={160} widths={[160, 320]} sizes="96px" markHeight={28}
+                <CarImage src={img.image_url} preset="thumb" sizes="96px" markHeight={28}
                   className="aspect-[4/3] w-20 sm:w-24" />
               </button>
             </li>
@@ -98,11 +108,7 @@ export default function DetailGallery({ images = [], vehicleName, outOfStock = f
       </div>
 
       <Lightbox open={lightbox} index={active} onClose={closeLightbox}
-        images={images.map((img, i) => ({
-          src: cloudImage(img.image_url, 2400),
-          srcSet: cloudSrcSet(img.image_url, [1200, 1800, 2400]),
-          alt: `${vehicleName}, photo ${i + 1} of ${count}`,
-        }))} />
+        images={lightboxImages(images, vehicleName)} />
     </div>
   );
 }
