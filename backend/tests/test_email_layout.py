@@ -189,3 +189,52 @@ EMAIL_CODE = [*sorted((BACKEND / "app" / "emails").glob("*.py")),
 def test_no_hard_coded_colours_in_email_code(path):
     """Guard: colours come from tokens.json through theme.py, never typed into email code."""
     assert not HEX.findall(path.read_text(encoding="utf-8")), path
+
+
+# ── Slanted button (phase-0 polish) ──────────────────────────────────
+
+BUTTON_EMAILS = [(name, email) for name, email in EMAILS if "<a href=" in body_of(email.html)]
+
+
+def test_most_emails_have_a_button():
+    assert len(BUTTON_EMAILS) >= 22
+
+
+@pytest.mark.parametrize("name,email", BUTTON_EMAILS, ids=[n for n, _ in BUTTON_EMAILS])
+def test_button_is_slanted_with_solid_card_coloured_cuts(name, email):
+    html = email.html
+    card, red, green = theme.LIGHT["card"], theme.LIGHT["button_bg"], theme.LIGHT["button_bar"]
+    # HTML path: border triangles, the background half in the solid card colour (never transparent).
+    assert f"border-top:{layout.BUTTON_H}px solid {red};border-left:{layout.SLANT}px solid {card};" in html
+    assert f"border-bottom:{layout.BUTTON_H}px solid {red};border-right:{layout.SLANT}px solid {card};" in html
+    assert f"border-top:{layout.BUTTON_H}px solid {green};border-left:{layout.SLANT}px solid {card};" in html
+    assert "transparent" not in html
+    # Dark mode swaps the card-coloured half to the dark card colour (Apple Mail, Outlook.com).
+    assert f".ae-cut-l{{border-left-color:{theme.DARK['card']} !important;}}" in html
+    assert f"[data-ogsb] .ae-cut-r{{border-right-color:{theme.DARK['card']} !important;}}" in html
+    # A real text link, uppercase by CSS like the site buttons.
+    links = re.findall(r'<a href="([^"]+)"[^>]*text-transform:uppercase[^>]*>([^<]+)</a>', html)
+    assert len(links) == 1 and links[0][1].strip()
+
+
+@pytest.mark.parametrize("name,email", BUTTON_EMAILS, ids=[n for n, _ in BUTTON_EMAILS])
+def test_outlook_windows_gets_a_vml_parallelogram_with_the_same_link(name, email):
+    html = email.html
+    vml = re.search(r"<!--\[if mso\]><table[^>]*><tr><td><v:shape.*?<!\[endif\]-->", html, re.S)
+    assert vml, "no VML button"
+    block = vml.group(0)
+    href = re.search(r'<a href="([^"]+)"', body_of(html)).group(1)
+    assert f'href="{href}"' in block and f'fillcolor="{theme.LIGHT["button_bg"]}"' in block
+    assert re.search(r'path="m 0,0 l \d+,0 \d+,48 12,48 x e"', block)
+    # The HTML version is hidden from Outlook on Windows, so it never shows two buttons.
+    assert "<!--[if !mso]><!--><table role=\"presentation\" class=\"ae-btn-wrap\"" in html
+    assert 'xmlns:v="urn:schemas-microsoft-com:vml"' in html
+
+
+@pytest.mark.parametrize("name,email", BUTTON_EMAILS[:3], ids=[n for n, _ in BUTTON_EMAILS[:3]])
+def test_without_the_triangles_it_is_the_upright_button(name, email):
+    """A client that drops the border triangles leaves empty cells: the red cell with its link is the old button."""
+    stripped = re.sub(r'<td width="12"[^>]*><div class="ae-cut-[lr]"[^>]*></div></td>', "", email.html)
+    assert "ae-cut-" not in body_of(stripped).split("</style>")[-1]
+    cell = re.search(rf'<td class="ae-btn" bgcolor="{theme.LIGHT["button_bg"]}"[^>]*><a href="[^"]+"', stripped)
+    assert cell, "upright red button cell with its link must remain"

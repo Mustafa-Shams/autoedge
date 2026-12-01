@@ -89,22 +89,70 @@ def _details_html(block: Details) -> str:
             f'{rows}</table>')
 
 
+# Slanted button, like the storefront's split button: a red parallelogram leaning back like "\" with a green accent stripe.
+# Everywhere except Outlook on Windows the slanted ends are "border triangles": a zero-size block whose two borders meet on
+# a diagonal, one border in the button colour and the other in the CARD colour (solid, never transparent; dark mode
+# swaps it through the ae-cut-* classes). A client that ignores those borders shows empty cells instead, i.e. the
+# plain upright button, never a broken shape. Outlook on Windows (Word engine, no CSS borders on blocks) gets a VML
+# parallelogram with the link on the shape. The HTML link is real text, so it works with images off and is read by
+# screen readers; the label is uppercase and letter-spaced like the site buttons.
+BUTTON_H = 48   # px, height of the button
+SLANT = 12      # px, horizontal run of each slanted end (and the stripe's width)
+STRIPE_GAP = 6  # px between the green stripe and the red button
+
+
+def _cut(colour: str, side: str) -> str:
+    """One slanted end. side 'l': the colour fills the top-right half; 'r': the bottom-left half."""
+    if side == "l":
+        borders = f"border-top:{BUTTON_H}px solid {colour};border-left:{SLANT}px solid {L['card']};"
+    else:
+        borders = f"border-bottom:{BUTTON_H}px solid {colour};border-right:{SLANT}px solid {L['card']};"
+    return (f'<td width="{SLANT}" style="width:{SLANT}px;height:{BUTTON_H}px;padding:0;font-size:0;line-height:0;'
+            f'vertical-align:top;"><div class="ae-cut-{side}" style="width:0;height:0;{borders}"></div></td>')
+
+
+def _vml_width(label: str) -> int:
+    return 2 * SLANT + 2 * 22 + round(len(label) * 10.5)
+
+
 def _button_html(block: Button) -> str:
-    # Split-button look from the storefront: a green bar beside the red button. Both are table cells with bgcolor,
-    # so Outlook (Word engine) draws them; the link inside carries the padding everywhere else.
     url = escape(block.url, quote=True)
-    return (
-        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;"><tr>'
-        f'<td width="6" bgcolor="{L["button_bar"]}" style="width:6px;background-color:{L["button_bar"]};'
-        f'font-size:0;line-height:0;">&nbsp;</td>'
-        '<td width="6" style="width:6px;font-size:0;line-height:0;">&nbsp;</td>'
-        f'<td class="ae-btn" bgcolor="{L["button_bg"]}" style="background-color:{L["button_bg"]};'
-        f'border-radius:{theme.RADIUS_BUTTON};mso-padding-alt:14px 28px;">'
-        f'<a href="{url}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:{theme.FONT_TEXT};'
-        f'font-size:16px;font-weight:600;line-height:20px;color:{L["button_text"]};text-decoration:none;'
-        f'border-radius:{theme.RADIUS_BUTTON};">{escape(block.label)}</a></td>'
-        '</tr></table>'
+    label = escape(block.label)
+    upper = escape(block.label.upper())
+    width = _vml_width(block.label)
+    stripe_w = 2 * SLANT
+    outlook = (
+        '<!--[if mso]>'
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;"><tr><td>'
+        f'<v:shape xmlns:v="urn:schemas-microsoft-com:vml" coordsize="{stripe_w},{BUTTON_H}" '
+        f'path="m 0,0 l {SLANT},0 {stripe_w},{BUTTON_H} {SLANT},{BUTTON_H} x e" fillcolor="{L["button_bar"]}" stroked="f" '
+        f'style="width:{stripe_w}px;height:{BUTTON_H}px;"></v:shape></td>'
+        f'<td width="{STRIPE_GAP}" style="width:{STRIPE_GAP}px;font-size:0;line-height:0;">&nbsp;</td><td>'
+        f'<v:shape xmlns:v="urn:schemas-microsoft-com:vml" href="{url}" coordsize="{width},{BUTTON_H}" '
+        f'path="m 0,0 l {width - SLANT},0 {width},{BUTTON_H} {SLANT},{BUTTON_H} x e" fillcolor="{L["button_bg"]}" '
+        f'stroked="f" style="width:{width}px;height:{BUTTON_H}px;v-text-anchor:middle;">'
+        f'<v:textbox inset="0,0,0,0"><center style="color:{L["button_text"]};font-family:Arial,sans-serif;'
+        f'font-size:14px;font-weight:bold;letter-spacing:1px;">{upper}</center></v:textbox></v:shape>'
+        '</td></tr></table>'
+        '<![endif]-->'
     )
+    html = (
+        '<!--[if !mso]><!-->'
+        '<table role="presentation" class="ae-btn-wrap" cellpadding="0" cellspacing="0" border="0" '
+        'style="margin:24px 0;border-collapse:collapse;"><tr>'
+        + _cut(L["button_bar"], "l") + _cut(L["button_bar"], "r")
+        + f'<td width="{STRIPE_GAP}" style="width:{STRIPE_GAP}px;font-size:0;line-height:0;">&nbsp;</td>'
+        + _cut(L["button_bg"], "l")
+        + f'<td class="ae-btn" bgcolor="{L["button_bg"]}" style="background-color:{L["button_bg"]};height:{BUTTON_H}px;'
+        'padding:0;vertical-align:middle;">'
+        f'<a href="{url}" target="_blank" style="display:block;padding:0 10px;font-family:{theme.FONT_TEXT};'
+        f'font-size:14px;font-weight:700;line-height:{BUTTON_H}px;letter-spacing:0.12em;text-transform:uppercase;'
+        f'color:{L["button_text"]};text-decoration:none;white-space:nowrap;">{label}</a></td>'
+        + _cut(L["button_bg"], "r")
+        + '</tr></table>'
+        '<!--<![endif]-->'
+    )
+    return outlook + html
 
 
 BLOCK_HTML = {Paragraph: _paragraph_html, Details: _details_html, Button: _button_html}
@@ -117,12 +165,16 @@ def _dark_css() -> str:
              f".ae-rule{{border-color:{d['border']} !important;}}"
              f".ae-text{{color:{d['text']} !important;}}"
              f".ae-muted{{color:{d['muted']} !important;}}"
-             f".ae-link{{color:{d['link']} !important;}}")
+             f".ae-link{{color:{d['link']} !important;}}"
+             f".ae-cut-l{{border-left-color:{d['card']} !important;}}"
+             f".ae-cut-r{{border-right-color:{d['card']} !important;}}")
     outlook_com = (f"[data-ogsc] .ae-text{{color:{d['text']} !important;}}"
                    f"[data-ogsc] .ae-muted{{color:{d['muted']} !important;}}"
                    f"[data-ogsc] .ae-link{{color:{d['link']} !important;}}"
                    f"[data-ogsb] .ae-page{{background-color:{d['page']} !important;}}"
-                   f"[data-ogsb] .ae-card{{background-color:{d['card']} !important;}}")
+                   f"[data-ogsb] .ae-card{{background-color:{d['card']} !important;}}"
+                   f"[data-ogsb] .ae-cut-l{{border-left-color:{d['card']} !important;}}"
+                   f"[data-ogsb] .ae-cut-r{{border-right-color:{d['card']} !important;}}")
     return f"@media (prefers-color-scheme: dark){{{rules}}}{outlook_com}"
 
 
@@ -130,7 +182,7 @@ def _html(heading: str, blocks, preheader: str) -> str:
     body = "".join(BLOCK_HTML[type(block)](block) for block in blocks)
     footer = "<br>".join(escape(line) for line in FOOTER_LINES)
     return f"""<!DOCTYPE html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -145,7 +197,7 @@ a.ae-link{{text-decoration:underline;}}
 @media (max-width:480px){{.ae-px{{padding-left:20px !important;padding-right:20px !important;}}.ae-h1{{font-size:24px !important;}}.ae-outer{{padding:16px 8px !important;}}}}
 {_dark_css()}
 </style>
-<!--[if mso]><style>table,td,p,a,h1{{font-family:Arial,sans-serif !important;}}</style><![endif]-->
+<!--[if mso]><style>table,td,p,a,h1{{font-family:Arial,sans-serif !important;}}v\\:*{{behavior:url(#default#VML);display:inline-block;}}</style><![endif]-->
 </head>
 <body class="ae-page" data-ae-layout="{LAYOUT_MARKER}" style="margin:0;padding:0;background-color:{L['page']};">
 <div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;">{escape(preheader)}</div>
