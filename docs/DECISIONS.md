@@ -446,3 +446,12 @@ Owner's answers to the Phase 0 questions, and the rules they produced:
 - **Q6:** `<meta name="theme-color">` = `paper` (white) in both apps, written by `sync.mjs`.
 - **Q7:** storefront error boundary: kit error state, "Try again" (reload) and "Back to home", fixed copy only (no error text or stack), resets on navigation.
 - The owner's Toyota C-HR photo files in the repo root are ignored, not committed.
+
+## December 1 — Listing images (branch `image-sizing`, not merged)
+
+- **Upload:** staff upload through `POST /vehicles/images/upload`: content-checked by Pillow (JPEG/PNG/WebP only), 10 MB and 25 MP caps, at least 1280 px wide (warning below 1600), ratio 1.3–2.0, `exif_transpose` before metadata is removed, re-encoded, signed upload to Cloudinary folder `autoedge/vehicles`, per-user rate limit, vehicles write access, 503 "Image upload is not configured" without the three `CLOUDINARY_*` variables. URLs stored in the existing columns; no migration.
+- **Folder rule:** new or changed listing URLs must be from `autoedge/vehicles` of our cloud; saved URLs stay valid (customer trade-in photos can never be put on a listing).
+- **Alt text:** generated from the vehicle and photo position; not stored.
+- **Hotlinks:** kept, shown with the safe fallback; the owner replaces them after running the read-only query.
+- **Presets:** hero 16:9 (phones 3:4 below 640 px), tile 3:4, card/compare 4:3, gallery 4:3, thumb 4:3, lightbox uncropped (`c_limit`), og 1200×630 built but unused; `c_fill,g_auto,f_auto,q_auto` + srcset; no `dpr_auto`.
+- **New cars:** mileage under 100 km, in the API (create and one-field edits) and the staff form; no database CHECK.

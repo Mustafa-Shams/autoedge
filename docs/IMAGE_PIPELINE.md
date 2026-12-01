@@ -1,6 +1,6 @@
 # Listing images: fit every box, harden the pipeline (branch `image-sizing`)
 
-Status: **Phase 0 done (read-only survey). Waiting for the owner's "go" and the decisions in section 6.**
+Status: **Phase 1 built on `image-sizing` (not merged, not deployed).** Owner decisions 2026-12-01: upload (a) with the extra rules below, alt text (a) generated, hotlinks (a) kept with the safe fallback, phone hero (a) 3:4, new car (a) under 100 km in API and form (no DB CHECK), limits: 10 MB, **minimum 1280 px wide** (soft warning 1280–1599), ratio 1.3–2.0; presets as in section 4, no `dpr_auto`, `og` built but unused. Sections 1–6 are the Phase 0 survey; section 7 is what was built.
 
 ## 1. How listing images get in, are stored and are served today
 
@@ -82,3 +82,38 @@ The API accepts any `mileage_km` for any `condition_type` (`schemas/vehicle.py`,
 4. **Hero on phones:** (a) *recommended:* a separate 3:4 crop below 640px (art direction), so the car is not a thin strip in a tall box; (b) one 16:9 crop everywhere (cover will cut the sides heavily at 390px).
 5. **New-car mileage threshold:** (a) *recommended:* under 100 km; (b) exactly 0; (c) another number.
 6. **Upload limits:** (a) *recommended:* 10 MB (the Cloudinary free-plan maximum), minimum width 1600px, ratio 1.3–2.0 (covers 4:3, 3:2 and 16:9); (b) other values.
+
+## 7. As built (Phase 1)
+
+### Backend (no migration)
+- **`POST /api/v1/vehicles/images/upload`** (`app/api/routes/vehicles.py`, logic in `app/services/vehicle_images.py`). Not tied to a vehicle id, so photos can be uploaded on "Add new vehicle" before the car exists; the form saves the returned URL with the other photos.
+  - Access: manager or sales executive **and** full (write) access to the vehicles module (`require_module("vehicles")`).
+  - Missing `CLOUDINARY_CLOUD_NAME`/`CLOUDINARY_API_KEY`/`CLOUDINARY_API_SECRET` → **503 "Image upload is not configured"** before anything else; never a 500.
+  - Size: refused above 10 MB (Content-Length checked first, then at most 10 MB + 1 byte is read). Pixels: above 25 MP refused from the header, before decoding (decompression-bomb guard; Pillow's own bomb warning is turned into a refusal).
+  - Type by **content**: Pillow must recognise JPEG, PNG or WebP; SVG/XML is detected and refused by name; GIF, PDF, empty, animated and anything else refused. The filename and the browser's content type are ignored.
+  - Corrupt files: `verify()` and a full `load()`; truncated data is refused with "damaged".
+  - Order of work: **`exif_transpose` first** (phone photos stored sideways are turned upright), then shape (ratio 1.3–2.0, portrait/square/very wide named in the message), then width (≥ 1280; warning below 1600), then re-encode in the same format **without EXIF, GPS or text chunks** (colour profile kept; dropped only when CMYK is converted to RGB). Heavy work runs in a worker thread (`run_in_threadpool`).
+  - Rate limit: 30 uploads per user per 10 minutes (in memory, per server process) → 429 with a friendly message.
+  - Signed upload (SHA-1 of `folder=autoedge/vehicles&timestamp=…` + secret) with `httpx`; the secret is used only to sign, and is scrubbed from any provider text that is logged. Logs: user id, type, size, dimensions; never the secret, key or file.
+  - The returned URL must match our listing pattern, otherwise 502.
+- **Folder rule** on every write path (create, update, bulk replace, add one): a URL that is **not already saved on this vehicle** must be `https://res.cloudinary.com/<our cloud>/image/upload/[v123/]autoedge/vehicles/<id>.(jpg|jpeg|png|webp)` with no transformation and no query. Saved URLs (including hotlinks, even when moved between main and gallery) stay valid. Trade-in photos (other folder), other clouds, transformed URLs and other sites are refused with "New photos must be added with “Upload photo”…". If upload is not configured, only new URLs are refused (503); everything else on the form saves.
+- **New-car mileage:** `condition_type = New` needs `mileage_km < 100`, checked on create (schema) and on update for the **saved result** (an edit that changes only the condition or only the mileage is checked against the stored other field). Message: "A new car must have under 100 km. Lower the mileage, or set the condition to Used or Certified."
+- New dependency: **Pillow 11.0.0** (`requirements.txt`).
+
+### Front end
+- `packages/ui-kit/src/image.js` (copied to both apps): `presetUrl`, `presetSrcSet`, `blurUrl`, `presetSize`, `isCloudinary`, `photoAlt`, `PRESETS` as in section 4. `CarImage` takes `preset` (and `mobilePreset` for the hero `<picture>`), sets width/height from the ratio, lazy-loads unless `priority`, paints the blurred 32 px copy behind Cloudinary photos, and shows "No photo yet" / "Photo unavailable" on the night placeholder (never a broken-image icon). Old `cloudImage`/`cloudSrcSet` removed.
+- Storefront: hero `hero` + `heroMobile` (3:4 below 640px), tiles `tile`, cards and compare `card`, gallery `gallery`, thumbnails/wishlist/account/receipt/checkout/trade-in chips `thumb`, lightbox `lightbox` (never cropped). Alt text from `photoAlt` ("2018 Toyota C-HR, main photo" / "…, photo 2 of 5").
+- Staff vehicle form: "Upload photo" (JPEG/PNG/WebP picker), progress, success/warning/error messages, the 503 text "Image upload is not configured. You can still save the rest of this form; existing photos stay as they are." `PhotoPreview` shows the card, gallery, thumbnail and phone-banner crops and the automatic alt text before saving; each photo row has a preview button and a kit thumbnail; main photo ("star") and order (arrows) as before. Mileage field shows the new-car rule. Staff trade-in photos use `thumb` and an uncropped lightbox.
+
+### Tests
+- Backend `tests/test_listing_photos.py` (25): good JPEG, PNG and WebP by content; rotated phone photo turned upright with EXIF/GPS removed; soft warning at 1376 px; wrong types (GIF bytes, SVG with and without XML header, PDF, empty); GIF image; too small, square, portrait, very wide; corrupt; oversized; too many pixels; missing configuration (503, rest of the form still saves); access (401/403); rate limit; no secret in logs; signed request never carries the secret; folder rule (hotlink kept, new hotlink / trade-in / other cloud / transformed / SVG / query refused on bulk, single add, update and create); new-car mileage on create and on one-field edits. `tests/test_vehicle_images.py` now uses listing URLs.
+- Kit `image.test.js` and `CarImage.test.jsx` (both apps), storefront `DetailGallery.test.jsx` (lightbox uncropped, gallery and thumbnails in the same order, placeholder), staff `utils/vehicleRules.test.js`.
+
+### Screenshots
+`docs/UI_MIGRATION/images/` (see its README). Taken locally with photos from **Cloudinary's public demo cloud** (`res.cloudinary.com/demo`), pointed at temporarily in the local demo database and restored afterwards; nothing was uploaded anywhere.
+
+### Not done / limits
+- Photos uploaded but never saved on a vehicle stay in Cloudinary (no clean-up job).
+- The rate limit is per server process (Railway runs one).
+- Per-car share images need prerendering (section 2); the `og` preset is ready.
+- Hotlinked photos are still served at their original size (they cannot be transformed); replace them through "Upload photo" after running the section 1 query.

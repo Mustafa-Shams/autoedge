@@ -17,7 +17,28 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — November 30, 2026 (emails on the new UI + UI gap migration on `email-new-ui`, not merged)
+## Current state — December 1, 2026 (listing images on `image-sizing`, not merged)
+
+Resume here first. Details: docs/IMAGE_PIPELINE.md (section 7 = as built).
+
+| Area | State |
+|---|---|
+| `main` | cdfc25d (`email-new-ui` merged). |
+| Branch `image-sizing` | From `main`. Not pushed, not merged, nothing deployed, **no migration**. One image helper with presets for both apps; every storefront photo on a preset; uncropped lightbox; 3:4 phone hero; staff upload with server checks (Pillow), signed Cloudinary upload into `autoedge/vehicles`, folder rule for new URLs; live crop preview and automatic alt text in the staff form; new car must have under 100 km (API + form). |
+| Tests | Backend pytest 312 passed (25 in `tests/test_listing_photos.py`); Vitest storefront 82, staff 88 (each passes in Asia/Karachi and UTC); `sync.mjs --check` passes (124 files); lint 0 errors (storefront 33, staff 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/images/` (README inside). |
+| Waiting on the owner | Results of the two read-only SQL queries in IMAGE_PIPELINE.md section 1 (hotlinked images, New cars with mileage); the three Railway variables below; review and merge. |
+| Repo root | `.gitignore` refuses image files in the root, `* - AutoEdge showroom/` folders and `local-images/`. |
+
+### Deploying `image-sizing` (owner only; agents never run these)
+
+1. **Before merging**, in Railway → backend service → Variables, add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` (Cloudinary console → Settings → API Keys). Paste them without quotes; never share or commit them. No upload preset is needed (uploads are signed by the server).
+2. If they are missing after the deploy, staff see "Image upload is not configured. You can still save the rest of this form; existing photos stay as they are." when they press "Upload photo", and adding a *new* photo URL is refused with the same message. Everything else (prices, stock, existing photos, the storefront) keeps working.
+3. Railway installs Pillow from `requirements.txt` on the next deploy. No database change.
+4. Run the two read-only queries (IMAGE_PIPELINE.md section 1) and replace hotlinked photos through "Upload photo". Fix any New car with 100 km or more (set the real mileage or change it to Used/Certified); the form will not save it otherwise.
+5. Check: staff portal → Vehicles → edit a car → Upload photo (a 1600×900 JPEG) → preview shows four crops → save → the car page shows the photo; a portrait photo is refused with a clear message.
+
+## Previous state — November 30, 2026 (emails on the new UI + UI gap migration on `email-new-ui`, merged)
 
 Resume here first.
 
