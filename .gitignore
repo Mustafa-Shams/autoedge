@@ -47,5 +47,15 @@ ui-shots/
 # Local-only test photos for screenshots (never commit photos)
 local-assets/
 
-# Owner's local car photo working files (2018 Toyota C-HR shots). Vehicle photos are served from Cloudinary, never from git.
-/2018-toyota-c-hr*.png
+# Local car photos must never be committed: vehicle photos are uploaded to Cloudinary through the staff form.
+# Any image file in the repo root, the owner's "<car> - AutoEdge showroom" photo folders, and a local-images/ folder.
+# (Root only: the apps' own images live in storefront/public, frontend/public and packages/ui-kit/brand.)
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+/*.gif
+/*.heic
+/*.avif
+/* - AutoEdge showroom/
+/local-images/
