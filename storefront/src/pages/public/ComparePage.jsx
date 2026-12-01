@@ -42,7 +42,7 @@ function CarHead({ v, onRemove }) {
       <Link to={`/cars/${v.vehicle_id}`} tabIndex={-1} aria-hidden="true" className="block">
         {/* Always show main_image_url as the compare card cover (Decision #23) */}
         <CarImage src={v.main_image_url} preset="card" sizes="(min-width: 1024px) 25vw, 60vw" markHeight={48}
-          className="aspect-[4/3] w-full rounded-ae-sm" />
+          className="aspect-video w-full rounded-ae-sm" />
       </Link>
       <p className="ae-label mt-4 text-ink-muted">{v.make}</p>
       <h2 className="ae-display mt-1 line-clamp-2 min-h-[2.5em] text-xl uppercase leading-tight">
@@ -174,7 +174,7 @@ export default function ComparePage() {
           </Reveal>
         ) : loading ? (
           <div className="grid gap-6 sm:grid-cols-3" aria-busy="true" aria-label="Loading comparison">
-            {ids.map((id) => <div key={id} className="space-y-3"><Skeleton aspect="4 / 3" /><Skeleton lines={3} /></div>)}
+            {ids.map((id) => <div key={id} className="space-y-3"><Skeleton aspect="16 / 9" /><Skeleton lines={3} /></div>)}
           </div>
         ) : count > 0 && (
           <>

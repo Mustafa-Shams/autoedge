@@ -18,10 +18,10 @@ describe('car detail gallery', () => {
       '2018 Toyota C-HR, photo 3 of 3']);
   });
 
-  it('main photos use the 4:3 gallery crop and thumbnails the 4:3 thumb crop, in the same order', () => {
+  it('main photos use the 16:9 gallery crop and thumbnails the 16:9 thumb crop, in the same order', () => {
     const markup = renderToStaticMarkup(<DetailGallery images={photos} vehicleName="2018 Toyota C-HR" />);
-    const mains = [...markup.matchAll(/ src="[^"]*ar_4:3,w_960,f_auto,q_auto\/v1\/autoedge\/vehicles\/(\w+)\.jpg"/g)].map((m) => m[1]);
-    const thumbs = [...markup.matchAll(/ src="[^"]*ar_4:3,w_160,f_auto,q_auto\/v1\/autoedge\/vehicles\/(\w+)\.jpg"/g)].map((m) => m[1]);
+    const mains = [...markup.matchAll(/ src="[^"]*ar_16:9,w_960,f_auto,q_auto\/v1\/autoedge\/vehicles\/(\w+)\.jpg"/g)].map((m) => m[1]);
+    const thumbs = [...markup.matchAll(/ src="[^"]*ar_16:9,w_320,f_auto,q_auto\/v1\/autoedge\/vehicles\/(\w+)\.jpg"/g)].map((m) => m[1]);
     expect(mains).toEqual(['front', 'side']);
     expect(thumbs).toEqual(['front', 'side']);
     expect(markup).toContain('alt="2018 Toyota C-HR, main photo"');

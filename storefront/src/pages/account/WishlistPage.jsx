@@ -91,8 +91,8 @@ export default function WishlistPage() {
           {items.map((item) => (
             <div key={item.vehicle_id} className="bg-bg-card border border-bg-border rounded-ae p-4 flex items-center gap-4">
               <Link to={`/cars/${item.vehicle_id}`} className="flex-shrink-0" aria-label={`View ${item.year} ${item.make} ${item.model}`}>
-                <CarImage src={item.main_image_url} alt={photoAlt(`${item.year} ${item.make} ${item.model}`)} preset="thumb" sizes="128px" markHeight={28}
-                  className="aspect-[4/3] w-24 rounded-ae-sm sm:w-32" />
+                <CarImage src={item.main_image_url} alt={photoAlt(`${item.year} ${item.make} ${item.model}`)} preset="thumb" sizes="160px" markHeight={28}
+                  className="aspect-video w-32 rounded-ae-sm sm:w-40" />
               </Link>
               <div className="flex-1 min-w-0">
                 <Link to={`/cars/${item.vehicle_id}`} className="text-sm font-semibold text-text-primary hover:text-accent-blue transition-colors">

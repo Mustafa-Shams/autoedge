@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import CarImage from './CarImage';
 
 const CLOUD = 'https://res.cloudinary.com/autoedge/image/upload/v1/autoedge/vehicles/chr.jpg';
-const html = (props) => renderToStaticMarkup(<CarImage className="aspect-[4/3] w-full" {...props} />);
+const html = (props) => renderToStaticMarkup(<CarImage className="aspect-video w-full" {...props} />);
 
 describe('CarImage', () => {
   it('shows the new-UI placeholder with "No photo yet" and no <img> when there is no photo', () => {
@@ -17,10 +17,10 @@ describe('CarImage', () => {
 
   it('crops a Cloudinary photo to the preset, with srcset, sizes, size attributes, lazy loading and a blur', () => {
     const markup = html({ src: CLOUD, preset: 'card', alt: '2018 Toyota C-HR, main photo' });
-    expect(markup).toContain('c_fill,g_auto,ar_4:3,w_640,f_auto,q_auto/v1/autoedge/vehicles/chr.jpg');
+    expect(markup).toContain('c_fill,g_auto,ar_16:9,w_640,f_auto,q_auto/v1/autoedge/vehicles/chr.jpg');
     expect(markup).toMatch(/srcSet="[^"]*w_400[^"]*400w, [^"]*w_640[^"]*640w, [^"]*w_960[^"]*960w"/);
     expect(markup).toContain('width="640"');
-    expect(markup).toContain('height="480"');
+    expect(markup).toContain('height="360"');
     expect(markup).toContain('loading="lazy"');
     expect(markup).toContain('e_blur:1000');
     expect(markup).toContain('object-cover');

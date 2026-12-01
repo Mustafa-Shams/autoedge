@@ -213,8 +213,8 @@ export function DetailSkeleton() {
         <Skeleton className="h-4 w-64" />
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <div>
-            <Skeleton aspect="4 / 3" className="rounded-ae" />
-            <div className="mt-3 flex gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-[4/3] w-20 sm:w-24" />)}</div>
+            <Skeleton aspect="16 / 9" className="rounded-ae" />
+            <div className="mt-3 flex gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video w-24 sm:w-28" />)}</div>
           </div>
           <div className="space-y-5">
             <Skeleton className="h-3 w-40" />

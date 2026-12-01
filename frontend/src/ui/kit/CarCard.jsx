@@ -12,7 +12,7 @@ import { Compare, Heart } from './icons';
  * small label, model in serif, optional `meta` (e.g. rating), price, a small spec row, an optional status chip and the
  * slanted "View" button with optional `actions` beside it (e.g. "Buy now").
  * Out-of-stock cars are shaded and the CTA area is replaced by `footer` (e.g. "Request this car").
- * Optional compare and wishlist toggles sit on the photo. Cloudinary photos use the 4:3 "card" preset (image.js); `sizes`
+ * Optional compare and wishlist toggles sit on the photo. Cloudinary photos use the 16:9 "card" preset (image.js); `sizes`
  * describes the grid. `imagePriority` loads the photo eagerly (first visible row). `revealIndex` staggers the
  * mount animation (no animation with reduced motion). Router-agnostic: pass `linkAs={Link}` and `href`.
  * Text values arrive pre-formatted from the app.
@@ -33,7 +33,7 @@ export default function CarCard({
       style={animated ? { '--ae-i': Math.min(revealIndex, 11) } : undefined}
     >
       <LinkComp {...linkProps} className="relative block" tabIndex={-1} aria-hidden="true">
-        <CarImage src={imageUrl} preset="card" sizes={sizes} priority={imagePriority} className="aspect-[4/3] w-full"
+        <CarImage src={imageUrl} preset="card" sizes={sizes} priority={imagePriority} className="aspect-video w-full"
           imgClassName={cx('ae-zoom', outOfStock && 'grayscale')}>
           {outOfStock && (
             <div className="absolute inset-0 flex items-center justify-center bg-night/60">

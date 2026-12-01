@@ -135,8 +135,8 @@ export default function EnquiriesPage() {
                   {enq.vehicle && (
                     <div className="flex items-center gap-2 mb-2">
                       {/* Phase 10 fixes: shield placeholder when the photo is missing or fails (as on Reservations). */}
-                      <CarImage src={enq.vehicle.main_image_url} preset="thumb" sizes="32px" markHeight={14}
-                        className="h-8 w-8 shrink-0 rounded" />
+                      <CarImage src={enq.vehicle.main_image_url} preset="thumb" sizes="56px" markHeight={14}
+                        className="aspect-video w-14 shrink-0 rounded" />
                       <span className="text-xs text-text-muted">
                         {enq.vehicle.year} {enq.vehicle.make} {enq.vehicle.model}
                       </span>

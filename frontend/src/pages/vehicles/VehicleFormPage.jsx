@@ -436,7 +436,7 @@ export default function VehicleFormPage() {
           <div>
             <h2 className="ae-display mb-2 text-xl uppercase text-ink">Images</h2>
             <p className="mb-4 text-sm text-ink-muted">
-              Upload landscape JPEG, PNG or WebP photos (4:3 to 2:1), at least 1280 pixels wide (1600 or more looks
+              Upload landscape JPEG, PNG or WebP photos (4:3 to 2:1; the site shows them 16:9), at least 1280 pixels wide (1600 or more looks
               sharper), up to 10 MB. The first photo is the main photo. Location data is removed automatically.
             </p>
 
@@ -448,6 +448,9 @@ export default function VehicleFormPage() {
                 {uploading ? <Spinner /> : <Upload aria-hidden="true" className="h-4 w-4" />}
                 {uploading ? "Checking and uploading…" : "Upload photo"}
               </button>
+              <p className="min-w-0 flex-1 basis-60 text-sm text-ink-muted">
+                Best: 16:9 landscape, car centred and filling about 65 to 70 percent of the width with empty space around it.
+              </p>
               {photosFull && <span className="text-sm text-ink-muted">All {MAX_ADDITIONAL + 1} photo places are used.</span>}
             </div>
             {uploadMessage && (
@@ -485,7 +488,7 @@ export default function VehicleFormPage() {
                   >
                     {/* Thumbnail (kit thumb preset, new-UI placeholder if the link fails) */}
                     <CarImage src={img.image_url} preset="thumb" sizes="48px" markHeight={14}
-                      alt={photoList.length ? `Photo ${i + (mainUrl ? 2 : 1)}` : ""} className="h-9 w-12 shrink-0 rounded-ae-sm border border-line" />
+                      alt={photoList.length ? `Photo ${i + (mainUrl ? 2 : 1)}` : ""} className="aspect-video w-16 shrink-0 rounded-ae-sm border border-line" />
 
                     {/* URL display / edit */}
                     <div className="flex-1 min-w-0">

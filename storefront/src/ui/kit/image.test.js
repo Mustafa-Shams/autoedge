@@ -7,13 +7,23 @@ const CLOUD = `${BASE}v1712345678/autoedge/vehicles/chr_front.jpg`;
 const tail = 'v1712345678/autoedge/vehicles/chr_front.jpg';
 
 describe('presetUrl', () => {
+  it('car photo boxes are 16:9 like the photos; only the hero phone crop and the tiles are 3:4', () => {
+    expect(PRESETS.card.ratio).toEqual([16, 9]);
+    expect(PRESETS.gallery.ratio).toEqual([16, 9]);
+    expect(PRESETS.thumb.ratio).toEqual([16, 9]);
+    expect(PRESETS.hero.ratio).toEqual([16, 9]);
+    expect(PRESETS.heroMobile.ratio).toEqual([3, 4]);
+    expect(PRESETS.tile.ratio).toEqual([3, 4]);
+    expect(PRESETS.lightbox.crop).toBe(false);
+  });
+
   it('crops every box preset to its ratio with subject-aware fill, format and quality', () => {
-    expect(presetUrl(CLOUD, 'card', 640)).toBe(`${BASE}c_fill,g_auto,ar_4:3,w_640,f_auto,q_auto/${tail}`);
+    expect(presetUrl(CLOUD, 'card', 640)).toBe(`${BASE}c_fill,g_auto,ar_16:9,w_640,f_auto,q_auto/${tail}`);
     expect(presetUrl(CLOUD, 'hero', 1920)).toBe(`${BASE}c_fill,g_auto,ar_16:9,w_1920,f_auto,q_auto/${tail}`);
     expect(presetUrl(CLOUD, 'heroMobile', 780)).toBe(`${BASE}c_fill,g_auto,ar_3:4,w_780,f_auto,q_auto/${tail}`);
     expect(presetUrl(CLOUD, 'tile', 600)).toBe(`${BASE}c_fill,g_auto,ar_3:4,w_600,f_auto,q_auto/${tail}`);
-    expect(presetUrl(CLOUD, 'gallery', 1200)).toBe(`${BASE}c_fill,g_auto,ar_4:3,w_1200,f_auto,q_auto/${tail}`);
-    expect(presetUrl(CLOUD, 'thumb', 160)).toBe(`${BASE}c_fill,g_auto,ar_4:3,w_160,f_auto,q_auto/${tail}`);
+    expect(presetUrl(CLOUD, 'gallery', 1280)).toBe(`${BASE}c_fill,g_auto,ar_16:9,w_1280,f_auto,q_auto/${tail}`);
+    expect(presetUrl(CLOUD, 'thumb', 160)).toBe(`${BASE}c_fill,g_auto,ar_16:9,w_160,f_auto,q_auto/${tail}`);
   });
 
   it('never crops the lightbox: c_limit keeps the whole photo', () => {
@@ -49,7 +59,7 @@ describe('presetUrl', () => {
   it('never stacks a second transformation', () => {
     const sized = `${BASE}c_fill,w_300,h_200/v1/car.jpg`;
     expect(presetUrl(sized, 'card', 640)).toBe(sized);
-    expect(presetUrl(presetUrl(CLOUD, 'card', 640), 'gallery', 1200)).toBe(presetUrl(CLOUD, 'card', 640));
+    expect(presetUrl(presetUrl(CLOUD, 'card', 640), 'gallery', 1280)).toBe(presetUrl(CLOUD, 'card', 640));
   });
 
   it('rejects an unknown preset name', () => {
@@ -60,7 +70,9 @@ describe('presetUrl', () => {
 describe('presetSrcSet', () => {
   it('lists one URL per preset width', () => {
     expect(presetSrcSet(CLOUD, 'card')).toBe([400, 640, 960]
-      .map((w) => `${BASE}c_fill,g_auto,ar_4:3,w_${w},f_auto,q_auto/${tail} ${w}w`).join(', '));
+      .map((w) => `${BASE}c_fill,g_auto,ar_16:9,w_${w},f_auto,q_auto/${tail} ${w}w`).join(', '));
+    expect(presetSrcSet(CLOUD, 'gallery').split(', ').map((s) => s.split(' ')[1])).toEqual(['640w', '960w', '1280w', '1600w']);
+    expect(presetSrcSet(CLOUD, 'thumb').split(', ').map((s) => s.split(' ')[1])).toEqual(['160w', '320w', '480w']);
     expect(presetSrcSet(CLOUD, 'lightbox').split(', ').map((s) => s.split(' ')[1])).toEqual(['1200w', '1800w', '2400w']);
     expect(presetSrcSet(CLOUD, 'heroMobile')).toContain('ar_3:4,w_480');
   });
@@ -68,12 +80,14 @@ describe('presetSrcSet', () => {
 
 describe('blurUrl, presetSize, isCloudinary, photoAlt', () => {
   it('blur placeholder has the same crop, 32px wide, low quality', () => {
-    expect(blurUrl(CLOUD, 'card')).toBe(`${BASE}c_fill,g_auto,ar_4:3,w_32,q_auto:low,e_blur:1000,f_auto/${tail}`);
+    expect(blurUrl(CLOUD, 'card')).toBe(`${BASE}c_fill,g_auto,ar_16:9,w_32,q_auto:low,e_blur:1000,f_auto/${tail}`);
     expect(blurUrl(CLOUD, 'lightbox')).toBeUndefined();
   });
 
   it('width and height follow the box ratio (no layout shift)', () => {
-    expect(presetSize('card')).toEqual({ width: 640, height: 480 });
+    expect(presetSize('card')).toEqual({ width: 640, height: 360 });
+    expect(presetSize('gallery')).toEqual({ width: 960, height: 540 });
+    expect(presetSize('thumb')).toEqual({ width: 320, height: 180 });
     expect(presetSize('hero')).toEqual({ width: 1920, height: 1080 });
     expect(presetSize('heroMobile')).toEqual({ width: 780, height: 1040 });
     expect(presetSize('og')).toEqual({ width: 1200, height: 630 });

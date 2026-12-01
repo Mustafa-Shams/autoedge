@@ -3,12 +3,12 @@ import { CarImage, cx, Icons, IconButton, Lightbox, photoAlt } from '../../../ui
 import { lightboxImages } from './lightboxImages';
 
 /**
- * DetailGallery — car detail photos (Phase 5). Large main photo (4:3, fixed, cross-fade between photos, zoom on hover
+ * DetailGallery — car detail photos (Phase 5). Large main photo (16:9, fixed, cross-fade between photos, zoom on hover
  * on desktop), arrows, counter and swipe; thumbnails below; the main photo opens the kit Lightbox (arrows, Esc, swipe,
  * focus trap). On close, focus goes to the thumbnail of the photo being viewed (or back to the main photo).
  * Photo credits and "Images are for illustration only." are kept from the old gallery (spec 11.4).
  * Every photo box keeps the night gradient + shield underneath (kit CarImage), so nothing is ever blank.
- * Crops: main photo "gallery" (4:3), thumbnails "thumb" (4:3, same order as the main photo), lightbox never cropped.
+ * Crops: main photo "gallery" (16:9), thumbnails "thumb" (16:9, same order as the main photo), lightbox never cropped.
  */
 export default function DetailGallery({ images = [], vehicleName, outOfStock = false, onLightboxChange }) {
   const [active, setActive] = useState(0);
@@ -31,7 +31,7 @@ export default function DetailGallery({ images = [], vehicleName, outOfStock = f
   if (count === 0) {
     return (
       <div>
-        <CarImage preset="gallery" className={cx('aspect-[4/3] w-full rounded-ae', outOfStock && 'grayscale')} markHeight={140} />
+        <CarImage preset="gallery" className={cx('aspect-video w-full rounded-ae', outOfStock && 'grayscale')} markHeight={140} />
         <p className="mt-3 text-xs text-ink-muted">No photos of this car yet.</p>
       </div>
     );
@@ -39,7 +39,7 @@ export default function DetailGallery({ images = [], vehicleName, outOfStock = f
 
   return (
     <div>
-      <div className="ae-gallery-main relative aspect-[4/3] w-full overflow-hidden rounded-ae bg-night"
+      <div className="ae-gallery-main relative aspect-video w-full overflow-hidden rounded-ae bg-night"
         onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => {
           if (touch.current === null || count < 2) return;
@@ -81,8 +81,8 @@ export default function DetailGallery({ images = [], vehicleName, outOfStock = f
                 aria-label={`Show photo ${i + 1} of ${count}`} aria-current={i === active ? 'true' : undefined}
                 className={cx('block overflow-hidden rounded-ae-sm border-2 transition-colors',
                   i === active ? 'border-accent' : 'border-transparent hover:border-ink-muted')}>
-                <CarImage src={img.image_url} preset="thumb" sizes="96px" markHeight={28}
-                  className="aspect-[4/3] w-20 sm:w-24" />
+                <CarImage src={img.image_url} preset="thumb" sizes="112px" markHeight={24}
+                  className="aspect-video w-24 sm:w-28" />
               </button>
             </li>
           ))}

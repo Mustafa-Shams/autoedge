@@ -257,8 +257,8 @@ export default function NewServiceBookingPage() {
                 className={`flex w-full items-center gap-4 rounded-ae border p-3 text-left transition-colors ${
                   selectedCar?.cv_id === car.cv_id ? 'border-2 border-ink' : 'border-line hover:border-ink'}`}
               >
-                <CarImage src={car.image_url || car.main_image_url} alt="" preset="thumb" sizes="96px" markHeight={28}
-                  className="aspect-[4/3] w-24 shrink-0 rounded-ae-sm" />
+                <CarImage src={car.image_url || car.main_image_url} alt="" preset="thumb" sizes="112px" markHeight={28}
+                  className="aspect-video w-28 shrink-0 rounded-ae-sm" />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-ink">{car.year} {car.make} {car.model}</span>
                   <span className="block text-xs text-ink-muted">{[car.color, car.plate_number].filter(Boolean).join(' · ') || 'No details'}</span>

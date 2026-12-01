@@ -69,8 +69,8 @@ export default function Receipt({
         {/* Vehicle / Service info */}
         {isReservation && (v || vehicleName) && (
           <div className="flex items-start gap-4">
-            <CarImage src={v?.main_image_url} alt={vehicleName} preset="thumb" sizes="96px" markHeight={28}
-              className="aspect-[4/3] w-24 shrink-0 rounded-ae-sm" />
+            <CarImage src={v?.main_image_url} alt={vehicleName} preset="thumb" sizes="112px" markHeight={28}
+              className="aspect-video w-28 shrink-0 rounded-ae-sm" />
             <div>
               <h3 className="font-semibold">{vehicleName}</h3>
               {v && (

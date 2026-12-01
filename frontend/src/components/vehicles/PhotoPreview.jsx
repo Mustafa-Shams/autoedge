@@ -6,9 +6,9 @@ import { CarImage, isCloudinary, photoAlt } from "../../ui/kit";
  * (subject-aware); any other link is cropped by the box only, and the note says so.
  */
 const VIEWS = [
-  { key: "card", label: "Car card", note: "4:3, Cars list and Home", box: "aspect-[4/3] w-full", preset: "card" },
-  { key: "gallery", label: "Gallery", note: "4:3, car page main photo", box: "aspect-[4/3] w-full", preset: "gallery" },
-  { key: "thumb", label: "Thumbnail", note: "4:3, under the gallery", box: "aspect-[4/3] w-20", preset: "thumb" },
+  { key: "card", label: "Car card", note: "16:9, Cars list and Home", box: "aspect-video w-full", preset: "card" },
+  { key: "gallery", label: "Gallery", note: "16:9, car page main photo", box: "aspect-video w-full", preset: "gallery" },
+  { key: "thumb", label: "Thumbnail", note: "16:9, under the gallery", box: "aspect-video w-28", preset: "thumb" },
   { key: "phone", label: "Phone home banner", note: "3:4, phones under 640px", box: "aspect-[3/4] w-28", preset: "heroMobile" },
 ];
 

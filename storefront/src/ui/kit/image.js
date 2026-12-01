@@ -15,13 +15,15 @@ const UPLOAD = '/image/upload/';
 // One Cloudinary transformation component, e.g. "w_800", "c_fill", "f_auto", "q_auto:good", "ar_4:3".
 const STEP = /^[a-z]{1,3}_[^,/]+$/;
 
+// Car photos are taken 16:9 (owner, 2026-12-01), so every car photo box is 16:9 and the CDN crop only trims the
+// margins. The home hero keeps 16:9 with a 3:4 phone crop, the body-type tiles stay 3:4, the lightbox is never cropped.
 export const PRESETS = {
   hero: { ratio: [16, 9], widths: [1280, 1920, 2560], sizes: '100vw' },
   heroMobile: { ratio: [3, 4], widths: [480, 780, 1170], sizes: '100vw' },
   tile: { ratio: [3, 4], widths: [400, 600, 800], sizes: '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw' },
-  card: { ratio: [4, 3], widths: [400, 640, 960], sizes: '(min-width: 1536px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw' },
-  gallery: { ratio: [4, 3], widths: [640, 960, 1200, 1600], sizes: '(min-width: 1024px) 60vw, 100vw' },
-  thumb: { ratio: [4, 3], widths: [160, 320], sizes: '96px' },
+  card: { ratio: [16, 9], widths: [400, 640, 960], sizes: '(min-width: 1536px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw' },
+  gallery: { ratio: [16, 9], widths: [640, 960, 1280, 1600], sizes: '(min-width: 1024px) 60vw, 100vw' },
+  thumb: { ratio: [16, 9], widths: [160, 320, 480], sizes: '112px' },
   lightbox: { crop: false, widths: [1200, 1800, 2400], sizes: '100vw' },
   // Share image (1200 x 630). Built and tested but not used: the storefront has no per-car page meta for crawlers.
   og: { ratio: [1200, 630], widths: [1200], fixedHeight: 630, sizes: '1200px' },
