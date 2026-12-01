@@ -53,8 +53,11 @@ export default function ServiceInfoPage() {
           ) : (
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {services.map((svc, i) => (
-                <Reveal as="li" key={svc.service_type_id} delay={Math.min(i, 7) * 50}
-                  className="flex flex-col rounded-ae border border-line p-6 transition-colors hover:border-ink">
+                <Reveal as="li" key={svc.service_type_id} delay={Math.min(i, 7) * 50} className="flex">
+                  {/* The whole card books this service (login first if needed, then car, date and slot, confirm). */}
+                  <Link to={`/account/service-bookings/new?service=${svc.service_type_id}`}
+                    aria-label={`Book this service: ${svc.name}`}
+                    className="ae-lift group flex w-full flex-col rounded-ae border border-line bg-surface p-6 text-ink transition-colors hover:border-ink focus-visible:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                   <Icons.Wrench className="h-6 w-6 text-accent" />
                   <h3 className="ae-display mt-4 text-xl uppercase leading-tight">{svc.name}</h3>
                   <p className="ae-tabular mt-2 text-lg font-semibold">{formatDisplayPrice(svc.base_price)}</p>
@@ -68,6 +71,10 @@ export default function ServiceInfoPage() {
                       <li className="flex items-center gap-2"><Icons.Key className="h-4 w-4 shrink-0" />Requires: {svc.required_specialty}</li>
                     )}
                   </ul>
+                  <span aria-hidden="true" className="ae-label mt-auto inline-flex items-center gap-1.5 pt-5 text-accent group-hover:text-accent-hover">
+                    Book this service<Icons.ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1" />
+                  </span>
+                  </Link>
                 </Reveal>
               ))}
             </ul>

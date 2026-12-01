@@ -49,6 +49,25 @@ def in_showroom_custody(db, car):
     ).first() is not None
 
 
+
+OPEN_BOOKING = ("Booked", "Confirmed", "In Progress")
+
+
+def _minutes(at: time) -> int:
+    return at.hour * 60 + at.minute
+
+
+def car_booking_overlaps(db, cv_id, booking_date, slot_time, duration_minutes) -> bool:
+    """True when this car already has an open booking that overlaps [slot, slot + duration) on that day."""
+    start = _minutes(slot_time)
+    end = start + (duration_minutes or 60)
+    rows = (db.query(ServiceBooking.time_slot, ServiceType.duration_minutes)
+            .join(ServiceType, ServiceType.service_type_id == ServiceBooking.service_type_id)
+            .filter(ServiceBooking.cv_id == cv_id, ServiceBooking.booking_date == booking_date,
+                    ServiceBooking.status.in_(OPEN_BOOKING))
+            .all())
+    return any(_minutes(at) < end and start < _minutes(at) + (minutes or 60) for at, minutes in rows)
+
 def book_service(
     db: Session,
     customer_id: int,
@@ -144,6 +163,12 @@ def book_service(
             f"Invalid time slot. Must be one of: {', '.join(valid_slots)}", 422
         )
     slot_time = time(int(time_slot.split(":")[0]), 0)
+
+    # 6b. One car, one open appointment at a time: refuse an overlap with this car's other open bookings. The car row
+    # is locked above, so two requests for the same car cannot both pass this check.
+    if car_booking_overlaps(db, cv_id, booking_date, slot_time, service_type.duration_minutes):
+        raise ServiceBookingError("This car already has a service booking at that time. Choose another time, or cancel "
+                                  "the other booking first.", 409)
 
     # 7. If technician specified, validate and check slot availability
     if technician_id:

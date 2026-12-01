@@ -1,21 +1,26 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import * as storeApi from '../../api/storeApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BackButton from '../../components/common/BackButton';
 import { Alert, Input, Modal, SlantButton } from '../../ui/kit';
+import { safeServiceReturn, withCar } from '../../utils/serviceReturn';
 
 const CARD_LINK = 'ae-link inline-flex min-h-[44px] items-center font-semibold';
 
 export default function GaragePage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // From the service booking flow: open "Add a car" at once and go back to the booking with the new car chosen.
+  const returnTo = safeServiceReturn(searchParams.get('return'));
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   // Modal states
-  const [showModal, setShowModal] = useState(false);
+  const [showModal, setShowModal] = useState(() => Boolean(returnTo) && searchParams.get('add') === '1');
   const [editingCar, setEditingCar] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -89,7 +94,11 @@ export default function GaragePage() {
       if (editingCar) {
         await storeApi.updateGarageCar(editingCar.cv_id, payload);
       } else {
-        await storeApi.addGarageCar(payload);
+        const added = await storeApi.addGarageCar(payload);
+        if (returnTo && added?.data?.cv_id) {
+          navigate(withCar(returnTo, added.data.cv_id));
+          return;
+        }
       }
       setShowModal(false);
       fetchCars();
@@ -122,6 +131,12 @@ export default function GaragePage() {
   return (
     <div>
       <BackButton fallback="/account" label="Back to Account" className="mb-4" />
+      {returnTo && (
+        <Alert tone="info" className="mb-6">
+          Add the car you want serviced. After saving it you go straight back to your service booking.
+          {' '}<Link to={returnTo} className="ae-link font-semibold">Back to the booking</Link>
+        </Alert>
+      )}
       {/* Header */}
       <div className="ae-page-head">
         <div>

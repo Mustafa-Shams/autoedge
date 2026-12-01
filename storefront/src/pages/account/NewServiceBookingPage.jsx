@@ -9,7 +9,7 @@
  * 5. Payment confirmation (password + idempotency key)
  */
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import * as storeApi from '../../api/storeApi';
 import * as publicApi from '../../api/publicApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -59,7 +59,11 @@ export default function NewServiceBookingPage() {
   const navigate = useNavigate();
 
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const requestedCar = Number(searchParams.get('car'));
+  // "Book this service" on the Service page links here with ?service=<id>: that service is chosen for the customer.
+  const requestedService = Number(searchParams.get('service'));
+  const [serviceFromLink, setServiceFromLink] = useState(false);
 
   // Data
   const [garageCars, setGarageCars] = useState([]);
@@ -99,12 +103,18 @@ export default function NewServiceBookingPage() {
         ]);
         const availableCars = carsRes.data.filter(car => !car.traded_in);
         setGarageCars(availableCars);
+        const types = typesRes.data.filter(t => t.is_active !== false);
+        setServiceTypes(types);
+        const service = types.find(t => t.service_type_id === requestedService);
+        if (service) {
+          setSelectedServiceType(service);
+          setServiceFromLink(true);
+        }
         const requested = availableCars.find(car => car.cv_id === requestedCar);
         if (requested) {
           setSelectedCar(requested);
-          setStep(2);
+          setStep(service ? 3 : 2);
         }
-        setServiceTypes(typesRes.data.filter(t => t.is_active !== false));
       } catch {
         setError('Failed to load data. Please try again.');
       } finally {
@@ -112,7 +122,7 @@ export default function NewServiceBookingPage() {
       }
     };
     loadAll();
-  }, [requestedCar]);
+  }, [requestedCar, requestedService]);
 
   // Load technicians when service type is selected (filter by specialty)
   useEffect(() => {
@@ -208,9 +218,11 @@ export default function NewServiceBookingPage() {
     );
   }
   if (garageCars.length === 0) {
+    const back = encodeURIComponent(`${location.pathname}${location.search}`);
     return (
-      <EmptyState title="No vehicles in your garage" description="You need at least one vehicle in your garage to book a service."
-        actionLabel="Go to My Garage" actionTo="/account/garage" />
+      <EmptyState title="No car to service yet"
+        description="You don't have a car in your garage yet that can be serviced for this service."
+        actionLabel="Add a car" actionTo={`/account/garage?add=1&return=${back}`} />
     );
   }
 
@@ -244,16 +256,20 @@ export default function NewServiceBookingPage() {
       {/* ── STEP 1: Select Vehicle ──────────────────────────────── */}
       {phase === 'form' && step === 1 && (
         <div>
-          <h2 className="text-base font-semibold text-text-primary mb-3">
-            1. Select a Vehicle
+          <h2 className="text-base font-semibold text-text-primary mb-1">
+            1. Choose the car to service
           </h2>
+          {serviceFromLink && selectedServiceType && (
+            <p className="mb-3 text-sm text-ink-muted">Service: <span className="font-semibold text-ink">{selectedServiceType.name}</span>
+              {' · '}<button type="button" className="ae-link font-semibold" onClick={() => setServiceFromLink(false)}>Choose another service</button></p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {garageCars.map((car) => (
               <button
                 key={car.cv_id}
                 type="button"
                 aria-pressed={selectedCar?.cv_id === car.cv_id}
-                onClick={() => { setSelectedCar(car); setStep(2); }}
+                onClick={() => { setSelectedCar(car); setStep(serviceFromLink && selectedServiceType ? 3 : 2); }}
                 className={`flex w-full items-center gap-4 rounded-ae border p-3 text-left transition-colors ${
                   selectedCar?.cv_id === car.cv_id ? 'border-2 border-ink' : 'border-line hover:border-ink'}`}
               >
@@ -303,7 +319,7 @@ export default function NewServiceBookingPage() {
       {/* ── STEP 3: Select Technician ───────────────────────────── */}
       {phase === 'form' && step === 3 && (
         <section aria-labelledby="step3-title" className="space-y-4">
-          <StepBack onClick={() => setStep(2)} />
+          <StepBack onClick={() => setStep(serviceFromLink ? 1 : 2)} />
           <div>
             <h2 id="step3-title" className="ae-display text-2xl uppercase">3. Choose a technician</h2>
             <p className="mt-1 text-sm text-ink-muted">
