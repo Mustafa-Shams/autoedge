@@ -28,6 +28,20 @@
   --color-card-front: var(--ae-accent-hover);
 }
 
+/* Sticky header (64px high): anchor jumps and keyboard focus stop just below it, never underneath (WCAG 2.4.11).
+ * Pages with a second sticky bar add its height; the fixed bars at the bottom (compare bar, car page action bar)
+ * are kept clear the same way. */
+html {
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: calc(var(--ae-compare-bar-h, 0px) + var(--ae-float-offset, 0px) + 1rem);
+}
+@media (min-width: 1024px) {
+  html:has(#catalog-filters) { scroll-padding-top: 12rem; }
+}
+@media (max-width: 1023.98px) {
+  html:has(.ae-account-nav) { scroll-padding-top: 8.5rem; }
+}
+
 /* Account area (Phase 8): every page h1 uses the kit page-title style. */
 .ae-account h1 {
   font-family: var(--ae-font-display);

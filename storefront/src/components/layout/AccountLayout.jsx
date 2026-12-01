@@ -144,7 +144,7 @@ export default function AccountLayout() {
   return (
     <div className="bg-paper text-ink">
       {/* Mobile and tablet: tab strip */}
-      <nav aria-label="Account sections" className="sticky top-16 z-20 border-b border-line bg-paper lg:hidden">
+      <nav aria-label="Account sections" className="ae-account-nav sticky top-16 z-20 border-b border-line bg-paper lg:hidden">
         <div ref={strip} className="ae-no-scrollbar flex overflow-x-auto px-4 sm:px-6">
           {SIDEBAR_LINKS.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.exact}

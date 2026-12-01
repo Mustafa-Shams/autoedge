@@ -6,7 +6,8 @@ import { CarImage, Icons, LogoMark, SlantButton, usePrefersReducedMotion } from 
  * Home hero: full-height slider of the newest in-stock cars that have a photo (max 5).
  * Cross-fade (900ms) + slow zoom on the active photo (CSS). Autoplay every 7s, paused while the tab is hidden, while the
  * pointer or keyboard focus is inside, after the user presses Pause, and always with prefers-reduced-motion
- * (static first slide, no zoom/fade). Dots, desktop arrows, swipe and Left/Right keys. Pause is first in tab order.
+ * (static first slide, no zoom/fade). Dots, desktop arrows, swipe and Left/Right keys. Pause is first in tab order and
+ * sits in the bottom control row with the dots (never under the sticky header).
  * No usable slides: a night hatch with the shield watermark and a static headline, so the page never looks empty.
  */
 const INTERVAL = 7000;
@@ -111,11 +112,30 @@ export default function HeroSlider({ slides }) {
         if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
       }}
     >
+      {/* Controls (WCAG 2.2.2): one row at the bottom of the hero, so the sticky header can never cover them. The Pause
+          button comes first in the page and in tab order. Rendered before the slides for that reason. */}
       {count > 1 && (
-        <div className="absolute right-4 top-4 z-20 sm:right-8 sm:top-6">
-          <SlantButton variant="onDark" icon={paused || reduced ? <Icons.Play className="h-4 w-4" /> : <Icons.Pause className="h-4 w-4" />}
-            label={paused || reduced ? 'Play slideshow' : 'Pause slideshow'} disabled={reduced}
-            onClick={() => setPaused((p) => !p)} />
+        <div className="ae-hero-controls absolute bottom-6 left-0 right-0 z-20">
+          <div className="ae-container flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <SlantButton variant="onDark" icon={paused || reduced ? <Icons.Play className="h-4 w-4" /> : <Icons.Pause className="h-4 w-4" />}
+                label={paused || reduced ? 'Play slideshow' : 'Pause slideshow'} disabled={reduced}
+                onClick={() => setPaused((p) => !p)} />
+              <div className="flex items-center gap-1" role="group" aria-label="Choose slide">
+                {slides.map((slide, i) => (
+                  <button key={slide.id} type="button" onClick={() => setIndex(i)} aria-label={`Slide ${i + 1}: ${slide.make} ${slide.model}`}
+                    aria-current={i === index ? 'true' : undefined}
+                    className="group inline-flex h-11 w-9 items-center justify-center sm:w-11">
+                    <span className={`block h-1 skew-x-[-12deg] transition-all duration-300 ${i === index ? 'w-7 bg-white sm:w-8' : 'w-3.5 bg-white/45 group-hover:bg-white/80 sm:w-4'}`} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="hidden gap-3 lg:flex">
+              <SlantButton variant="onDark" icon={<Icons.ChevronLeft className="h-5 w-5" />} label="Previous slide" onClick={() => go(-1)} />
+              <SlantButton variant="onDark" icon={<Icons.ChevronRight className="h-5 w-5" />} label="Next slide" onClick={() => go(1)} />
+            </div>
+          </div>
         </div>
       )}
 
@@ -141,27 +161,6 @@ export default function HeroSlider({ slides }) {
         );
       })}
 
-      {count > 1 && (
-        <>
-          <div className="absolute bottom-6 left-0 right-0 z-20">
-            <div className="ae-container flex items-center justify-between gap-4">
-              <div className="flex items-center gap-1" role="group" aria-label="Choose slide">
-                {slides.map((slide, i) => (
-                  <button key={slide.id} type="button" onClick={() => setIndex(i)} aria-label={`Slide ${i + 1}: ${slide.make} ${slide.model}`}
-                    aria-current={i === index ? 'true' : undefined}
-                    className="group inline-flex h-11 w-11 items-center justify-center">
-                    <span className={`block h-1 skew-x-[-12deg] transition-all duration-300 ${i === index ? 'w-8 bg-white' : 'w-4 bg-white/45 group-hover:bg-white/80'}`} />
-                  </button>
-                ))}
-              </div>
-              <div className="hidden gap-3 lg:flex">
-                <SlantButton variant="onDark" icon={<Icons.ChevronLeft className="h-5 w-5" />} label="Previous slide" onClick={() => go(-1)} />
-                <SlantButton variant="onDark" icon={<Icons.ChevronRight className="h-5 w-5" />} label="Next slide" onClick={() => go(1)} />
-              </div>
-            </div>
-          </div>
-        </>
-      )}
     </section>
   );
 }
