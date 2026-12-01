@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/layout/PageHeader';
+import AuthSidePanel from '../../components/auth/AuthSidePanel';
 import NewEnquiryModal from '../../components/enquiries/NewEnquiryModal';
 import useAuth from '../../hooks/useAuth';
 import { SHOWROOM } from '../../config/showroom';
@@ -61,16 +62,10 @@ export default function ContactPage() {
               </dl>
             </div>
           </div>
-          {/* Map placeholder: no external map is embedded in the demo. */}
-          <div className="relative mt-8 flex aspect-[16/9] items-center justify-center overflow-hidden rounded-ae bg-night text-white" role="img"
-            aria-label={`Map placeholder for ${SHOWROOM.address}`}>
-            <span aria-hidden="true" className="ae-hatch absolute inset-0" />
-            <span className="relative flex flex-col items-center gap-2 px-6 text-center">
-              <Icons.MapPin className="h-8 w-8 text-accent-on-dark" />
-              <span className="text-sm text-night-muted">{SHOWROOM.address}</span>
-              <span className="ae-label text-night-muted">Map not shown in the demo</span>
-            </span>
-          </div>
+          {/* Shared brand panel instead of the empty dark map placeholder (no map is embedded in the demo; the address
+              is listed above). Hidden below 1024px. */}
+          <AuthSidePanel compact className="mt-8 aspect-[16/9] rounded-ae"
+            line={`Visit us at ${SHOWROOM.address}. The map is not shown in the demo.`} />
         </Reveal>
 
         {/* Message */}
