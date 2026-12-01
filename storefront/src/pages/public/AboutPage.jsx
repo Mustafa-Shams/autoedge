@@ -8,8 +8,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getServiceTypes, getTechnicians, getVehicles } from '../../api/publicApi';
 import PageHeader from '../../components/layout/PageHeader';
+import AuthSidePanel from '../../components/auth/AuthSidePanel';
 import { SHOWROOM } from '../../config/showroom';
-import { Alert, Icons, LogoMark, Reveal, SectionTitle, SlantButton } from '../../ui/kit';
+import { Alert, Icons, Reveal, SectionTitle, SlantButton } from '../../ui/kit';
 
 const OFFER = [
   'Online vehicle reservations with secure deposit system',
@@ -57,9 +58,10 @@ export default function AboutPage() {
               </p>
             </div>
           </Reveal>
-          <Reveal className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-ae bg-night">
-            <span aria-hidden="true" className="ae-hatch absolute inset-0" />
-            <span className="relative"><LogoMark height={160} /></span>
+          <Reveal>
+            {/* Shared brand panel (phase-0 audit: this was a dark box with only the shield). Hidden below 1024px. */}
+            <AuthSidePanel compact className="aspect-[4/3] rounded-ae"
+              line="A university demo showroom: real buying journeys, simulated money." />
           </Reveal>
         </div>
       </section>
