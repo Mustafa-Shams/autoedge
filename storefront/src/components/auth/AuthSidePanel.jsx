@@ -22,7 +22,7 @@ export default function AuthSidePanel({ line, image, compact = false, className 
       ) : (
         <>
           <span aria-hidden="true" className="ae-hatch absolute inset-0 opacity-60" />
-          <span aria-hidden="true" className="pointer-events-none absolute -right-16 bottom-0 opacity-[0.07]">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 bottom-0 opacity-[0.05]">
             <LogoMark height={compact ? 260 : 420} />
           </span>
         </>
