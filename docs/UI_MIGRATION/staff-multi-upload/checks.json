@@ -1,0 +1,256 @@
+{
+  "01-new-empty.1280": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [],
+    "live": "",
+    "main": "",
+    "count": "ADDITIONAL IMAGE URLS (0 OF 8)",
+    "overflow": false
+  },
+  "02-uploading.1280": {
+    "upload": "Checking and uploading\u2026",
+    "uploadDisabled": true,
+    "submitDisabled": true,
+    "rows": [
+      "01-front.jpg Done",
+      "02-side_d4.jpg Uploading\u2026",
+      "03-rear-narrow.jpg Failed Retry This photo is 1024 pixels wide. Listing photos must be at least 1280 pixels wide.",
+      "04-interior-flaky.jpg Uploading\u2026",
+      "05-logo.gif Failed Only JPEG, PNG or WebP photos can be used. Choose a different file."
+    ],
+    "live": "Uploading photos: 1 of 5 done, 2 failed.",
+    "main": "",
+    "count": "ADDITIONAL IMAGE URLS (0 OF 8)",
+    "overflow": false
+  },
+  "03-buttons-locked.1280": {
+    "upload": "Checking and uploading\u2026",
+    "uploadDisabled": true,
+    "submitDisabled": true,
+    "rows": [
+      "01-front.jpg Done",
+      "02-side_d4.jpg Uploading\u2026",
+      "03-rear-narrow.jpg Failed Retry This photo is 1024 pixels wide. Listing photos must be at least 1280 pixels wide.",
+      "04-interior-flaky.jpg Uploading\u2026",
+      "05-logo.gif Failed Only JPEG, PNG or WebP photos can be used. Choose a different file."
+    ],
+    "live": "Uploading photos: 1 of 5 done, 2 failed.",
+    "main": "",
+    "count": "ADDITIONAL IMAGE URLS (0 OF 8)",
+    "overflow": false
+  },
+  "04-result-mixed.1280": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [
+      "01-front.jpg Done",
+      "02-side_d4.jpg Done",
+      "03-rear-narrow.jpg Failed Retry This photo is 1024 pixels wide. Listing photos must be at least 1280 pixels wide.",
+      "04-interior-flaky.jpg Failed Retry The image service did not accept the photo. Please try again.",
+      "05-logo.gif Failed Only JPEG, PNG or WebP photos can be used. Choose a different file."
+    ],
+    "live": "",
+    "message": "2 photos uploaded. Check the preview, then save the vehicle to publish them. 3 photos could not be uploaded; the reason is next to each one in the list above.",
+    "main": "http://localhost:8001/mockimg/01-front.jpg",
+    "count": "ADDITIONAL IMAGE URLS (1 OF 8)",
+    "overflow": false
+  },
+  "05-retry-done.1280": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [
+      "01-front.jpg Done",
+      "02-side_d4.jpg Done",
+      "03-rear-narrow.jpg Failed Retry This photo is 1024 pixels wide. Listing photos must be at least 1280 pixels wide.",
+      "04-interior-flaky.jpg Done",
+      "05-logo.gif Failed Only JPEG, PNG or WebP photos can be used. Choose a different file."
+    ],
+    "live": "",
+    "message": "Photo uploaded. Check the preview, then save the vehicle to publish it.",
+    "main": "http://localhost:8001/mockimg/01-front.jpg",
+    "count": "ADDITIONAL IMAGE URLS (2 OF 8)",
+    "overflow": false
+  },
+  "06-limit-skipped.1280": {
+    "upload": "Upload photos",
+    "uploadDisabled": true,
+    "submitDisabled": false,
+    "rows": [
+      "10-photo.jpg Done",
+      "11-photo.jpg Done",
+      "12-photo.jpg Done",
+      "13-photo.jpg Done",
+      "14-photo.jpg Done",
+      "15-photo.jpg Done",
+      "16-photo.jpg Done",
+      "17-photo.jpg Done",
+      "18-photo.jpg Done"
+    ],
+    "live": "",
+    "message": "9 photos uploaded. Check the preview, then save the vehicle to publish them. 2 photos skipped: a listing holds 9 photos (1 main and 8 more), so only the first ones that fit were uploaded.",
+    "main": "http://localhost:8001/mockimg/10-photo.jpg",
+    "count": "ADDITIONAL IMAGE URLS (8 OF 8)",
+    "overflow": false
+  },
+  "07-edit-appended.1280": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [
+      "21-boot.jpg Done",
+      "22-wheel.jpg Done",
+      "23-dash.jpg Done"
+    ],
+    "live": "",
+    "message": "3 photos uploaded. Check the preview, then save the vehicle to publish them.",
+    "main": "http://localhost:8001/mockimg/car-1.jpg",
+    "count": "ADDITIONAL IMAGE URLS (5 OF 8)",
+    "overflow": false
+  },
+  "08-save-error-in-view.1280": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [
+      "21-boot.jpg Done",
+      "22-wheel.jpg Done",
+      "23-dash.jpg Done"
+    ],
+    "live": "",
+    "message": "3 photos uploaded. Check the preview, then save the vehicle to publish them.",
+    "main": "http://localhost:8001/mockimg/car-1.jpg",
+    "count": "ADDITIONAL IMAGE URLS (5 OF 8)",
+    "overflow": false
+  },
+  "01-new-empty.390": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [],
+    "live": "",
+    "main": "",
+    "count": "ADDITIONAL IMAGE URLS (0 OF 8)",
+    "overflow": false
+  },
+  "02-uploading.390": {
+    "upload": "Checking and uploading\u2026",
+    "uploadDisabled": true,
+    "submitDisabled": true,
+    "rows": [
+      "01-front.jpg Done",
+      "02-side_d4.jpg Uploading\u2026",
+      "03-rear-narrow.jpg Failed Retry This photo is 1024 pixels wide. Listing photos must be at least 1280 pixels wide.",
+      "04-interior-flaky.jpg Uploading\u2026",
+      "05-logo.gif Failed Only JPEG, PNG or WebP photos can be used. Choose a different file."
+    ],
+    "live": "Uploading photos: 1 of 5 done, 2 failed.",
+    "main": "",
+    "count": "ADDITIONAL IMAGE URLS (0 OF 8)",
+    "overflow": false
+  },
+  "03-buttons-locked.390": {
+    "upload": "Checking and uploading\u2026",
+    "uploadDisabled": true,
+    "submitDisabled": true,
+    "rows": [
+      "01-front.jpg Done",
+      "02-side_d4.jpg Uploading\u2026",
+      "03-rear-narrow.jpg Failed Retry This photo is 1024 pixels wide. Listing photos must be at least 1280 pixels wide.",
+      "04-interior-flaky.jpg Uploading\u2026",
+      "05-logo.gif Failed Only JPEG, PNG or WebP photos can be used. Choose a different file."
+    ],
+    "live": "Uploading photos: 1 of 5 done, 2 failed.",
+    "main": "",
+    "count": "ADDITIONAL IMAGE URLS (0 OF 8)",
+    "overflow": false
+  },
+  "04-result-mixed.390": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [
+      "01-front.jpg Done",
+      "02-side_d4.jpg Done",
+      "03-rear-narrow.jpg Failed Retry This photo is 1024 pixels wide. Listing photos must be at least 1280 pixels wide.",
+      "04-interior-flaky.jpg Failed Retry The image service did not accept the photo. Please try again.",
+      "05-logo.gif Failed Only JPEG, PNG or WebP photos can be used. Choose a different file."
+    ],
+    "live": "",
+    "message": "2 photos uploaded. Check the preview, then save the vehicle to publish them. 3 photos could not be uploaded; the reason is next to each one in the list above.",
+    "main": "http://localhost:8001/mockimg/01-front.jpg",
+    "count": "ADDITIONAL IMAGE URLS (1 OF 8)",
+    "overflow": false
+  },
+  "05-retry-done.390": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [
+      "01-front.jpg Done",
+      "02-side_d4.jpg Done",
+      "03-rear-narrow.jpg Failed Retry This photo is 1024 pixels wide. Listing photos must be at least 1280 pixels wide.",
+      "04-interior-flaky.jpg Done",
+      "05-logo.gif Failed Only JPEG, PNG or WebP photos can be used. Choose a different file."
+    ],
+    "live": "",
+    "message": "Photo uploaded. Check the preview, then save the vehicle to publish it.",
+    "main": "http://localhost:8001/mockimg/01-front.jpg",
+    "count": "ADDITIONAL IMAGE URLS (2 OF 8)",
+    "overflow": false
+  },
+  "06-limit-skipped.390": {
+    "upload": "Upload photos",
+    "uploadDisabled": true,
+    "submitDisabled": false,
+    "rows": [
+      "10-photo.jpg Done",
+      "11-photo.jpg Done",
+      "12-photo.jpg Done",
+      "13-photo.jpg Done",
+      "14-photo.jpg Done",
+      "15-photo.jpg Done",
+      "16-photo.jpg Done",
+      "17-photo.jpg Done",
+      "18-photo.jpg Done"
+    ],
+    "live": "",
+    "message": "9 photos uploaded. Check the preview, then save the vehicle to publish them. 2 photos skipped: a listing holds 9 photos (1 main and 8 more), so only the first ones that fit were uploaded.",
+    "main": "http://localhost:8001/mockimg/10-photo.jpg",
+    "count": "ADDITIONAL IMAGE URLS (8 OF 8)",
+    "overflow": false
+  },
+  "07-edit-appended.390": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [
+      "21-boot.jpg Done",
+      "22-wheel.jpg Done",
+      "23-dash.jpg Done"
+    ],
+    "live": "",
+    "message": "3 photos uploaded. Check the preview, then save the vehicle to publish them.",
+    "main": "http://localhost:8001/mockimg/car-1.jpg",
+    "count": "ADDITIONAL IMAGE URLS (5 OF 8)",
+    "overflow": false
+  },
+  "08-save-error-in-view.390": {
+    "upload": "Upload photos",
+    "uploadDisabled": false,
+    "submitDisabled": false,
+    "rows": [
+      "21-boot.jpg Done",
+      "22-wheel.jpg Done",
+      "23-dash.jpg Done"
+    ],
+    "live": "",
+    "message": "3 photos uploaded. Check the preview, then save the vehicle to publish them.",
+    "main": "http://localhost:8001/mockimg/car-1.jpg",
+    "count": "ADDITIONAL IMAGE URLS (5 OF 8)",
+    "overflow": false
+  }
+}
