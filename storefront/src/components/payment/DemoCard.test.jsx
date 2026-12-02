@@ -97,7 +97,8 @@ describe('DemoCard', () => {
     const at = (el) => [el.getAttribute('x'), el.getAttribute('y')].join(',');
     expect(at(front.querySelector('[data-part="number"]'))).toBe('18,116');
     expect(at(front.querySelector('[data-part="holder"]'))).toBe('18,160');
-    expect(at(front.querySelector('[data-part="expiry"]'))).toBe('130,160');
+    expect(at(front.querySelector('[data-part="expiry"]'))).toBe('210,160');
+    expect(at(front.querySelector('[data-part="label-expiry"]'))).toBe('210,146');
     const chip = front.querySelector('[data-part="chip"] rect');
     expect(['x', 'y', 'width', 'height', 'fill'].map((a) => chip.getAttribute(a))).toEqual(['18', '44', '38', '28', 'var(--ae-card-chip)']);
     const stripe = back.querySelector('[data-testid="magnetic-stripe"]');
@@ -157,10 +158,18 @@ describe('DemoCard', () => {
     expect(art(compact)).toEqual(art(full));
   });
 
-  it('a long holder name is fitted into the space before VALID THRU', () => {
+  it('a long holder name is squeezed, and the expiry sits clear of the name and right of the band lines', () => {
     const holder = dom(<DemoCard {...CARD} holder="MUHAMMAD ABDULLAH KHAN" />).querySelector('[data-part="holder"]');
     expect([holder.getAttribute('textLength'), holder.getAttribute('lengthAdjust')]).toEqual(['104', 'spacingAndGlyphs']);
     expect(dom(<DemoCard {...CARD} />).querySelector('[data-part="holder"]').hasAttribute('textLength')).toBe(false);
+    const front = dom(<DemoCard {...CARD} />).querySelector('[data-face-art="front"]');
+    const expiryX = Number(front.querySelector('[data-part="expiry"]').getAttribute('x'));
+    // A squeezed name ends by x 18 + 104 = 122: the gap to the expiry is clear (was 8 units at x 130).
+    expect(expiryX - (18 + 104)).toBeGreaterThanOrEqual(80);
+    // The thin white line's right edge at the label's top (y about 140) is 265 - 80 * 140 / 189 = 205.7: the label starts right of it.
+    const [, [topRight]] = front.querySelector('[data-strip="white"]').getAttribute('points').split(' ').map((p) => p.split(',').map(Number));
+    expect(expiryX).toBeGreaterThan(topRight - 80 * (140 / 189));
+    expect(expiryX + 64).toBeLessThan(300 - 18);                                   // "VALID THRU" stays inside the card margin
   });
 
   it('flips on click and announces the side to screen readers', () => {

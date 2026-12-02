@@ -34,6 +34,7 @@ const BACK = {
   band: [[246, 0], [288, 0], [208, 189], [166, 189]],
   green: [[236, 0], [242, 0], [162, 189], [156, 189]],
 };
+const EXPIRY_X = 210;   // "VALID THRU" and the expiry (moved from the mock-up's 130 for a clear gap after the name)
 const SHIELD_FRONT = 'M242 38 L292 54 L292 108 Q292 144 242 166 Q192 144 192 108 L192 54 Z';
 const SHIELD_BACK = 'M60 68 L110 84 L110 138 Q110 174 60 196 Q10 174 10 138 L10 84 Z';
 
@@ -92,7 +93,9 @@ function StateLabels({ labels, x, y }) {
 }
 
 function Front({ number, holder, expiry, look, labels, clip }) {
-  // The holder name sits at x 18 and "VALID THRU" at x 130 (mock-up): a name longer than the space is compressed to fit.
+  // The holder name sits at x 18; a name longer than 14 characters is compressed to 104 units (ends by x 122).
+  // "VALID THRU" and the expiry sit at x 210 (card-name-gap, owner): the band and its lines cover about x 138-206 at that
+  // height, so x 210 is the nearest dark space right of the thin white line, with a clear gap after any name.
   const long = holder.length > 14;
   return (
     <svg viewBox="0 0 300 189" className="absolute inset-0 h-full w-full" aria-hidden="true" focusable="false" data-face-art="front">
@@ -121,8 +124,8 @@ function Front({ number, holder, expiry, look, labels, clip }) {
       <text data-part="label-holder" x="18" y="146" fill={V('card-soft-white')} fillOpacity="0.8" style={SMALL}>CARD HOLDER</text>
       <text data-part="holder" x="18" y="160" fill={V('card-soft-white')} style={{ ...SANS, fontSize: 11, fontWeight: 500, letterSpacing: 1 }}
         {...(long ? { textLength: 104, lengthAdjust: 'spacingAndGlyphs' } : {})}>{holder}</text>
-      <text data-part="label-expiry" x="130" y="146" fill={V('card-soft-white')} fillOpacity="0.8" style={SMALL}>VALID THRU</text>
-      <text data-part="expiry" x="130" y="160" fill={V('card-soft-white')} style={{ ...SANS, fontSize: 11, fontWeight: 500 }}>{expiry}</text>
+      <text data-part="label-expiry" x={EXPIRY_X} y="146" fill={V('card-soft-white')} fillOpacity="0.8" style={SMALL}>VALID THRU</text>
+      <text data-part="expiry" x={EXPIRY_X} y="160" fill={V('card-soft-white')} style={{ ...SANS, fontSize: 11, fontWeight: 500 }}>{expiry}</text>
     </svg>
   );
 }
