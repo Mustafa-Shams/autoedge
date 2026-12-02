@@ -1,0 +1,100 @@
+{
+  "staff-vehicle-form.1280": {
+    "value": "1HGBH41JXMN1",
+    "invalid": null,
+    "counter": "Characters entered: 12/17",
+    "text": "MAKE\nMODEL\nYEAR\nCOLOUR\nFUEL TYPE\nSelect...\nPetrol\nDiesel\nElectric\nHybrid\nTRANSMISSION\nSelect...\nAutomatic\nManual\nBODY TYPE\nSelect...\nSedan\nSUV\nTruck\nHatchback\nCoupe\nConvertible\nWagon\nVan\nCONDITION\nNew\nUsed\nCertified\nMILEAGE (KM)\nVIN (optional)\nCharacters entered:\n12/17\n\n17 characters, from the chassis plate or registration book.\n\nPRICE (USD)\nSTATUS",
+    "width": 266,
+    "overflow": false
+  },
+  "staff-vehicle-form-error.1280": {
+    "value": "1HGBH41IXMN109186",
+    "invalid": "true",
+    "counter": "Characters entered: 17/17",
+    "text": "MAKE\nMODEL\nYEAR\nCOLOUR\nFUEL TYPE\nSelect...\nPetrol\nDiesel\nElectric\nHybrid\nTRANSMISSION\nSelect...\nAutomatic\nManual\nBODY TYPE\nSelect...\nSedan\nSUV\nTruck\nHatchback\nCoupe\nConvertible\nWagon\nVan\nCONDITION\nNew\nUsed\nCertified\nMILEAGE (KM)\nVIN (optional)\nCharacters entered:\n17/17\n\nError:\nVIN must be 17 characters: letters and numbers only (no I, O or Q).\n\nPRICE (USD)\nSTATUS",
+    "width": 266,
+    "overflow": false
+  },
+  "staff-vehicle-form-duplicate.1280": {
+    "value": "JTDKN3DU0A0123456",
+    "invalid": "true",
+    "counter": "Characters entered: 17/17",
+    "text": "MAKE\nMODEL\nYEAR\nCOLOUR\nFUEL TYPE\nSelect...\nPetrol\nDiesel\nElectric\nHybrid\nTRANSMISSION\nSelect...\nAutomatic\nManual\nBODY TYPE\nSelect...\nSedan\nSUV\nTruck\nHatchback\nCoupe\nConvertible\nWagon\nVan\nCONDITION\nNew\nUsed\nCertified\nMILEAGE (KM)\nVIN (optional)\nCharacters entered:\n17/17\n\nError:\nThis VIN is already in our system (listing #2). Check the VIN, or update the existing record.\n\nPRICE (USD)\nSTATUS",
+    "width": 266,
+    "overflow": false
+  },
+  "staff-trade-in-review.1280": null,
+  "staff-vehicle-form.390": {
+    "value": "1HGBH41JXMN1",
+    "invalid": null,
+    "counter": "Characters entered: 12/17",
+    "text": "MAKE\nMODEL\nYEAR\nCOLOUR\nFUEL TYPE\nSelect...\nPetrol\nDiesel\nElectric\nHybrid\nTRANSMISSION\nSelect...\nAutomatic\nManual\nBODY TYPE\nSelect...\nSedan\nSUV\nTruck\nHatchback\nCoupe\nConvertible\nWagon\nVan\nCONDITION\nNew\nUsed\nCertified\nMILEAGE (KM)\nVIN (optional)\nCharacters entered:\n12/17\n\n17 characters, from the chassis plate or registration book.\n\nPRICE (USD)\nSTATUS",
+    "width": 316,
+    "overflow": false
+  },
+  "staff-vehicle-form-error.390": {
+    "value": "1HGBH41IXMN109186",
+    "invalid": "true",
+    "counter": "Characters entered: 17/17",
+    "text": "MAKE\nMODEL\nYEAR\nCOLOUR\nFUEL TYPE\nSelect...\nPetrol\nDiesel\nElectric\nHybrid\nTRANSMISSION\nSelect...\nAutomatic\nManual\nBODY TYPE\nSelect...\nSedan\nSUV\nTruck\nHatchback\nCoupe\nConvertible\nWagon\nVan\nCONDITION\nNew\nUsed\nCertified\nMILEAGE (KM)\nVIN (optional)\nCharacters entered:\n17/17\n\nError:\nVIN must be 17 characters: letters and numbers only (no I, O or Q).\n\nPRICE (USD)\nSTATUS",
+    "width": 316,
+    "overflow": false
+  },
+  "staff-vehicle-form-duplicate.390": {
+    "value": "JTDKN3DU0A0123456",
+    "invalid": "true",
+    "counter": "Characters entered: 17/17",
+    "text": "MAKE\nMODEL\nYEAR\nCOLOUR\nFUEL TYPE\nSelect...\nPetrol\nDiesel\nElectric\nHybrid\nTRANSMISSION\nSelect...\nAutomatic\nManual\nBODY TYPE\nSelect...\nSedan\nSUV\nTruck\nHatchback\nCoupe\nConvertible\nWagon\nVan\nCONDITION\nNew\nUsed\nCertified\nMILEAGE (KM)\nVIN (optional)\nCharacters entered:\n17/17\n\nError:\nThis VIN is already in our system (listing #2). Check the VIN, or update the existing record.\n\nPRICE (USD)\nSTATUS",
+    "width": 316,
+    "overflow": false
+  },
+  "staff-trade-in-review.390": null,
+  "store-trade-in-form.1280": {
+    "value": "JTDKN3DU0A01",
+    "invalid": null,
+    "counter": "Characters entered: 12/17",
+    "text": "MAKE *\nMODEL *\nYEAR *\nMILEAGE (KM) *\nVIN *\nCharacters entered:\n12/17\n\nFind it in your registration book, or on the corner of the dashboard, seen through the windscreen.\n\nCOLOUR (optional)\nCONDITION *\nSelect condition\nExcellent\nGood\nFair\nPoor\nDESCRIPTION (optional)\nEXPECTED PRICE (optional)",
+    "width": 774,
+    "overflow": false
+  },
+  "store-trade-in-error.1280": {
+    "value": "JTDKN3DU0A012345Q",
+    "invalid": "true",
+    "counter": "Characters entered: 17/17",
+    "text": "MAKE *\nMODEL *\nYEAR *\nMILEAGE (KM) *\nVIN *\nCharacters entered:\n17/17\n\nError:\nVIN must be 17 characters: letters and numbers only (no I, O or Q).\n\nCOLOUR (optional)\nCONDITION *\nSelect condition\nExcellent\nGood\nFair\nPoor\nDESCRIPTION (optional)\nEXPECTED PRICE (optional)",
+    "width": 774,
+    "overflow": false
+  },
+  "store-garage-vin.1280": {
+    "value": "1HGBH41JXMN109186",
+    "invalid": null,
+    "counter": "Characters entered: 17/17",
+    "text": "MAKE *\nMODEL *\nYEAR *\nCOLOUR (optional)\nPLATE NUMBER (optional)\nVIN (optional)\nCharacters entered:\n17/17\n\nFind it in your registration book, or on the corner of the dashboard, seen through the windscreen.",
+    "width": 254,
+    "overflow": false
+  },
+  "store-trade-in-form.390": {
+    "value": "JTDKN3DU0A01",
+    "invalid": null,
+    "counter": "Characters entered: 12/17",
+    "text": "MAKE *\nMODEL *\nYEAR *\nMILEAGE (KM) *\nVIN *\nCharacters entered:\n12/17\n\nFind it in your registration book, or on the corner of the dashboard, seen through the windscreen.\n\nCOLOUR (optional)\nCONDITION *\nSelect condition\nExcellent\nGood\nFair\nPoor\nDESCRIPTION (optional)\nEXPECTED PRICE (optional)",
+    "width": 308,
+    "overflow": false
+  },
+  "store-trade-in-error.390": {
+    "value": "JTDKN3DU0A012345Q",
+    "invalid": "true",
+    "counter": "Characters entered: 17/17",
+    "text": "MAKE *\nMODEL *\nYEAR *\nMILEAGE (KM) *\nVIN *\nCharacters entered:\n17/17\n\nError:\nVIN must be 17 characters: letters and numbers only (no I, O or Q).\n\nCOLOUR (optional)\nCONDITION *\nSelect condition\nExcellent\nGood\nFair\nPoor\nDESCRIPTION (optional)\nEXPECTED PRICE (optional)",
+    "width": 308,
+    "overflow": false
+  },
+  "store-garage-vin.390": {
+    "value": "1HGBH41JXMN109186",
+    "invalid": null,
+    "counter": "Characters entered: 17/17",
+    "text": "MAKE *\nMODEL *\nYEAR *\nCOLOUR (optional)\nPLATE NUMBER (optional)\nVIN (optional)\nCharacters entered:\n17/17\n\nFind it in your registration book, or on the corner of the dashboard, seen through the windscreen.",
+    "width": 350,
+    "overflow": false
+  }
+}
