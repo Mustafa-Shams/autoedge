@@ -17,7 +17,17 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (bank statement and double-submit tests on `bank-statement-tests`, not merged)
+## Current state — December 2, 2026 (card styling on `card-styling`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `card-styling` | From `main` 449b1a5. Not pushed, not merged, nothing deployed, no migration. Kit `DemoCard` restyled (front and back): dark night base, red band at the buttons' 30° slant with thin green and white lines, faint shield and ring watermark (inline SVG, colours from tokens), states active / frozen (slate, grey band, Frozen label) / expired (muted, Expired label). New tokens: `card-chip`, `card-chip-dark`, `card-magstripe`, `card-soft-white`, `card-slate`, `card-slate-2` (synced to both apps and the email theme). |
+| Tests | Backend pytest 408 passed; Vitest storefront 137, staff 91 (each in Asia/Karachi and UTC); colour guard passes; `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/card-styling/` (before/after, README, checks.json: AA contrast and band clearance measured in Chrome). |
+
+## Previous state — December 2, 2026 (bank statement and double-submit tests on `bank-statement-tests`, merged)
 
 Resume here first.
 
