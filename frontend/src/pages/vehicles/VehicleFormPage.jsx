@@ -14,15 +14,17 @@ import {
   X,
   AlertTriangle,
   Eye,
-  Upload,
 } from "lucide-react";
 import { vehiclesApi } from "../../api/vehiclesApi";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import BackButton from "../../components/common/BackButton";
 import PageHeader from "../../components/common/PageHeader";
 import PhotoPreview from "../../components/vehicles/PhotoPreview";
+import { UploadList, UploadPhotosButton, VehicleFormActions } from "../../components/vehicles/PhotoUploads";
+import useLeaveWarning from "../../hooks/useLeaveWarning";
+import { MAX_ADDITIONAL, NO_PLACE, freeSlots, placeUploaded, planUploads, progressText, runUploads, summaryMessage } from "../../utils/photoUploads";
 import { newCarMileageCheck } from "../../utils/vehicleRules";
-import { Alert, CarImage, SlantButton, Spinner, VinInput } from "../../ui/kit";
+import { Alert, CarImage, VinInput } from "../../ui/kit";
 import { VIN_MESSAGE, isValidVin } from "../../utils/vin";
 
 const CONDITION_TYPES = ["New", "Used", "Certified"];
@@ -31,10 +33,7 @@ const TRANSMISSIONS = ["Automatic", "Manual"];
 const BODY_TYPES = ["Sedan", "SUV", "Truck", "Hatchback", "Coupe", "Convertible", "Wagon", "Van"];
 const DRIVETRAINS = ["FWD", "RWD", "AWD", "4WD"];
 
-const MAX_ADDITIONAL = 8;
-// Image pipeline (docs/IMAGE_PIPELINE.md): the server re-checks everything; these only give quick feedback.
-const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
-const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+// Photo places, types and sizes: src/utils/photoUploads.js (the server re-checks everything, docs/IMAGE_PIPELINE.md).
 
 function isValidUrl(str) {
   return /^https?:\/\/.+/i.test(str?.trim());
@@ -59,7 +58,11 @@ export default function VehicleFormPage() {
   const newUrlRef = useRef(null);
   const fileRef = useRef(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadItems, setUploadItems] = useState([]);       // one row per picked file (staff-multi-upload)
   const [uploadMessage, setUploadMessage] = useState(null); // { tone, text }
+  const uploadSeq = useRef(0);
+  const imagesRef = useRef([]);   // latest additional photos, read after an await
+  const saveErrorRef = useRef(null);
   const [previewIndex, setPreviewIndex] = useState(0); // 0 = main photo, then the additional photos in order
 
   const { data: existing, isLoading } = useQuery({
@@ -77,6 +80,8 @@ export default function VehicleFormPage() {
   const shownIndex = Math.min(previewIndex, Math.max(photoList.length - 1, 0));
   const vehicleName = [watchedYear, watchedMake, watchedModel].filter((part) => part && !Number.isNaN(part)).join(" ") || "This car";
   const photosFull = Boolean(mainUrl) && imageUrls.length >= MAX_ADDITIONAL;
+  useEffect(() => { imagesRef.current = imageUrls; }, [imageUrls]);
+  const confirmLeave = useLeaveWarning(uploading);
 
   // Populate form + images when existing data loads
   useEffect(() => {
@@ -103,6 +108,16 @@ export default function VehicleFormPage() {
     mutationFn: (data) =>
       isEdit ? vehiclesApi.update(id, data) : vehiclesApi.create(data),
   });
+
+  const saveErrorShown = Boolean((mutation.isError && !vinError) || imageSaveError);
+
+  // The save error sits at the bottom of a long form: bring it into view (and focus) when it appears.
+  useEffect(() => {
+    if (!saveErrorShown || !saveErrorRef.current) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    saveErrorRef.current.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    saveErrorRef.current.focus?.({ preventScroll: true });
+  }, [saveErrorShown, imageSaveError, mutation.error]);
 
   // ── Image helpers ──────────────────────────────────────────────────
 
@@ -133,39 +148,67 @@ export default function VehicleFormPage() {
     setNewImageUrl("");
   }
 
-  // Upload one photo: the server checks it, removes location data and stores it; it joins the list here and is
-  // published only when the vehicle is saved.
-  async function uploadPhoto(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    setUploadMessage(null);
-    if (file.size > PHOTO_MAX_BYTES) {
-      setUploadMessage({ tone: "error", text: "This photo is larger than 10 MB. Export it smaller (for example as a JPEG) and try again." });
-      return;
-    }
+  // Upload several photos (staff-multi-upload): the server checks each one, removes location data and stores it.
+  // They join the list here, after the existing photos and in the order picked, and are published only when the
+  // vehicle is saved. Two are sent at a time; one failure does not stop the others.
+  function patchUpload(id, patch) {
+    setUploadItems((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  }
+
+  async function sendUploads(queue, { skipped = 0, failedBefore = 0 } = {}) {
     setUploading(true);
+    const results = new Map();
+    let failed = failedBefore;
     try {
-      const result = await vehiclesApi.uploadPhoto(file);
-      if (!getValues("main_image_url")?.trim()) {
-        setValue("main_image_url", result.url, { shouldDirty: true });
-        setPreviewIndex(0);
-      } else {
-        setImageUrls((list) => [...list, { image_url: result.url, sort_order: list.length + 1 }]);
-        setPreviewIndex(imageUrls.length + 1);
-      }
-      setUploadMessage(result.warning
-        ? { tone: "warning", text: result.warning }
-        : { tone: "success", text: "Photo uploaded. Check the preview, then save the vehicle to publish it." });
-    } catch (err) {
-      const detail = err?.response?.data?.detail;
-      const text = err?.response?.status === 503
-        ? "Image upload is not configured. You can still save the rest of this form; existing photos stay as they are."
-        : (typeof detail === "string" ? detail : "The photo could not be uploaded. Please try again.");
-      setUploadMessage({ tone: "error", text });
+      await runUploads(queue, (item) => vehiclesApi.uploadPhoto(item.file), (itemId, patch) => {
+        if (patch.status === "done") results.set(itemId, patch);
+        if (patch.status === "failed") failed += 1;
+        patchUpload(itemId, patch);
+      });
+      // Place them in the order picked, not the order they finished.
+      const done = queue.filter((item) => results.has(item.id));
+      const before = { mainUrl: getValues("main_image_url")?.trim() || "", images: imagesRef.current };
+      const placed = placeUploaded(before, done.map((item) => results.get(item.id).url));
+      const added = (placed.mainUrl !== before.mainUrl ? 1 : 0) + placed.images.length - before.images.length;
+      // Places can fill up while uploads run (a URL typed in by hand): those photos are not added.
+      done.slice(added).forEach((item) => { patchUpload(item.id, { status: "failed", reason: NO_PLACE }); failed += 1; });
+      if (placed.mainUrl !== before.mainUrl) setValue("main_image_url", placed.mainUrl, { shouldDirty: true });
+      if (placed.images.length !== before.images.length) setImageUrls(placed.images);
+      if (added) setPreviewIndex(before.mainUrl ? before.images.length + 1 : 0);
+      const warnings = done.slice(0, added).map((item) => results.get(item.id).warning).filter(Boolean);
+      setUploadMessage(summaryMessage({ added, failed, skipped, warnings }));
     } finally {
       setUploading(false);
     }
+  }
+
+  function pickPhotos(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!files.length || uploading) return;
+    setUploadMessage(null);
+    const slots = freeSlots({ mainUrl: getValues("main_image_url"), additionalCount: imagesRef.current.length });
+    const { items, skipped } = planUploads(files, slots, () => (uploadSeq.current += 1));
+    setUploadItems(items);
+    const queue = items.filter((item) => item.status === "waiting");
+    const failedBefore = items.length - queue.length;
+    if (!queue.length) {
+      setUploadMessage(summaryMessage({ added: 0, failed: failedBefore, skipped }));
+      return;
+    }
+    sendUploads(queue, { skipped, failedBefore });
+  }
+
+  function retryUpload(itemId) {
+    const item = uploadItems.find((entry) => entry.id === itemId);
+    if (!item || uploading) return;
+    if (freeSlots({ mainUrl: getValues("main_image_url"), additionalCount: imagesRef.current.length }) < 1) {
+      patchUpload(itemId, { reason: NO_PLACE });
+      return;
+    }
+    setUploadMessage(null);
+    patchUpload(itemId, { status: "waiting", reason: null });
+    sendUploads([item]);
   }
 
   function removeImageUrl(index) {
@@ -235,6 +278,7 @@ export default function VehicleFormPage() {
   // ── Submit ─────────────────────────────────────────────────────────
 
   async function onSubmit(data) {
+    if (uploading) return; // the buttons are disabled too: nothing is saved while photos are still uploading
     setSaving(true);
     setImageSaveError("");
     setVinError("");
@@ -322,7 +366,8 @@ export default function VehicleFormPage() {
   return (
 
       <div className="max-w-4xl">
-        <PageHeader back={<BackButton fallback={isEdit ? `/vehicles/${id}` : "/vehicles"} label="Back" className="mb-2" />}
+        <PageHeader back={<BackButton fallback={isEdit ? `/vehicles/${id}` : "/vehicles"} label="Back" className="mb-2"
+          onClick={uploading ? () => { if (confirmLeave()) navigate(-1); } : undefined} />}
           eyebrow="Inventory" title={isEdit ? "Edit Vehicle" : "Add New Vehicle"} />
 
         {/* Form */}
@@ -446,22 +491,20 @@ export default function VehicleFormPage() {
             <h2 className="ae-display mb-2 text-xl uppercase text-ink">Images</h2>
             <p className="mb-4 text-sm text-ink-muted">
               Upload landscape JPEG, PNG or WebP photos (4:3 to 2:1; the site shows them 16:9), at least 1280 pixels wide (1600 or more looks
-              sharper), up to 10 MB. The first photo is the main photo. Location data is removed automatically.
+              sharper), up to 10 MB each. You can pick several at once; they are added in the order you pick them, and the first
+              photo is the main photo. Location data is removed automatically.
             </p>
 
             <div className="mb-4 flex flex-wrap items-center gap-3">
-              <input ref={fileRef} id="vehicle-photo-upload" type="file" accept={PHOTO_TYPES} className="sr-only"
-                onChange={uploadPhoto} disabled={uploading || photosFull} />
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading || photosFull}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-ae-sm bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45">
-                {uploading ? <Spinner /> : <Upload aria-hidden="true" className="h-4 w-4" />}
-                {uploading ? "Checking and uploading…" : "Upload photo"}
-              </button>
+              <UploadPhotosButton inputRef={fileRef} onPick={pickPhotos} uploading={uploading} full={photosFull} />
               <p className="min-w-0 flex-1 basis-60 text-sm text-ink-muted">
                 Best: 16:9 landscape, car centred and filling about 65 to 70 percent of the width with empty space around it.
               </p>
               {photosFull && <span className="text-sm text-ink-muted">All {MAX_ADDITIONAL + 1} photo places are used.</span>}
             </div>
+            {/* Progress for screen readers; the list below shows the same per file. */}
+            <p id="vehicle-photo-upload-status" aria-live="polite" className="sr-only">{uploading ? progressText(uploadItems) : ""}</p>
+            <UploadList items={uploadItems} onRetry={retryUpload} retryDisabled={uploading} />
             {uploadMessage && (
               <Alert tone={uploadMessage.tone} className="mb-4" role={uploadMessage.tone === "error" ? "alert" : "status"}>
                 {uploadMessage.text}
@@ -657,18 +700,14 @@ export default function VehicleFormPage() {
           </Field>
 
           {/* Error messages */}
-          {((mutation.isError && !vinError) || imageSaveError) && (
-            <Alert tone="error">
+          {saveErrorShown && (
+            <Alert tone="error" ref={saveErrorRef} tabIndex={-1} data-testid="save-error">
               {imageSaveError || (typeof mutation.error?.response?.data?.detail === "string" ? mutation.error.response.data.detail : "") || "An error occurred."}
             </Alert>
           )}
 
-          <div className="flex flex-col-reverse gap-4 border-t border-line pt-6 sm:flex-row sm:justify-end">
-            <SlantButton variant="outline" arrow={false} onClick={() => navigate(isEdit ? `/vehicles/${id}` : "/vehicles")} className="justify-center">Cancel</SlantButton>
-            <SlantButton type="submit" loading={saving || mutation.isPending} loadingLabel="Saving..." className="justify-center">
-              {isEdit ? "Update Vehicle" : "Add Vehicle"}
-            </SlantButton>
-          </div>
+          <VehicleFormActions isEdit={isEdit} saving={saving || mutation.isPending} uploading={uploading}
+            onCancel={() => navigate(isEdit ? `/vehicles/${id}` : "/vehicles")} />
         </form>
       </div>
 
