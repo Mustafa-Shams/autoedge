@@ -3,6 +3,8 @@ from decimal import Decimal
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.core.vin import OptionalVin
+
 # Owner decision 2026-12-01: a NEW car has delivery mileage only.
 NEW_CAR_MAX_KM = 100
 NEW_CAR_MILEAGE_MESSAGE = (f"A new car must have under {NEW_CAR_MAX_KM} km. Lower the mileage, or set the condition "
@@ -30,6 +32,7 @@ class VehicleBase(BaseModel):
 
 
 class VehicleCreate(VehicleBase):
+    vin_number: OptionalVin = None  # optional on a listing; normalised and checked (app/core/vin.py)
     # Storefront fields
     stock_quantity: int = Field(1, ge=0)
     description: Optional[str] = None
@@ -57,7 +60,7 @@ class VehicleUpdate(BaseModel):
     body_type: Optional[str] = None
     condition_type: Optional[str] = None
     mileage_km: Optional[int] = None
-    vin_number: Optional[str] = None
+    vin_number: OptionalVin = None
     price: Optional[Decimal] = None
     status: Optional[str] = None
     notes: Optional[str] = None

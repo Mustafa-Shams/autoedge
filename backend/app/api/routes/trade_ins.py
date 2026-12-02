@@ -22,6 +22,7 @@ from app.models.customer import Customer
 from app.models.vehicle import Vehicle
 from app.services.notify_service import notify
 from app.services.customer_events import notify_event
+from app.services.vin_service import find_vin_holder
 
 router = APIRouter(tags=["staff-trade-ins"])
 
@@ -75,6 +76,7 @@ def _to_staff_response(t: TradeInRequest, customer: Customer = None) -> dict:
         "mileage_km": t.mileage_km,
         "color": t.color,
         "condition_rating": t.condition_rating,
+        "vin": t.vin,
         "description": t.description,
         "expected_price": float(t.expected_price) if t.expected_price else None,
         "indicative_low": float(t.indicative_low) if t.indicative_low else None,
@@ -149,7 +151,12 @@ async def get_trade_in_detail(
         raise HTTPException(status_code=404, detail="Trade-in request not found.")
 
     customer = db.query(Customer).filter(Customer.customer_id == trade_in.customer_id).first()
-    return _to_staff_response(trade_in, customer)
+    result = _to_staff_response(trade_in, customer)
+    # A customer's VIN that is already in our system is never blocked; staff review it here.
+    holder = find_vin_holder(db, trade_in.vin, exclude_trade=trade_in.trade_in_id) if trade_in.vin else None
+    result["vin_review"] = (f"This VIN is already in our system ({holder}). Check it with the customer before you "
+                            "make an offer.") if holder else None
+    return result
 
 
 @router.post("/trade-ins/{trade_in_id}/acquisition")

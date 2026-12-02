@@ -12,7 +12,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
@@ -26,6 +26,7 @@ from app.services.trade_acquisition import draft_details
 from app.models.customer_account import CustomerAccount
 from app.models.trade_in_request import TradeInRequest, TradeInImage
 from app.models.vehicle import Vehicle
+from app.core.vin import Vin
 
 router = APIRouter(prefix="/store/trade-ins", tags=["store-trade-ins"])
 
@@ -41,6 +42,7 @@ class TradeInCreate(BaseModel):
     mileage_km: int
     color: Optional[str] = None
     condition_rating: str
+    vin: Vin = Field(None, validate_default=True)  # missing gets the VIN message; required; normalised and checked (app/core/vin.py). Never blocked as a duplicate: staff review it.
     description: Optional[str] = None
     expected_price: Optional[float] = None
     image_urls: List[str]
@@ -162,6 +164,7 @@ def _to_response(t: TradeInRequest) -> dict:
         "mileage_km": t.mileage_km,
         "color": t.color,
         "condition_rating": t.condition_rating,
+        "vin": t.vin,  # the customer's own request only; never on public pages
         "description": t.description,
         "expected_price": float(t.expected_price) if t.expected_price else None,
         "indicative_low": float(t.indicative_low) if t.indicative_low else None,
@@ -211,6 +214,7 @@ async def create_trade_in(
         mileage_km=body.mileage_km,
         color=body.color.strip() if body.color else None,
         condition_rating=body.condition_rating,
+        vin=body.vin,
         description=body.description.strip() if body.description else None,
         expected_price=Decimal(str(body.expected_price)) if body.expected_price else None,
         indicative_low=low,

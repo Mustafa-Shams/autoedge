@@ -10,6 +10,9 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, ConfigDict
+
+from app.core.vin import OptionalVin, normalise_vin
+from app.services.vin_service import ensure_legacy_vin_fixed
 from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
@@ -32,7 +35,7 @@ class GarageCarCreate(BaseModel):
     year: int = Field(..., ge=1900, le=2030)
     color: Optional[str] = Field(None, max_length=40)
     plate_number: Optional[str] = Field(None, max_length=20)
-    vin_number: Optional[str] = Field(None, max_length=30)
+    vin_number: OptionalVin = None  # optional; normalised and checked (app/core/vin.py)
 
 
 class GarageCarUpdate(BaseModel):
@@ -41,7 +44,7 @@ class GarageCarUpdate(BaseModel):
     year: Optional[int] = Field(None, ge=1900, le=2030)
     color: Optional[str] = Field(None, max_length=40)
     plate_number: Optional[str] = Field(None, max_length=20)
-    vin_number: Optional[str] = Field(None, max_length=30)
+    vin_number: OptionalVin = None
 
 
 class GarageCarResponse(BaseModel):
@@ -110,7 +113,7 @@ async def add_garage_car(
         year=data.year,
         color=data.color.strip() if data.color else None,
         plate_number=data.plate_number.strip() if data.plate_number else None,
-        vin_number=data.vin_number.strip() if data.vin_number else None,
+        vin_number=data.vin_number,  # already normalised, or None
     )
     db.add(car)
     db.commit()
@@ -141,9 +144,13 @@ async def update_garage_car(
     if in_showroom_custody(db, car):
         raise HTTPException(409, "This vehicle has been traded in")
     if car.source_sale_id and car.vin_number and "vin_number" in update_data:
-        if (update_data["vin_number"] or "").strip().upper() != car.vin_number.upper():
+        if (update_data["vin_number"] or "") != normalise_vin(car.vin_number):
             raise HTTPException(409, "The VIN recorded at handover cannot be changed")
         update_data.pop("vin_number")
+    try:
+        ensure_legacy_vin_fixed(car.vin_number, "vin_number" in update_data)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     for field, value in update_data.items():
         if isinstance(value, str):
             value = value.strip()

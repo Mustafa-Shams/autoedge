@@ -15,6 +15,8 @@ from app.models.stock_movement import StockMovement
 from app.models.vehicle import Vehicle
 from app.models.vehicle_image import VehicleImage
 from app.core.showroom_time import showroom_datetime
+from app.core.vin import Vin, validate_vin
+from app.services.vin_service import ensure_vin_free
 
 Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 PositiveMoney = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
@@ -39,7 +41,7 @@ class InspectionTerms(BaseModel):
 class Intake(BaseModel):
     action: Literal["intake"]
     version: int
-    vin: str
+    vin: Vin = Field(None, validate_default=True)  # missing gets the VIN message; normalised and checked (app/core/vin.py)
     ownership_reference: Reference
     odometer_km: int = Field(ge=0, le=9999999)
     ownership_verified: Literal[True]
@@ -156,9 +158,7 @@ def apply_staff_action(db, trade, user, body):
         a.inspected_value, a.findings = body.value, body.findings
         a.excess_amount, a.excess_terms, a.terms_by = body.excess, body.settlement, user.user_id
     elif isinstance(body, Intake):
-        vin = body.vin.strip().upper()
-        if not re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", vin):
-            raise ValueError("Enter the VIN verified on the trade-in")
+        vin = validate_vin(body.vin)
         if not a.terms_version or a.approved_version != body.version or a.terms_version != body.version:
             raise ValueError("The customer must approve the current inspection terms before intake")
         if a.intake_at and a.vin != vin:
@@ -167,7 +167,7 @@ def apply_staff_action(db, trade, user, body):
             raise ValueError("The verified intake record already exists")
         if not a.intake_at:
             garage_cars = db.query(CustomerVehicle.cv_id).filter(
-                func.upper(func.trim(CustomerVehicle.vin_number)) == vin,
+                func.upper(func.regexp_replace(func.coalesce(CustomerVehicle.vin_number, ""), "[[:space:]-]", "", "g")) == vin,
             ).order_by(CustomerVehicle.cv_id).with_for_update().all()
             if garage_cars and db.query(ServiceBooking.booking_id).filter(
                 ServiceBooking.cv_id.in_([row.cv_id for row in garage_cars]),
@@ -177,6 +177,7 @@ def apply_staff_action(db, trade, user, body):
             previous = db.query(InventoryUnit).filter_by(vin=vin, superseded_by_trade=None).with_for_update().one_or_none()
             if previous and not db.query(Deal).filter_by(unit_id=previous.unit_id, stage="Collected").first():
                 raise ValueError("This VIN is already in showroom inventory")
+            ensure_vin_free(db, vin, exclude_trade=trade.trade_in_id)  # also a listing's VIN or another held trade-in
             a.vin, a.intake_at, a.intake_by = vin, utcnow(), user.user_id
         if not a.checked_at:
             a.ownership_reference, a.odometer_km = body.ownership_reference, body.odometer_km

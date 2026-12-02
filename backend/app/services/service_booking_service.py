@@ -30,6 +30,7 @@ from app.models.user import User
 from app.services import bank_service
 from app.services.notify_service import notify
 from app.core.showroom_time import showroom_date, showroom_time
+from app.core.vin import normalise_vin
 
 
 class ServiceBookingError(Exception):
@@ -44,7 +45,7 @@ def in_showroom_custody(db, car):
     if not car.vin_number:
         return False
     return db.query(TradeAcquisition.trade_in_id).filter(
-        TradeAcquisition.vin == car.vin_number.strip().upper(),
+        TradeAcquisition.vin == normalise_vin(car.vin_number),
         TradeAcquisition.intake_at >= car.created_at,
         TradeAcquisition.returned_at.is_(None),
     ).first() is not None

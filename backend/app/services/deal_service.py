@@ -11,6 +11,7 @@ from app.models.commission import Commission
 from app.models.customer_vehicle import CustomerVehicle
 from app.models.vehicle import Vehicle
 from app.models.sales_assistance import SalesAssistance
+from app.core.vin import validate_vin
 
 
 def available_units(db: Session, vehicle_id: int):
@@ -78,9 +79,7 @@ def held_deal(db, reservation_id):
 
 
 def handover(db, sale, staff_id, entered_vin, settlement_reference=None):
-    vin = entered_vin.strip().upper()
-    if not re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", vin):
-        raise ValueError("Enter the 17-character VIN from the car. VINs exclude I, O and Q.")
+    vin = validate_vin(entered_vin)  # the shared rule and message (app/core/vin.py)
     deal = db.query(Deal).filter_by(sale_id=sale.sale_id).with_for_update().one_or_none()
     if deal is None or deal.stage not in ("Awaiting pickup", "Collected"):
         raise ValueError("This sale is not awaiting pickup")

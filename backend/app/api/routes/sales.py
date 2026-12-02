@@ -19,6 +19,7 @@ from app.models.sales_assistance import SalesAssistance
 from app.services.deal_service import handover
 from app.services.purchase_service import cancel_purchase, decline_cancellation
 from app.services.showroom_service import PaymentEvidence, ReturnAgreement, purchase_thread, set_pickup_deadline, verify_payment
+from app.core.vin import Vin
 
 router = APIRouter(prefix="/sales", tags=["sales"])
 
@@ -39,7 +40,7 @@ def sale_details(sale, db, viewer):
 
 
 class HandoverRequest(BaseModel):
-    vin: str
+    vin: Vin = Field(None, validate_default=True)  # missing gets the VIN message; normalised and checked (app/core/vin.py)
     settlement_reference: str | None = Field(default=None, max_length=100)
 
 

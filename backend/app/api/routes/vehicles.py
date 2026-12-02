@@ -32,6 +32,7 @@ from app.models.vehicle_image import VehicleImage
 from app.schemas.vehicle import NEW_CAR_MILEAGE_MESSAGE, new_car_mileage_ok
 from app.services import vehicle_images
 from app.services.vehicle_images import ImageRejected
+from app.services.vin_service import ensure_legacy_vin_fixed, ensure_vin_free
 
 logger = logging.getLogger(__name__)
 
@@ -140,6 +141,10 @@ async def create_new_vehicle(
     _=Depends(MANAGER_SALES),
 ):
     _check_urls([vehicle_in.main_image_url], set())
+    try:
+        ensure_vin_free(db, vehicle_in.vin_number)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return create_vehicle(db, vehicle_in)
 
 
@@ -161,6 +166,14 @@ async def update_vehicle_detail(
         raise HTTPException(status_code=422, detail=NEW_CAR_MILEAGE_MESSAGE)
     if "main_image_url" in changes:
         _check_urls([changes["main_image_url"]], _saved_urls(current))
+    try:  # VIN: an old invalid value must be corrected in this save; a new value must not belong to another car
+        ensure_legacy_vin_fixed(current.vin_number, "vin_number" in changes)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
+        ensure_vin_free(db, changes.get("vin_number"), exclude_vehicle=vehicle_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     v = update_vehicle(db, vehicle_id, vehicle_in, current_user_id=current_user.user_id)
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
