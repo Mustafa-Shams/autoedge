@@ -17,7 +17,18 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (panel art on `panel-art`, not merged)
+## Current state — December 2, 2026 (phase-1 fixes on `phase1-fixes`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `phase1-fixes` | From `main` 8d442c9 (phase1-flows and panel-art merged). Not pushed, not merged, nothing deployed, **no migration**. 1) Demo and reserved addresses (example.com/.org/.net and their subdomains, `.test`, `.invalid`, `.localhost`, `.example`, plus `EMAIL_SUPPRESS_DOMAINS`) are never sent: `email_service.send()` marks the row Skipped, "Demo address, not sent" (the one send path); the staff Email log shows the reason under the status and hides Retry for those rows. 2) Customer times use one formatter, `app/core/showroom_time.py` (zone from `settings.SHOWROOM_TIMEZONE`), e.g. "Dec 5, 2026, 3:30 PM (Karachi time)": test drive requested/confirmed/moved, service booked/confirmed, pickup deadline, trade-in inspection, deal timeline. 3) Staff can change a test drive's time (same slot rules as online; taken slot = 409); the customer gets "Test drive moved". 4) Full page tests for the booking page (jsdom, dev only). |
+| Tests | Backend pytest 392 passed (new `test_phase1_fixes.py` 16); Vitest storefront 117, staff 91 (each in Asia/Karachi and UTC); `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/phase1-fixes/` (before/after, README). |
+| Waiting on the owner | Review and merge. Deploy note: no new variables; new storefront devDependency `jsdom` 30.1.3 (tests only, not in the build). |
+
+## Previous state — December 2, 2026 (panel art on `panel-art`, merged)
 
 Resume here first.
 
