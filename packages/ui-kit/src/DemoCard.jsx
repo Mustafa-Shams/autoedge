@@ -116,10 +116,11 @@ function Front({ number, holder, expiry, look, labels, clip }) {
       </g>
       {labels.length > 0 && <StateLabels labels={labels} x={64} y={50.5} />}
       <text data-part="number" x="18" y="116" fill={V('card-soft-white')} style={{ ...MONO, fontSize: 17, letterSpacing: 2 }}>{number}</text>
-      <text x="18" y="146" fill={V('card-soft-white')} fillOpacity="0.6" style={SMALL}>CARD HOLDER</text>
+      {/* Small labels at 80% (owner, card-styling-v2: raised from the mock-up's 60% for contrast) */}
+      <text data-part="label-holder" x="18" y="146" fill={V('card-soft-white')} fillOpacity="0.8" style={SMALL}>CARD HOLDER</text>
       <text data-part="holder" x="18" y="160" fill={V('card-soft-white')} style={{ ...SANS, fontSize: 11, fontWeight: 500, letterSpacing: 1 }}
         {...(long ? { textLength: 104, lengthAdjust: 'spacingAndGlyphs' } : {})}>{holder}</text>
-      <text x="130" y="146" fill={V('card-soft-white')} fillOpacity="0.6" style={SMALL}>VALID THRU</text>
+      <text data-part="label-expiry" x="130" y="146" fill={V('card-soft-white')} fillOpacity="0.8" style={SMALL}>VALID THRU</text>
       <text data-part="expiry" x="130" y="160" fill={V('card-soft-white')} style={{ ...SANS, fontSize: 11, fontWeight: 500 }}>{expiry}</text>
     </svg>
   );
@@ -151,7 +152,8 @@ function Back({ cvv, look, labels, clip }) {
       )}
       {labels.length > 0 && <StateLabels labels={labels} x={18} y={134} />}
       <text x="18" y="162" fill={V('card-soft-white')} fillOpacity="0.8" style={SMALL}>DEMO CARD, NO REAL MONEY</text>
-      <text x="18" y="176" fill={V('card-soft-white')} fillOpacity="0.5" style={SMALL}>AUTOEDGE DEMO BANK</text>
+      {/* 65% (owner, card-styling-v2: raised from the mock-up's 50% for contrast) */}
+      <text data-part="back-bank" x="18" y="176" fill={V('card-soft-white')} fillOpacity="0.65" style={SMALL}>AUTOEDGE DEMO BANK</text>
     </svg>
   );
 }

@@ -132,6 +132,23 @@ describe('DemoCard', () => {
     expect(expired.querySelectorAll('[data-label="Expired"]')).toHaveLength(2);
   });
 
+  it('text opacities: labels at 80% and the back bank name at 65% (owner, raised for contrast); the rest as the mock-up', () => {
+    const card = dom(<DemoCard {...CARD} />);
+    const opacity = (part) => card.querySelector(`[data-part="${part}"]`).getAttribute('fill-opacity');
+    expect(opacity('label-holder')).toBe('0.8');                 // "CARD HOLDER", same small style as VALID THRU
+    expect(opacity('label-expiry')).toBe('0.8');                 // "VALID THRU" (was 0.6)
+    expect(opacity('back-bank')).toBe('0.65');                   // back "AUTOEDGE DEMO BANK" (was 0.5)
+    const back = card.querySelector('[data-face-art="back"]');
+    const demo = [...back.querySelectorAll('text')].find((t) => t.textContent === 'DEMO CARD, NO REAL MONEY');
+    expect(demo.getAttribute('fill-opacity')).toBe('0.8');       // unchanged
+    expect(opacity('monogram')).toBe('0.14');                    // unchanged: decorative watermark
+    for (const state of [{ status: 'Frozen' }, { expired: true }]) {  // same style in every state and the compact card
+      const other = dom(<DemoCard {...CARD} {...state} size="compact" />);
+      expect(other.querySelector('[data-part="label-expiry"]').getAttribute('fill-opacity')).toBe('0.8');
+      expect(other.querySelector('[data-part="back-bank"]').getAttribute('fill-opacity')).toBe('0.65');
+    }
+  });
+
   it('compact card in the payment forms uses the same artwork, scaled', () => {
     const full = dom(<DemoCard {...CARD} />);
     const compact = dom(<DemoCard {...CARD} size="compact" />);
