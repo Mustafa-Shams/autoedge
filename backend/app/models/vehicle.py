@@ -17,7 +17,7 @@ class Vehicle(Base):
     body_type = Column(String(20))
     condition_type = Column(String(15), nullable=False, default="New")
     mileage_km = Column(Integer, nullable=False, default=0)
-    vin_number = Column(String(30), unique=True)
+    vin_number = Column(String(17), unique=True)  # optional on a listing; rules in app/core/vin.py (migration 0019)
     price = Column(Numeric(12, 2), nullable=False)
     status = Column(String(15), nullable=False, default="Available")
     notes = Column(Text)

@@ -17,6 +17,8 @@ class TradeInRequest(Base):
     mileage_km = Column(Integer, nullable=False)
     color = Column(String(40))
     condition_rating = Column(String(10), nullable=False)
+    # The customer's VIN (required on new requests since migration 0019; older requests stay NULL). Never public.
+    vin = Column(String(17), index=True)
     description = Column(Text)
     expected_price = Column(Numeric(12, 2))
     indicative_low = Column(Numeric(12, 2))

@@ -14,7 +14,7 @@ class CustomerVehicle(Base):
     year = Column(Integer, nullable=False)
     color = Column(String(40))
     plate_number = Column(String(20))
-    vin_number = Column(String(30))
+    vin_number = Column(String(17))  # optional; format rule applies when given (migration 0019)
     source_sale_id = Column(Integer, ForeignKey("sales.sale_id", ondelete="SET NULL"))
     created_at = Column(DateTime, nullable=False, default=utcnow)
 
