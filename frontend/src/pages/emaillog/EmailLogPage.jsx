@@ -2,7 +2,8 @@
  * EmailLogPage — Staff view for the email outbox.
  *
  * Spec 7.9, 9 — manager only.
- * Shows all outgoing emails with status: Queued / Sent / Suppressed / Failed.
+ * Shows all outgoing emails with status: Queued / Sent / Skipped / Failed (Suppressed on older rows), and the reason
+ * a row was not sent (for example "Demo address, not sent") under its status.
  * Status filter tabs, paginated table with customer info and error details.
  * Phase 9c: same requests, filters, paging, test email and Retry. The row that used to expand now opens a kit
  * dialog with the same message and Retry button; dates in the shared format ("Nov 28, 2026, 5:31 PM").
@@ -25,6 +26,9 @@ import DetailList from '../../components/common/DetailList';
 import FormField from '../../components/common/FormField';
 import Panel from '../../components/common/Panel';
 import ListFooter from '../../components/common/ListFooter';
+
+/** Reason the server stores for a demo or reserved address (backend email_service.DEMO_ADDRESS). */
+const DEMO_ADDRESS = 'Demo address, not sent';
 
 const STATUS_TABS = [
   { key: null, label: 'All' },
@@ -124,7 +128,15 @@ export default function EmailLogPage() {
         {e.customer_name && <span className="block text-xs text-ink-muted">{e.customer_name}</span>}
       </span>
     ) },
-    { key: 'status', label: 'Status', render: (e) => <StatusBadge status={e.status} /> },
+    { key: 'status', label: 'Status', render: (e) => (
+      <span className="block min-w-0">
+        <StatusBadge status={e.status} />
+        {/* Why it did not go out (e.g. "Demo address, not sent"), so the reason shows without opening the row. */}
+        {e.error_message && e.status !== 'Sent' && (
+          <span className="ae-cell-clip mt-1 block max-w-[14rem] truncate text-xs text-ink-muted" title={e.error_message}>{e.error_message}</span>
+        )}
+      </span>
+    ) },
     // Phase 10 fixes: one line in the table only; in the card list the date may wrap inside its cell instead of
     // running to (and past) the card's edge.
     { key: 'created_at', label: 'Created', render: (e) => <span className="ae-tabular ae-nowrap-table">{formatDateTime(e.created_at)}</span> },
@@ -137,7 +149,8 @@ export default function EmailLogPage() {
 
   const open = emails.find((e) => e.email_id === openId) || null;
   // F1: password reset emails carried a one-time link that was never stored, so they cannot be resent.
-  const canRetry = open && !open.is_sensitive && ["Failed", "Skipped"].includes(open.status);
+  // A demo address is never sent, so Retry would only skip it again.
+  const canRetry = open && !open.is_sensitive && ["Failed", "Skipped"].includes(open.status) && open.error_message !== DEMO_ADDRESS;
 
   return (
     <div>

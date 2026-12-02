@@ -21,21 +21,24 @@ from app.emails.templates import get_email_content, notice
 
 logger = logging.getLogger(__name__)
 
-# Reserved test TLDs per RFC 2606 / 6761 — always suppressed
+# Reserved names per RFC 2606 / 6761: never sent to, so the provider (Brevo) never sees a bounce from a demo address.
 RESERVED_TLDS = {".test", ".invalid", ".example", ".localhost"}
+RESERVED_DOMAINS = {"example.com", "example.org", "example.net"}
+DEMO_ADDRESS = "Demo address, not sent"
 
 
 def _is_suppressed_address(email: str) -> bool:
-    """Check if an email address should be suppressed (not sent)."""
+    """True for demo or reserved addresses (RFC 2606 names, their subdomains, EMAIL_SUPPRESS_DOMAINS) and blanks."""
     if not email:
         return True
 
     domain = email.rsplit("@", 1)[-1].lower() if "@" in email else ""
 
-    # Check reserved TLDs
-    for tld in RESERVED_TLDS:
-        if domain.endswith(tld):
-            return True
+    # Check reserved TLDs and the reserved example domains (and their subdomains)
+    if domain in {t.lstrip(".") for t in RESERVED_TLDS} or any(domain.endswith(tld) for tld in RESERVED_TLDS):
+        return True
+    if any(domain == d or domain.endswith("." + d) for d in RESERVED_DOMAINS):
+        return True
 
     # Check configured suppress domains
     suppress_domains = [
@@ -154,12 +157,13 @@ async def send(db: Session, email_id: int, *, retry: bool = False,
     provider_status = None
     provider_body = None
     detail = None
-    if not provider_configured():
+    # The one place that decides whether an outbox row may leave: demo addresses first, so the reason is always clear.
+    if _is_suppressed_address(email.to_email):
+        email.status = "Skipped"
+        email.error_message = DEMO_ADDRESS
+    elif not provider_configured():
         email.status = "Skipped"
         email.error_message = NOT_CONFIGURED
-    elif _is_suppressed_address(email.to_email):
-        email.status = "Suppressed"
-        detail = "Email suppressed for a demo or test address."
     else:
         try:
             body_text = text_override

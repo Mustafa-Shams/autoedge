@@ -13,7 +13,7 @@ from app.models.email_outbox import EmailOutbox
 from app.models.customer import Customer
 from app.core.config import settings
 from app.emails.templates import delivery_test
-from app.services.email_service import DeliveryResult, provider_configured, send
+from app.services.email_service import DEMO_ADDRESS, DeliveryResult, provider_configured, send
 
 router = APIRouter(prefix="/email-log", tags=["staff-email-log"])
 
@@ -113,7 +113,8 @@ async def send_test_email(
     if result.provider_status is not None:
         response.status_code = result.provider_status
     else:
-        response.status_code = {"Skipped": 503, "Suppressed": 422, "Failed": 502}[result.status]
+        demo = result.status == "Skipped" and result.detail == DEMO_ADDRESS
+        response.status_code = 422 if demo else {"Skipped": 503, "Suppressed": 422, "Failed": 502}[result.status]
     return result
 
 

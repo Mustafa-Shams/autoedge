@@ -833,7 +833,9 @@ def test_email_test_distinguishes_local_failures_from_provider_http(setup, monke
     mock_email_http(monkeypatch, offline)
     url = f"{API}/email-log/test"
     suppressed = client.post(url, headers=manager, json={"to": "buyer@example.com"})
-    assert suppressed.status_code == 422 and suppressed.json()["status"] == "Suppressed"
+    # A demo address is never sent: Skipped with its reason (422, so the manager sees it is the address, not the provider).
+    assert suppressed.status_code == 422 and suppressed.json()["status"] == "Skipped"
+    assert suppressed.json()["detail"] == "Demo address, not sent"
     response = client.post(url, headers=manager, json={"to": "buyer@showroom.org"})
     assert response.status_code == 502 and response.json()["provider_status"] is None
     assert response.json()["detail"] == "Unable to connect"
