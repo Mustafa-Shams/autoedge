@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { getServiceTypes, getTechnicians, getVehicles } from '../../api/publicApi';
 import PageHeader from '../../components/layout/PageHeader';
 import AuthSidePanel from '../../components/auth/AuthSidePanel';
+import { PANEL_ART } from '../../config/panelArt';
 import { SHOWROOM } from '../../config/showroom';
 import { Alert, Icons, Reveal, SectionTitle, SlantButton } from '../../ui/kit';
 
@@ -59,8 +60,8 @@ export default function AboutPage() {
             </div>
           </Reveal>
           <Reveal>
-            {/* Shared brand panel (phase-0 audit: this was a dark box with only the shield). Hidden below 1024px. */}
-            <AuthSidePanel compact className="aspect-[4/3] rounded-ae"
+            {/* Shared brand panel with the wide brand artwork (it carries the shield, name and tagline). Hidden below 1024px. */}
+            <AuthSidePanel compact brandInImage image={PANEL_ART.wide} className="rounded-ae"
               line="A university demo showroom: real buying journeys, simulated money." />
           </Reveal>
         </div>

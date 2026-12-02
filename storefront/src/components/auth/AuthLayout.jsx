@@ -1,13 +1,14 @@
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../ui/kit';
+import { PANEL_ART } from '../../config/panelArt';
 import AuthSidePanel from './AuthSidePanel';
 
 /**
  * AuthLayout — split layout for sign in, sign up, forgot and reset password. Desktop (lg+): the form on the left and
- * the shared AuthSidePanel on the right (`aside` = its page line, `image` = optional background photo). Phones and
+ * the shared AuthSidePanel on the right (`aside` = its page line, `image` = background art, the brand portrait by default). Phones and
  * tablets: a single full-width form column (the header already shows the logo). The Back control works like the old BackButton (history, else the fallback).
  */
-export default function AuthLayout({ eyebrow, title, intro, children, aside, image }) {
+export default function AuthLayout({ eyebrow, title, intro, children, aside, image = PANEL_ART.portrait }) {
   const navigate = useNavigate();
   const back = () => (window.history.length > 2 ? navigate(-1) : navigate('/'));
   return (

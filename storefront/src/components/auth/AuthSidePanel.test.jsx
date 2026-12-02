@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import AuthSidePanel from './AuthSidePanel';
 import AuthLayout from './AuthLayout';
+import { PANEL_ART } from '../../config/panelArt';
 
 const html = (node) => renderToStaticMarkup(<MemoryRouter>{node}</MemoryRouter>);
 
@@ -40,5 +41,39 @@ describe('AuthSidePanel', () => {
     expect(markup).toContain('Drive your legacy');
     expect(markup).toContain('Your demo wallet is created with your account.');
     expect(markup).not.toContain('Your next car is waiting in the showroom.');
+  });
+
+  it('auth pages use the brand portrait by default: decorative, sized, lazy, desktop only, behind a token scrim', () => {
+    const markup = html(<AuthLayout eyebrow="Customer account" title="Welcome back" aside="x"><form /></AuthLayout>);
+    expect(markup).toContain('data-testid="panel-art"');
+    expect(markup).toContain('srcSet="/brand/auth-panel-portrait.jpg"');
+    expect(markup).toContain('media="(min-width: 1024px)"');            // phones (panel hidden) fetch nothing
+    expect(markup).toMatch(/<img[^>]*alt=""[^>]*aria-hidden="true"/);
+    expect(markup).toMatch(/<img[^>]*width="1600"[^>]*height="2000"/);
+    expect(markup).toMatch(/<img[^>]*loading="lazy"/);
+    expect(markup).toMatch(/<img[^>]*decoding="async"/);
+    expect(markup).toMatch(/<img[^>]*fetchPriority="low"|<img[^>]*fetchpriority="low"/);
+    expect(markup).toMatch(/<img[^>]*class="absolute inset-0 h-full w-full object-cover"/); // no layout shift
+    expect(markup).toContain('object-position:62% 45%');
+    // Readability: token scrims over the text at the top and bottom, and the panel is still hidden below 1024px.
+    expect(markup).toContain('data-testid="panel-scrim"');
+    expect(markup).toContain('from-night/90 via-night/60 to-transparent');
+    expect(markup).toContain('from-night via-night/90 to-transparent');
+    expect(markup).toContain('bg-gradient-to-r from-night/80 via-night/40 to-transparent'); // text side
+    expect(markup).toMatch(/data-testid="auth-side-panel" class="relative hidden [^"]*lg:flex/);
+    expect(markup).toContain('Drive your legacy');
+    expect(markup).not.toMatch(/rgba?\(|#[0-9a-f]{3,6}\b/i); // token classes only in the scrims and panel
+  });
+
+  it('About uses the wide artwork whole, with the page line on a night strip and the brand words for screen readers', () => {
+    const markup = html(<AuthSidePanel compact brandInImage image={PANEL_ART.wide} line="A university demo showroom." />);
+    expect(markup).toContain('srcSet="/brand/panel-wide.jpg"');
+    expect(markup).toMatch(/<img[^>]*width="2400"[^>]*height="1350"/);
+    expect(markup).toContain('aspect-video');
+    expect(markup).toMatch(/data-testid="auth-side-panel" class="relative hidden [^"]*bg-night[^"]*lg:flex/);
+    expect(markup).toContain('data-testid="panel-scrim"');
+    expect(markup).toContain('<p class="sr-only">AutoEdge. Drive your legacy.</p>');
+    expect(markup).toContain('A university demo showroom.');
+    expect(markup).not.toContain('ae-display');                     // no second, visible copy of the image's words
   });
 });
