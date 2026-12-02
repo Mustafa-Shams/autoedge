@@ -546,3 +546,31 @@ measured in Chrome against their worst pixel, with the thin white line excluded 
 - **Effect on the accepted readings:** the expiry and "VALID THRU" no longer cross the green line. "VALID THRU" is now
   7.45–9.16:1 (was 3.00 / 3.98) and the expiry 10.36–10.48:1 (was 3.85), so those two accepted exceptions no longer
   apply. The other accepted readings (monogram, card number, back demo note, frozen back bank name) are unchanged.
+
+## December 2 — VIN rules (branch `vin-rules`)
+
+Full design and survey: docs/VIN_RULES.md.
+
+- **Rule (owner, Option A of the format question): strict international VIN.** Normalise first (trim, remove spaces and
+  dashes, upper case); valid = exactly 17 characters from `A–H J–N P R–Z 0–9` (no I, O or Q). No check-digit test. One
+  message in both apps: "VIN must be 17 characters: letters and numbers only (no I, O or Q)." Enforced on the server
+  for every entry route; the forms mirror it and both are tested against the same cases (`packages/ui-kit/vin-cases.json`).
+- **Where a VIN is required (owner, Option C):** as today, at handover and trade-in intake; validated and de-duplicated
+  everywhere (listing, unit, trade-in, garage). Stock is not redesigned into a VIN list.
+- **Customer trade-in request (owner):** a required VIN field with a short hint on where to find it. A VIN already in our
+  system is never blocked: the request is saved and staff see a warning on the trade-in. The customer's VIN is never
+  shown on public pages.
+- **Garage cars (owner):** format rule applies; the field stays optional; not checked against our stock (a sold car and
+  the buyer's garage car share a VIN by design).
+- **Duplicates ("in our system"):** listing VINs, current stock units not yet collected by a buyer, and held trade
+  acquisitions, compared normalised. A car we sold can come back as a trade-in.
+- **Old invalid VINs (owner):** never rewritten; the format checks are `NOT VALID`, and the next edit of such a row must
+  correct the VIN (friendly 422 message). The migration runs only after the owner confirmed on Neon that no stored VIN
+  is invalid: confirmed 2026-12-02 (0 invalid, 0 duplicates; the one test value in `customer_vehicles` cv_id 1 was
+  cleared by the owner before the migration).
+- **Migration guard (owner):** `0019_vin_rules` stops only on normalised duplicates **within** one table (and on values
+  longer than 17); expected duplicates across tables do not stop it.
+- **Future steps (not built):**
+  - Option A: one VIN per physical unit, entered when stock is added, so stock count = number of VINs.
+  - Japanese chassis numbers (e.g. `NZE121-1234567`) fail the 17-character rule; later a separate chassis-number field
+    or a second accepted format for imports.

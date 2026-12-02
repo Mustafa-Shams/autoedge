@@ -8,7 +8,7 @@ import sys
 
 import psycopg2
 
-EXPECTED_HEAD = "0018_customer_cards"  # card system; was 0017_password_reset (F1)
+EXPECTED_HEAD = "0019_vin_rules"  # VIN rules; was 0018_customer_cards (card system)
 CHECKS = [
     ("Alembic is at the current head",
      f"SELECT version_num <> '{EXPECTED_HEAD}' FROM alembic_version"),
@@ -46,6 +46,28 @@ CHECKS = [
     ("Both catalogue views exist",
      "SELECT 2 - count(*) FROM pg_views WHERE schemaname='public' "
      "AND viewname IN ('v_vehicle_catalog','v_restock_priority')"),
+    ("VIN: trade_in_requests.vin exists",
+     "SELECT 1 - count(*) FROM information_schema.columns WHERE table_schema='public' "
+     "AND table_name='trade_in_requests' AND column_name='vin'"),
+    ("VIN: every VIN column is 17 characters long",
+     "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND "
+     "(table_name, column_name) IN (('vehicles','vin_number'),('customer_vehicles','vin_number'),"
+     "('trade_in_requests','vin'),('inventory_units','vin'),('trade_acquisitions','vin')) "
+     "AND character_maximum_length IS DISTINCT FROM 17"),
+    ("VIN: the four format checks exist",
+     "SELECT 4 - count(*) FROM pg_constraint WHERE conname IN "
+     "('ck_vehicles_vin','ck_customer_vehicles_vin','ck_trade_in_requests_vin','ck_trade_acquisitions_vin')"),
+    ("VIN: no stored VIN breaks the rule (owner confirmed 0 on Neon before the migration)",
+     "SELECT (SELECT count(*) FROM vehicles WHERE coalesce(vin_number,'') <> '' AND vin_number !~ '^[A-HJ-NPR-Z0-9]{17}$')"
+     " + (SELECT count(*) FROM customer_vehicles WHERE coalesce(vin_number,'') <> '' AND vin_number !~ '^[A-HJ-NPR-Z0-9]{17}$')"
+     " + (SELECT count(*) FROM trade_in_requests WHERE coalesce(vin,'') <> '' AND vin !~ '^[A-HJ-NPR-Z0-9]{17}$')"
+     " + (SELECT count(*) FROM inventory_units WHERE coalesce(vin,'') <> '' AND vin !~ '^[A-HJ-NPR-Z0-9]{17}$')"
+     " + (SELECT count(*) FROM trade_acquisitions WHERE coalesce(vin,'') <> '' AND vin !~ '^[A-HJ-NPR-Z0-9]{17}$')"),
+    ("VIN: no duplicates within a table (listings, current units, held trade-ins, garage cars)",
+     "SELECT (SELECT count(*) FROM (SELECT upper(regexp_replace(coalesce(vin_number,''),'[[:space:]-]','','g')) FROM vehicles WHERE coalesce(vin_number,'') <> '' GROUP BY 1 HAVING count(*) > 1) d)"
+     " + (SELECT count(*) FROM (SELECT upper(regexp_replace(coalesce(vin,''),'[[:space:]-]','','g')) FROM inventory_units WHERE coalesce(vin,'') <> '' AND superseded_by_trade IS NULL GROUP BY 1 HAVING count(*) > 1) d)"
+     " + (SELECT count(*) FROM (SELECT upper(regexp_replace(coalesce(vin,''),'[[:space:]-]','','g')) FROM trade_acquisitions WHERE coalesce(vin,'') <> '' AND returned_at IS NULL AND listing_id IS NULL GROUP BY 1 HAVING count(*) > 1) d)"
+     " + (SELECT count(*) FROM (SELECT upper(regexp_replace(coalesce(vin_number,''),'[[:space:]-]','','g')) FROM customer_vehicles WHERE coalesce(vin_number,'') <> '' GROUP BY 1 HAVING count(*) > 1) d)"),
 ]
 
 

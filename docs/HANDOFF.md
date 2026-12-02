@@ -17,7 +17,36 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (card name gap on `card-name-gap`, not merged)
+## Current state — December 2, 2026 (VIN rules on `vin-rules`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `vin-rules` | From `main` cee030e (card name gap merged). Not pushed, not merged, nothing deployed. **Has a migration: `0019_vin_rules`** (additive, reversible, one transaction, never run against production; tested locally only). One VIN rule everywhere (normalise, then 17 characters without I, O or Q), one message in both apps, duplicates refused on listings and at intake, a customer's trade-in VIN flagged for staff (never blocked), a new required VIN on the storefront trade-in request, optional VIN on garage cars, old invalid VINs fixed at the next edit. Design, owner answers and future steps: docs/VIN_RULES.md, DECISIONS.md. |
+| Tests | Backend pytest 453 passed (new `test_vin.py` 45: the 19 shared cases, every entry route, duplicates in any case or spacing, trade-in flagged not blocked, public pages never show the customer's VIN, old invalid rows, migration guard and round trip); Vitest storefront 160, staff 112 (each in Asia/Karachi and UTC; includes `utils/vin.test.js` on the same cases and the colour guard); `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/vin/` (14 shots at 1280 and 390, README, checks.json). |
+| Docs | VIN_RULES.md, DECISIONS.md, this file; `docs/ERD/` (DATA_DICTIONARY, BUSINESS_RULES B31 and C9.6–C9.8, ENTITY_SHEETS, schema.sql regenerated from a migrated copy) updated but **uncommitted** (owner). |
+
+### Deploy order for the VIN rules (the owner runs these; never from an agent)
+
+Before the migration, the owner checked Neon PRIMARY read-only: 0 invalid VINs and 0 duplicates in every table (every
+VIN column empty). **The owner cleared the one test value in `customer_vehicles` cv_id 1 before the migration.**
+
+1. **Create a Neon backup branch** of the primary branch.
+2. **Run the migration on the PRIMARY branch with the DIRECT (non-pooled) connection string**:
+   `alembic upgrade head` (0018_customer_cards → 0019_vin_rules). It first checks for VINs longer than 17 characters
+   and for duplicates within one table; if it finds any it stops and changes nothing. Then: listing and garage VIN
+   columns 30 → 17 characters, new `trade_in_requests.vin` with an index, and four `NOT VALID` format checks.
+3. **Run `scripts/post_migration_check.py`** (`DB_CHECK_URL` = the same direct string): head 0019, the new column,
+   every VIN column 17 long, the four checks, **0 invalid stored VINs** and 0 duplicates within a table.
+4. **Only then merge and push** (Railway deploys the backend, Vercel the storefront and staff portal). Deploy both apps
+   with the backend: the storefront trade-in form now sends the VIN the new backend requires.
+
+Rollback: `alembic downgrade 0018_customer_cards` drops the four checks, the new column and its index, and sets the two
+VIN columns back to 30 characters (no data is changed), together with redeploying the previous code.
+
+## Previous state — December 2, 2026 (card name gap on `card-name-gap`, merged)
 
 Resume here first.
 
