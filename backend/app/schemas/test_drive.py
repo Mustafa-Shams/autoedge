@@ -20,6 +20,8 @@ class TestDriveCreate(TestDriveBase):
 class TestDriveUpdate(BaseModel):
     assigned_to: Optional[int] = None
     scheduled_date: Optional[date] = None
+    # Staff may move the drive to another showroom slot (Karachi wall-clock time, same rules as online bookings).
+    scheduled_time: Optional[time] = None
     status: Optional[str] = None
     notes: Optional[str] = None
     lead_status: Optional[str] = None

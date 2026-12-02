@@ -14,6 +14,7 @@ from app.models.deal import Deal, InventoryUnit
 from app.models.stock_movement import StockMovement
 from app.models.vehicle import Vehicle
 from app.models.vehicle_image import VehicleImage
+from app.core.showroom_time import showroom_datetime
 
 Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 PositiveMoney = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
@@ -139,7 +140,7 @@ def apply_staff_action(db, trade, user, body):
         when = body.appointment.astimezone(timezone.utc).replace(tzinfo=None)
         if a.inspection_at != when:
             notify_event(db, "trade_in_inspection_scheduled", trade.customer_id, vehicle=_trade_label(trade),
-                         when=f"{when:%b %d, %Y, %H:%M} UTC")
+                         when=showroom_datetime(when))
         a.inspection_at = when
     elif isinstance(body, InspectionTerms):
         if not a.inspection_at or a.terms_version != body.version:

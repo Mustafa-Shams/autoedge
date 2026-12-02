@@ -71,7 +71,11 @@ async def update_test_drive_detail(
     db: Session = Depends(get_db),
     _=Depends(ALLOWED),
 ):
-    td = update_test_drive(db, test_drive_id, td_in)
+    try:
+        td = update_test_drive(db, test_drive_id, td_in)
+    except TestDriveError as e:
+        db.rollback()
+        raise HTTPException(status_code=e.status_code, detail=e.message)
     if not td:
         raise HTTPException(status_code=404, detail="Test drive not found")
     return td

@@ -16,6 +16,7 @@ from app.models.deal import Deal
 from app.models.notification import Notification
 from app.models.review import Review
 from app.models.service_type import ServiceType
+from app.core.showroom_time import showroom_date
 from app.models.test_drive import TestDrive
 from app.models.user import User
 from app.services.customer_events import EVENTS
@@ -208,7 +209,7 @@ def test_showroom_payment_pickup_and_handover_notify(setup):
     for _ in range(2):
         assert client.post(f"{API}/sales/{sale}/pickup-deadline", headers=manager,
                            json={"deadline": "2099-12-05T18:00:00+05:00"}).status_code == 200
-    assert "Dec 05, 2099, 13:00 UTC" in one(sessions, customer_id, "deal_pickup_scheduled")[2]
+    assert "Dec 5, 2099, 6:00 PM (Karachi time)" in one(sessions, customer_id, "deal_pickup_scheduled")[2]
     for _ in range(2):
         assert client.post(f"{API}/sales/{sale}/handover", headers=manager, json={"vin": "JTDKN3DU0A0123456"}).status_code == 200
     _, title, message, link = one(sessions, customer_id, "deal_collected")
@@ -231,7 +232,7 @@ def test_trade_in_steps_notify(setup):
     one(sessions, customer_id, "trade_in_offer")
     assert client.post(f"{API}/store/trade-ins/{trade}/respond", headers=buyer, json={"accept": True}).status_code == 200
     inspect_and_receive(client, manager, buyer, trade, 2000)
-    assert "Nov 23, 2026, 06:00 UTC" in one(sessions, customer_id, "trade_in_inspection_scheduled")[2]
+    assert "Nov 23, 2026, 11:00 AM (Karachi time)" in one(sessions, customer_id, "trade_in_inspection_scheduled")[2]
     assert "$2,000.00" in one(sessions, customer_id, "trade_in_terms_ready")[2]
     paid = client.post(f"{API}/trade-ins/{trade}/acquisition", headers=manager,
                        json={"action": "acquisition-payment", "amount": 2000, "reference": "DEMO-PAYOUT"})
@@ -294,7 +295,7 @@ def test_staff_test_drive_changes_notify(setup):
     one(sessions, customer_id, "test_drive_missed")
     later = date.today() + timedelta(days=5)
     assert client.put(f"{url}/{ids[2]}", headers=manager, json={"scheduled_date": later.isoformat()}).status_code == 200
-    assert f"{later:%b %d, %Y} at 12:00" in one(sessions, customer_id, "test_drive_rescheduled")[2]
+    assert f"{showroom_date(later)} at 12:00 PM (Karachi time)" in one(sessions, customer_id, "test_drive_rescheduled")[2]
     assert client.delete(f"{url}/{ids[3]}", headers=manager).status_code == 200
     assert one(sessions, customer_id, "test_drive_cancelled")[3] == "/account/test-drives"
 

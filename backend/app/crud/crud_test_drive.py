@@ -1,5 +1,6 @@
 from datetime import date
 from typing import List, Optional
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.models.test_drive import TestDrive
 from app.models.customer import Customer
@@ -8,6 +9,8 @@ from app.models.user import User
 from app.services.deal_service import interest_id
 from app.services.customer_events import notify_event, vehicle_label
 from app.schemas.test_drive import TestDriveCreate, TestDriveUpdate
+from app.core.showroom_time import showroom_date, showroom_time
+from app.services.test_drive_service import TestDriveError, validate_slot
 
 
 def _enrich(td: TestDrive, db: Session) -> TestDrive:
@@ -72,9 +75,19 @@ def update_test_drive(db: Session, test_drive_id: int, obj_in: TestDriveUpdate) 
     if not td:
         return None
     data = obj_in.model_dump(exclude_unset=True)
+    if data.get("scheduled_time", td.scheduled_time) is None:
+        data.pop("scheduled_time", None)  # a time is moved, never cleared
     before = (td.status, td.scheduled_date, td.scheduled_time)
     for field, value in data.items():
         setattr(td, field, value)
+    if "scheduled_time" in data and data["scheduled_time"] != before[2] and td.status in ("Requested", "Scheduled"):
+        # A new time is checked like an online booking (showroom hours, Mon-Sat, not in the past) and must be free.
+        validate_slot(td.scheduled_date, td.scheduled_time)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            raise TestDriveError("That time is already booked for this car. Choose another time.", 409)
     _notify_staff_change(db, td, before)
     db.commit()
     db.refresh(td)
@@ -83,8 +96,8 @@ def update_test_drive(db: Session, test_drive_id: int, obj_in: TestDriveUpdate) 
 
 
 def _when(td):
-    return (f"{td.scheduled_date:%b %d, %Y}" if td.scheduled_date else "the booked day",
-            f"{td.scheduled_time:%H:%M}" if td.scheduled_time else "a time to be confirmed")
+    return (showroom_date(td.scheduled_date) if td.scheduled_date else "the booked day",
+            showroom_time(td.scheduled_time) if td.scheduled_time else "a time to be confirmed")
 
 
 def _notify_staff_change(db: Session, td: TestDrive, before) -> None:

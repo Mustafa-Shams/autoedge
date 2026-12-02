@@ -24,6 +24,7 @@ from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.services.reservation_service import sweep_due_reservations
 from app.services.trade_acquisition import trade_credit
+from app.core.showroom_time import showroom_datetime
 
 router = APIRouter(tags=["deal history"])
 
@@ -126,7 +127,7 @@ def detail(db, deal_id, customer_id=None, staff=None):
             for change in db.query(DealActivity).filter_by(test_drive_id=drive.test_drive_id).order_by(DealActivity.activity_id):
                 event(change.at, change.title, path=path)
             event(drive.booking_date, f"Test drive #{drive.test_drive_id} · {drive.status}",
-                  f"{drive.scheduled_date} {drive.scheduled_time or ''} ({settings.SHOWROOM_TIMEZONE})", path)
+                  showroom_datetime(drive.scheduled_date, drive.scheduled_time) if drive.scheduled_date else "Date to be confirmed", path)
     result["sales_contact"] = None
     for aid in db.query(SalesAssistance).filter_by(deal_id=d.deal_id).order_by(SalesAssistance.recorded_at):
         owner = db.get(User, aid.owner_id)

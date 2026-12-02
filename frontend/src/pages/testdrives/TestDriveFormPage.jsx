@@ -12,6 +12,7 @@ import FormField from "../../components/common/FormField";
 import ErrorState from "../../components/common/ErrorState";
 import { loadErrorText } from "../../utils/listText";
 import { Alert, SlantButton } from "../../ui/kit";
+import { TIME_SLOTS, slotLabel } from "../../utils/testDriveSlots";
 
 const STATUS_OPTIONS = ["Scheduled", "Completed", "Cancelled", "No-Show"];
 const LEAD_OPTIONS = ["New", "Interested", "Hot", "Converted", "Lost"];
@@ -60,6 +61,7 @@ export default function TestDriveFormPage() {
       reset({
         ...existing,
         scheduled_date: existing.scheduled_date?.slice(0, 10),
+        scheduled_time: existing.scheduled_time?.slice(0, 5) ?? "",
       });
   }, [existing, listsReady, reset]);
 
@@ -91,12 +93,14 @@ export default function TestDriveFormPage() {
     <div className="max-w-3xl">
       <PageHeader back={<BackButton fallback="/test-drives" label="Back to Test drives" className="mb-2" />}
         eyebrow="Sales" title={isEdit ? "Update test drive" : "Book test drive"}
-        description={isEdit ? "Change the booking, assignment or lead status." : "Book a showroom test drive for a customer."} />
+        description={isEdit ? "Change the date, time, assignment or lead status." : "Book a showroom test drive for a customer."} />
 
       <form
-        onSubmit={handleSubmit((d) =>
+        onSubmit={handleSubmit(({ scheduled_time, ...d }) =>
           mutation.mutateAsync({
             ...d,
+            // A time is only sent when one is chosen (staff move a drive to another slot; it is never cleared).
+            ...(isEdit && scheduled_time ? { scheduled_time } : {}),
             customer_id: parseInt(d.customer_id),
             vehicle_id: parseInt(d.vehicle_id),
             assigned_to: d.assigned_to ? parseInt(d.assigned_to) : null,
@@ -122,6 +126,15 @@ export default function TestDriveFormPage() {
           <FormField label="Scheduled date" required error={errors.scheduled_date?.message}>
             <input type="date" {...register("scheduled_date", { required: "Choose a date." })} className="input" aria-invalid={Boolean(errors.scheduled_date)} />
           </FormField>
+
+          {isEdit && (
+            <FormField label="Time (Karachi time)" hint="Changing the time notifies the customer.">
+              <select {...register("scheduled_time")} className="input">
+                {!existing?.scheduled_time && <option value="">Not set</option>}
+                {TIME_SLOTS.map((slot) => <option key={slot} value={slot}>{slotLabel(slot)}</option>)}
+              </select>
+            </FormField>
+          )}
 
           <FormField label="Assign to (sales executive)">
             <select {...register("assigned_to")} className="input">

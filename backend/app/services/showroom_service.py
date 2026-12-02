@@ -11,6 +11,7 @@ from app.models.deal import Deal
 from app.models.enquiry import Enquiry
 from app.models.sale import Sale
 from app.services.customer_events import money, notify_event, vehicle_label
+from app.core.showroom_time import showroom_datetime
 
 
 class PaymentEvidence(BaseModel):
@@ -86,5 +87,5 @@ def set_pickup_deadline(db, sale_id, deadline: datetime):
     if deal.pickup_deadline != deadline:
         sale = db.get(Sale, sale_id)
         notify_event(db, "deal_pickup_scheduled", sale.customer_id, sale_id=sale_id, vehicle=vehicle_label(sale.vehicle),
-                     deadline=f"{deadline:%b %d, %Y, %H:%M} UTC")
+                     deadline=showroom_datetime(deadline))
     deal.pickup_deadline = deadline

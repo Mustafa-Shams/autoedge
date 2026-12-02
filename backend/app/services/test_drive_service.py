@@ -19,6 +19,7 @@ from app.core.time import utcnow
 from app.models.test_drive import TestDrive
 from app.models.vehicle import Vehicle
 from app.services.notify_service import notify
+from app.core.showroom_time import showroom_date, showroom_time
 
 
 # Valid hourly slots 09:00 through 17:00 (last slot is 17:00, the drive takes ~1 hour)
@@ -155,12 +156,12 @@ def request_test_drive(
         notification_type="test_drive_requested",
         title="Test Drive Request Submitted",
         message=f"Your test drive request for {vehicle_name} on "
-                f"{scheduled_date.strftime('%b %d, %Y')} at {scheduled_time.strftime('%H:%M')} "
+                f"{showroom_date(scheduled_date)} at {showroom_time(scheduled_time)} "
                 f"has been submitted. We'll confirm shortly.",
         link_path="/account/test-drives",
         vehicle_label=vehicle_name,
-        date=scheduled_date.strftime("%b %d, %Y"),
-        time=scheduled_time.strftime("%H:%M"),
+        date=showroom_date(scheduled_date),
+        time=showroom_time(scheduled_time),
     )
     db.commit()
     db.refresh(td)
@@ -255,13 +256,13 @@ def confirm_test_drive(
         notification_type="test_drive_confirmed",
         title="Test Drive Confirmed!",
         message=f"Your test drive for {vehicle_name} on "
-                f"{td.scheduled_date.strftime('%b %d, %Y')} at "
-                f"{td.scheduled_time.strftime('%H:%M') if td.scheduled_time else 'TBD'} "
+                f"{showroom_date(td.scheduled_date)} at "
+                f"{showroom_time(td.scheduled_time) if td.scheduled_time else 'a time to be confirmed'} "
                 f"has been confirmed.",
         link_path="/account/test-drives",
         vehicle_label=vehicle_name,
-        date=td.scheduled_date.strftime("%b %d, %Y"),
-        time=td.scheduled_time.strftime("%H:%M") if td.scheduled_time else "TBD",
+        date=showroom_date(td.scheduled_date),
+        time=showroom_time(td.scheduled_time) if td.scheduled_time else "To be confirmed",
     )
     db.commit()
     db.refresh(td)

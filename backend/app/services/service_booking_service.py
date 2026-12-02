@@ -29,6 +29,7 @@ from app.models.technician_profile import TechnicianProfile
 from app.models.user import User
 from app.services import bank_service
 from app.services.notify_service import notify
+from app.core.showroom_time import showroom_date, showroom_time
 
 
 class ServiceBookingError(Exception):
@@ -255,14 +256,14 @@ def book_service(
         title=f"Service Booking Confirmed — {service_type.name}",
         message=(
             f"Your service booking for {vehicle_label} ({service_type.name}) "
-            f"on {booking_date.strftime('%b %d, %Y')} at {time_slot} has been placed. "
+            f"on {showroom_date(booking_date)} at {showroom_time(slot_time)} has been placed. "
             f"Booking fee of ${booking_fee:,.2f} has been charged."
         ),
         link_path=f"/account/receipts/service/{booking.booking_id}",
         service_type=service_type.name,
         vehicle_label=vehicle_label,
-        date=booking_date.strftime("%b %d, %Y"),
-        time=time_slot,
+        date=showroom_date(booking_date),
+        time=showroom_time(slot_time),
         fee=f"${booking_fee:,.2f}",
     )
 
@@ -471,15 +472,15 @@ def confirm_booking(
         title="Service Booking Confirmed",
         message=(
             f"Your booking for {service_name} on "
-            f"{booking.booking_date.strftime('%b %d, %Y')} at "
-            f"{booking.time_slot.strftime('%H:%M')} has been confirmed. "
+            f"{showroom_date(booking.booking_date)} at "
+            f"{showroom_time(booking.time_slot)} has been confirmed. "
             f"Technician: {tech_name}."
         ),
         link_path=f"/account/receipts/service/{booking.booking_id}",
         service_type=service_name,
         technician_name=tech_name,
-        date=booking.booking_date.strftime("%b %d, %Y"),
-        time=booking.time_slot.strftime("%H:%M"),
+        date=showroom_date(booking.booking_date),
+        time=showroom_time(booking.time_slot),
     )
 
     db.flush()
