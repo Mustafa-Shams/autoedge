@@ -585,3 +585,23 @@ Full design and survey: docs/VIN_RULES.md.
 - **Survey rule (owner):** the artwork goes only on dark blocks that are still empty, never on blocks with real content.
   Only the staff sign-in panel qualified. Open for the owner: the home hero fallback (holds content) and whether the
   storefront auth panel's lockup should also move to the top.
+
+## December 3 — Staff multi-upload (branch `staff-multi-upload`)
+
+- **Photo limit (owner, asked 2026-12-03):** keep 9 photos per listing: 1 main + 8 additional, as before. Picking
+  several files fills the free places up to that; usable files beyond the free places are skipped, and the message says
+  how many and why.
+- **Concurrency:** 2 uploads at a time (`UPLOAD_CONCURRENCY` in `frontend/src/utils/photoUploads.js`). The server's
+  limit of 30 uploads per 10 minutes per user is enough for a full listing plus retries. No backend change.
+- **Checks before sending:** the browser checks only type (JPEG, PNG, WebP) and size (10 MB). Width (1280 px) and shape
+  (1.3 to 2.0) stay with the server, which reports the reason on that file's row; a browser decode can disagree with the
+  server on phone photos turned by EXIF, and a wrong local refusal would block a good photo. A file refused by the quick
+  check does not use a photo place and has no Retry (it would fail again); files refused by the server can be retried.
+- **Order and main photo:** new photos are placed when the round finishes, after the existing ones and in the order
+  picked (not the order they finished). If the listing has no main photo, the first one becomes main. A retried photo
+  is added after the photos already placed.
+- **While uploading:** Upload, Retry, Update/Add and Cancel are disabled; closing or reloading the tab and following a
+  link in the portal ask for confirmation, and so does Back. (The staff portal uses `BrowserRouter`, so React Router's
+  navigation blocker is not available; links are caught with a click listener instead.)
+- **Save error:** stays at the bottom of the form, and now scrolls into view and takes focus when it appears.
+- **Label:** "Upload photo" became "Upload photos"; same button, colour and size.

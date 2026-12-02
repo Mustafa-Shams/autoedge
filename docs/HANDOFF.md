@@ -17,9 +17,17 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (staff panel art on `staff-panel-art`, not merged)
+## Current state — December 3, 2026 (staff multi-upload on `staff-multi-upload`, not merged)
 
 Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `staff-multi-upload` | From `main` 397782a (staff panel art merged). Not pushed, not merged, nothing deployed, **no migration, no backend change**. The staff vehicle form's "Upload photos" button takes several JPEG/PNG/WebP files at once and sends them 2 at a time to the existing `POST /vehicles/images/upload`. Each file shows Waiting, Uploading, Done or Failed with the reason; Retry for files the server refused. Limit unchanged: 1 main + 8 more (owner); extra files are skipped and counted. New photos go after the existing ones in the order picked; the first becomes main if there is none. Upload, Retry, Update/Add and Cancel are disabled while uploading, and leaving asks first. The bottom save error scrolls into view. Rules in `frontend/src/utils/photoUploads.js`, pieces in `frontend/src/components/vehicles/PhotoUploads.jsx`, `frontend/src/hooks/useLeaveWarning.js`. Decisions: DECISIONS.md "Staff multi-upload". |
+| Tests | Backend pytest 453 passed (one run had a dropped local Postgres connection at test setup while a database copy was being made; that file re-run alone: 13 passed); Vitest storefront 160, staff 144 (new `utils/photoUploads.test.js` 18 and `components/vehicles/PhotoUploads.test.jsx` 9; each in Asia/Karachi and UTC; colour guard included); `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/staff-multi-upload/` (1280 and 390, README). Taken with the upload endpoint answered by a local stand-in (no Cloudinary), see the README. |
+
+## Previous state — December 2, 2026 (staff panel art on `staff-panel-art`, merged)
 
 | Area | State |
 |---|---|
