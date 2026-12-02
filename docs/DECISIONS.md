@@ -477,3 +477,9 @@ Owner's answers to the Phase 0 questions, and the rules they produced:
 - **Compare suggestions:** rules only (body type +3, price within 25% +3, brand +2; ties by closest year then price), in stock, excluding selected cars, up to 4; never added automatically.
 - **Service bookings:** one car cannot have two open bookings that overlap in time (durations from the service types). Fee payment unchanged.
 - **Map and address:** "Near Teen Talwar, Clifton, Karachi (demo)"; map marker at the OpenStreetMap Teen Talwar memorial, 24.8338179 N, 67.0336660 E (the brief's starting point 24.817 N, 67.033 E is about 1.9 km south of it). "Demo location, not a real showroom".
+
+## December 2 — Panel art (branch `panel-art`)
+
+- **Auth pages:** the shared AuthSidePanel uses the owner's `brand/auth-panel-portrait.jpg` by default (log in, sign up, forgot and reset password). Logo, tagline and page line stay on top; token-colour scrims (night) on the text side, top and bottom keep AA contrast; `object-position: 62% 45%` keeps the shield in view at 1280 and 1920. Decorative (`alt=""`, `aria-hidden`), explicit size, lazy, async decode, low priority, and a `<source>` limited to 1024px and up so phones fetch nothing.
+- **About (owner answer):** `brand/panel-wide.jpg` already contains the shield, "AUTOEDGE" and "Drive your legacy", so the About story panel shows it whole at 16:9 and puts only the page line and the demo note on a night strip below; the brand words stay as screen-reader text. Options offered: image carries the brand (chosen), panel text over the image, skip About.
+- **Not changed:** Contact (now the map), Home, About "Visit us", Service call-to-action, EMI box and Trade-in box already have real content.

@@ -17,7 +17,18 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (phase-1 flows on `phase1-flows`, not merged)
+## Current state — December 2, 2026 (panel art on `panel-art`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `panel-art` | From `main` 1adfda5 (phase1-flows merged). Not pushed, not merged, nothing deployed, no migration. Owner images in `storefront/public/brand/` (portrait 1600x2000, wide 2400x1350, sizes checked). `AuthSidePanel` shows the portrait by default on log in, sign up, forgot and reset password (`AuthLayout` default `image = PANEL_ART.portrait`), with token scrims; About's story panel shows the wide image whole with the page line below it (`brandInImage`, owner decision). Artwork settings in `storefront/src/config/panelArt.js`. |
+| Tests | Backend pytest 376 passed; Vitest storefront 111 (Asia/Karachi and UTC), staff 89; `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/panel-art/` (before/after, README, checks). |
+| Waiting on the owner | Review and merge. Deploy note: two new static files (420 KB together) served from `/brand/`; desktop only. |
+
+## Previous state — December 2, 2026 (phase-1 flows on `phase1-flows`, merged)
 
 Resume here first.
 
