@@ -5,7 +5,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { hasModuleAccess } from "../../utils/staffAccess";
 import { formatCurrency, formatDateTime } from "../../utils/formatters";
 import { moneyInputValue } from "../../utils/listText";
-import { Alert, Button } from "../../ui/kit";
+import { Alert, Button, VinInput } from "../../ui/kit";
+import { VIN_MESSAGE } from "../../utils/vin";
 import FormField from "../../components/common/FormField";
 import Disclosure from "../../components/common/Disclosure";
 
@@ -73,7 +74,8 @@ export default function AcquisitionPanel({ trade, refresh }) {
       {editable && ["Accepted", "Completed"].includes(trade.status) && !a.listing_id && !a.returned && a.version > 0 && a.version === a.approved_version && !a.checked && (
         <Disclosure summary="Confirm physical intake" defaultOpen>
           <form className="space-y-3" onSubmit={e => submit(e, "intake")}>
-            <FormField label="VIN on trade-in" required hint="17 characters."><input className="input uppercase" name="vin" minLength={17} maxLength={17} required placeholder="e.g. 17-character VIN" /></FormField>
+            <VinInput variant="boxed" label="VIN on trade-in" name="vin" required pattern="[A-HJ-NPR-Z0-9]{17}" title={VIN_MESSAGE}
+              hint={trade.vin ? `Read it from the car. The customer gave ${trade.vin}.` : "Read it from the car."} />
             <FormField label="Ownership document reference" required><input name="ownership_reference" className="input" maxLength={100} required placeholder="e.g. REG-55821" /></FormField>
             <FormField label="Verified odometer (km)" required><input name="odometer_km" className="input" type="number" min="0" max="9999999" defaultValue={trade.mileage_km} required /></FormField>
             <label className="flex items-start gap-2 text-sm text-ink"><input type="checkbox" name="ownership_verified" required className={check} /> I matched the ownership documents, seller and physical VIN.</label>

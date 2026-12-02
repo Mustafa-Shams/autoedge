@@ -176,6 +176,13 @@ export default function TradeInsPage() {
   ];
 
   const d = detailTarget;
+  // The list row opens at once; the detail call adds the VIN review (a VIN already in our system is flagged, never blocked).
+  function openDetail(ti) {
+    setDetailTarget(ti);
+    getTradeIn(ti.trade_in_id)
+      .then(res => setDetailTarget(cur => (cur?.trade_in_id === ti.trade_in_id ? res.data : cur)))
+      .catch(() => {});
+  }
   return (
     <div>
       <PageHeader eyebrow="Inventory" title="Trade-in requests" description="Review customer trade-in submissions and make offers"
@@ -196,7 +203,7 @@ export default function TradeInsPage() {
           : items.length === 0 ? <EmptyState {...emptyText('trade-ins', { filter: Boolean(statusFilter), firstTime: { title: 'No trade-ins yet', message: 'Trade-in requests from the storefront appear here.' } })} />
             : (
               <DataTable caption="Trade-in requests" columns={columns} rows={items} rowKey={(ti) => ti.trade_in_id}
-                onRowClick={(ti) => setDetailTarget(ti)} rowLabel={(ti) => `View trade-in ${nameOf(ti)}`}
+                onRowClick={openDetail} rowLabel={(ti) => `View trade-in ${nameOf(ti)}`}
                 footer={<ListFooter page={page} pageSize={pageSize} total={total} noun="trade-ins" onPage={setPage} />} />
             )}
 
@@ -215,6 +222,13 @@ export default function TradeInsPage() {
               <StatusBadge status={d.status} />
               <span className="ae-tabular text-sm text-ink-muted">{[km(d.mileage_km), d.condition_rating, d.color].filter(Boolean).join(' · ')}</span>
             </div>
+            {d.vin && (
+              <section aria-label="VIN">
+                <p className="ae-label mb-1 text-ink-muted">VIN from the customer</p>
+                <p className="ae-tabular font-mono text-sm tracking-[0.12em] text-ink">{d.vin}</p>
+              </section>
+            )}
+            {d.vin_review && <Alert tone="warning" title="Check this VIN">{d.vin_review}</Alert>}
             <AcquisitionPanel trade={d} refresh={async row => { setDetailTarget(row); await fetchData(); }} />
             {d.description && (
               <section aria-label="Description">

@@ -1,0 +1,24 @@
+{
+  "$comment": "VIN rule cases shared by the backend (app/core/vin.py, tests/test_vin.py) and both frontends (ui-kit utils/vin.js, utils/vin.test.js). Each case: raw input, the normalised value, and whether it is valid. Rule: docs/VIN_RULES.md.",
+  "cases": [
+    { "raw": "1HGBH41JXMN109186", "normalised": "1HGBH41JXMN109186", "valid": true, "why": "valid" },
+    { "raw": "1hgbh41jxmn109186", "normalised": "1HGBH41JXMN109186", "valid": true, "why": "lower case" },
+    { "raw": "  1HGBH41JXMN109186  ", "normalised": "1HGBH41JXMN109186", "valid": true, "why": "outer spaces" },
+    { "raw": "1HG BH41 JXMN 109186", "normalised": "1HGBH41JXMN109186", "valid": true, "why": "inner spaces" },
+    { "raw": "1HG-BH41-JXMN-109186", "normalised": "1HGBH41JXMN109186", "valid": true, "why": "dashes" },
+    { "raw": "jtd-kn3du 0a0123456", "normalised": "JTDKN3DU0A0123456", "valid": true, "why": "mixed case, dash and space" },
+    { "raw": "WVWZZZ1JZXW000001", "normalised": "WVWZZZ1JZXW000001", "valid": true, "why": "European VIN, no check digit" },
+    { "raw": "SALGA2BE4KA000001", "normalised": "SALGA2BE4KA000001", "valid": true, "why": "check digit not tested" },
+    { "raw": "1HGBH41JXMN10918", "normalised": "1HGBH41JXMN10918", "valid": false, "why": "16 characters" },
+    { "raw": "1HGBH41JXMN1091867", "normalised": "1HGBH41JXMN1091867", "valid": false, "why": "18 characters" },
+    { "raw": "1HGBH41IXMN109186", "normalised": "1HGBH41IXMN109186", "valid": false, "why": "letter I" },
+    { "raw": "1HGBH41OXMN109186", "normalised": "1HGBH41OXMN109186", "valid": false, "why": "letter O" },
+    { "raw": "1HGBH41QXMN109186", "normalised": "1HGBH41QXMN109186", "valid": false, "why": "letter Q" },
+    { "raw": "1hgbh41qxmn109186", "normalised": "1HGBH41QXMN109186", "valid": false, "why": "lower-case q" },
+    { "raw": "1HGBH41JXMN10918!", "normalised": "1HGBH41JXMN10918!", "valid": false, "why": "symbol" },
+    { "raw": "1HGBH41JXMN1091_6", "normalised": "1HGBH41JXMN1091_6", "valid": false, "why": "underscore" },
+    { "raw": "NZE121-1234567", "normalised": "NZE1211234567", "valid": false, "why": "Japanese chassis number (future step)" },
+    { "raw": "", "normalised": "", "valid": false, "why": "empty" },
+    { "raw": "   -  ", "normalised": "", "valid": false, "why": "only spaces and dashes" }
+  ]
+}

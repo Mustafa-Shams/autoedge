@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   Plus,
   Trash2,
@@ -22,7 +22,8 @@ import BackButton from "../../components/common/BackButton";
 import PageHeader from "../../components/common/PageHeader";
 import PhotoPreview from "../../components/vehicles/PhotoPreview";
 import { newCarMileageCheck } from "../../utils/vehicleRules";
-import { Alert, CarImage, SlantButton, Spinner } from "../../ui/kit";
+import { Alert, CarImage, SlantButton, Spinner, VinInput } from "../../ui/kit";
+import { VIN_MESSAGE, isValidVin } from "../../utils/vin";
 
 const CONDITION_TYPES = ["New", "Used", "Certified"];
 const FUEL_TYPES = ["Petrol", "Diesel", "Electric", "Hybrid"];
@@ -54,6 +55,7 @@ export default function VehicleFormPage() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [imageSaveError, setImageSaveError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [vinError, setVinError] = useState("");  // a duplicate (409) or old invalid VIN (422) from the server
   const newUrlRef = useRef(null);
   const fileRef = useRef(null);
   const [uploading, setUploading] = useState(false);
@@ -235,6 +237,7 @@ export default function VehicleFormPage() {
   async function onSubmit(data) {
     setSaving(true);
     setImageSaveError("");
+    setVinError("");
 
     // Auto-add pending URL if the user typed one but didn't click Add
     let finalImages = [...imageUrls];
@@ -299,6 +302,8 @@ export default function VehicleFormPage() {
         // Show specific validation errors from the bulk endpoint
         if (Array.isArray(detail)) {
           setImageSaveError(detail.map((d) => d.msg || d.message || JSON.stringify(d)).join("; "));
+        } else if (typeof detail === "string" && /\bVIN\b/.test(detail)) {
+          setVinError(detail);  // shown at the VIN field
         } else if (typeof detail === "string") {
           setImageSaveError(detail);
         } else {
@@ -370,9 +375,13 @@ export default function VehicleFormPage() {
                   validate: (km) => newCarMileageCheck(getValues("condition_type"), km),
                 })} placeholder="e.g. 12000" className="input" aria-invalid={Boolean(errors.mileage_km)} />
               </Field>
-              <Field label="VIN Number">
-                <input {...register("vin_number")} placeholder="e.g. 17-character VIN" className="input" />
-              </Field>
+              <Controller name="vin_number" control={control} defaultValue=""
+                rules={{ validate: (v) => !v || isValidVin(v) || VIN_MESSAGE }}
+                render={({ field }) => (
+                  <VinInput variant="boxed" optional label="VIN" value={field.value ?? ""} name={field.name}
+                    onValueChange={(next) => { setVinError(""); field.onChange(next); }} onBlur={field.onBlur}
+                    error={vinError || errors.vin_number?.message} hint="17 characters, from the chassis plate or registration book." />
+                )} />
               <Field label="Price (USD)" error={errors.price?.message}>
                 <input type="number" step="0.01" {...register("price", { required: "Price is required", valueAsNumber: true })} placeholder="e.g. 28500.00" className="input" />
               </Field>
@@ -648,7 +657,7 @@ export default function VehicleFormPage() {
           </Field>
 
           {/* Error messages */}
-          {(mutation.isError || imageSaveError) && (
+          {((mutation.isError && !vinError) || imageSaveError) && (
             <Alert tone="error">
               {imageSaveError || (typeof mutation.error?.response?.data?.detail === "string" ? mutation.error.response.data.detail : "") || "An error occurred."}
             </Alert>

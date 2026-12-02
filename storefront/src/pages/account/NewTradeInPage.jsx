@@ -10,7 +10,8 @@ import ImageUploader from '../../components/forms/ImageUploader';
 import BackButton from '../../components/common/BackButton';
 import { formatPrice } from '../../utils/formatters';
 import { VehicleName } from '../../components/account/VehicleSummary';
-import { Alert, Icons, Input, Select, SlantButton, Textarea } from '../../ui/kit';
+import { Alert, Icons, Input, Select, SlantButton, Textarea, VinInput } from '../../ui/kit';
+import { VIN_MESSAGE, isValidVin } from '../../utils/vin';
 
 const CONDITION_OPTIONS = ['Excellent', 'Good', 'Fair', 'Poor'];
 const CURRENT_YEAR = new Date().getFullYear();
@@ -34,6 +35,7 @@ export default function NewTradeInPage() {
     model: '',
     year: '',
     mileage_km: '',
+    vin: '',
     color: '',
     condition_rating: '',
     description: '',
@@ -42,6 +44,7 @@ export default function NewTradeInPage() {
   const [images, setImages] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [vinError, setVinError] = useState('');
   const [result, setResult] = useState(null); // response after successful submit
 
   const handleChange = (e) => {
@@ -58,6 +61,7 @@ export default function NewTradeInPage() {
     if (!form.model.trim()) return setError('Model is required.');
     if (!form.year || form.year < 1900 || form.year > CURRENT_YEAR + 1) return setError('Enter a valid year.');
     if (!form.mileage_km || form.mileage_km < 0) return setError('Enter valid mileage.');
+    if (!isValidVin(form.vin)) { setVinError(VIN_MESSAGE); return setError(VIN_MESSAGE); }
     if (!form.condition_rating) return setError('Select a condition rating.');
     if (images.length < 3) return setError('At least 3 photos are required.');
     if (images.length > 8) return setError('Maximum 8 photos allowed.');
@@ -71,6 +75,7 @@ export default function NewTradeInPage() {
         mileage_km: parseInt(form.mileage_km),
         color: form.color.trim() || null,
         condition_rating: form.condition_rating,
+        vin: form.vin,
         description: form.description.trim() || null,
         expected_price: form.expected_price ? parseFloat(form.expected_price) : null,
         image_urls: images,
@@ -186,6 +191,9 @@ export default function NewTradeInPage() {
               min="1900" max={CURRENT_YEAR + 1} placeholder={String(CURRENT_YEAR)} />
             <Input id="trade-mileage" type="number" name="mileage_km" label="Mileage (km)" required value={form.mileage_km} onChange={handleChange}
               min="0" placeholder="e.g. 50000" />
+            <VinInput id="trade-vin" name="vin" required value={form.vin} error={vinError} className="sm:col-span-2"
+              hint="Find it in your registration book, or on the corner of the dashboard, seen through the windscreen."
+              onValueChange={(vin) => { setVinError(''); setForm((f) => ({ ...f, vin })); }} />
             <Input id="trade-color" name="color" label="Colour" optional value={form.color} onChange={handleChange} placeholder="e.g. Silver" />
             <Select id="trade-condition" name="condition_rating" label="Condition" required value={form.condition_rating} onChange={handleChange}>
               <option value="">Select condition</option>

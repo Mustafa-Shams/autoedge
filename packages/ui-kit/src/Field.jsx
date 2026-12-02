@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import cx from './cx';
 import { Alert, Eye, EyeOff, Star } from './icons';
 import { countText, ratingText } from './text';
+import { VIN_LENGTH, VIN_MESSAGE, isValidVin, vinWhileTyping } from '../../utils/vin';
 
 /*
  * Form fields with labels, hints and errors wired through aria-describedby and aria-invalid.
@@ -107,6 +108,44 @@ export function PasswordInput({ label, hint, error, variant = 'underline', state
           {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
         </button>
       </div>
+    </Wrapper>
+  );
+}
+
+/**
+ * VinInput — a VIN field with the shared rule (utils/vin.js, mirrored on the server; docs/VIN_RULES.md).
+ * Upper-cases as you type and strips spaces and dashes, never holds more than 17 characters, shows a live counter
+ * ("12/17") and, once the field is left with an invalid value, the agreed message. `error` (for example a duplicate
+ * from the server) is shown instead. Controlled with `value` + `onValueChange(vin)`, or uncontrolled with `name` and
+ * `defaultValue` inside a plain form (the form then submits the normalised value). `optional` fields may stay empty.
+ */
+export function VinInput({ label = 'VIN', hint, error, variant = 'underline', state, className, id, required = false, optional,
+  value, defaultValue = '', onValueChange, onBlur, name, readOnly, disabled, ...props }) {
+  const [own, setOwn] = useState(() => vinWhileTyping(defaultValue));
+  const [touched, setTouched] = useState(false);
+  const vin = value === undefined ? own : vinWhileTyping(value);
+  const invalid = touched && vin.length > 0 && !isValidVin(vin);
+  const missing = touched && required && vin.length === 0;
+  const shown = error || (invalid || missing ? VIN_MESSAGE : undefined);
+  const ids = useFieldIds(id, hint, shown);
+  const counterId = `${ids.fieldId}-count`;
+  const change = (event) => {
+    const next = vinWhileTyping(event.target.value);
+    if (value === undefined) setOwn(next);
+    onValueChange?.(next);
+  };
+  const counter = (
+    <span id={counterId} className={cx('ae-tabular text-xs', vin.length === VIN_LENGTH ? 'text-success' : 'text-ink-muted')}>
+      <span className="sr-only">Characters entered: </span>{vin.length}/{VIN_LENGTH}
+    </span>
+  );
+  return (
+    <Wrapper {...ids} label={label} hint={hint} error={shown} required={required} optional={optional} aside={counter} className={className}>
+      <input id={ids.fieldId} name={name} type="text" value={vin} onChange={change} onBlur={(event) => { setTouched(true); onBlur?.(event); }}
+        inputMode="text" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
+        required={required} readOnly={readOnly} disabled={disabled} aria-invalid={shown ? true : undefined}
+        aria-describedby={[ids.describedBy, counterId].filter(Boolean).join(' ')}
+        className={cx(controlClass(variant, shown, state, disabled), 'ae-tabular font-mono uppercase tracking-[0.12em]')} {...props} />
     </Wrapper>
   );
 }

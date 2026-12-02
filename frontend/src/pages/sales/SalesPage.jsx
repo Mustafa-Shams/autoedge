@@ -5,7 +5,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { hasModuleAccess } from "../../utils/staffAccess";
 import { Plus, Clock, MessageSquare, ChevronLeft, ChevronRight } from "lucide-react";
 import { salesApi } from "../../api/salesApi";
-import { Alert, Button, DataTable, SlantButton, pageSlice } from "../../ui/kit";
+import { Alert, Button, DataTable, SlantButton, VinInput, pageSlice } from "../../ui/kit";
+import { VIN_MESSAGE } from "../../utils/vin";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
@@ -109,7 +110,7 @@ function PickupCell({ sale, user, refresh }) {
       </form>
       {sale.payment_verified && <form className="space-y-3 border-t border-line pt-3" onSubmit={e => submit(e, "handover")}>
         {Number(sale.excess_at_pickup) > 0 && <FormField label={<>Receipt for separate payment of <span className="ae-tabular">{formatCurrency(sale.excess_at_pickup)}</span> to the customer</>} required><input className="input" name="settlement" maxLength={100} required placeholder="e.g. RCPT-1043" /></FormField>}
-        <FormField label={`VIN on unit #${sale.unit_id}`} required hint="17 characters, without I, O or Q."><input className="input uppercase" name="vin" required maxLength={17} pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="17 characters excluding I, O and Q" placeholder="e.g. 17-character VIN" /></FormField>
+        <VinInput variant="boxed" label={`VIN on unit #${sale.unit_id}`} name="vin" required pattern="[A-HJ-NPR-Z0-9]{17}" title={VIN_MESSAGE} hint="Read it from the car itself." />
         <Button type="submit" size="sm" loading={busy}>Verify VIN and confirm pickup</Button>
       </form>}</Disclosure>}
     {awaiting && sale.refund_requested && <p className="flex items-center gap-1.5 text-sm text-warning"><Clock aria-hidden="true" className="h-4 w-4 shrink-0" />Cancellation awaiting manager approval.</p>}

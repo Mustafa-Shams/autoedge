@@ -5,7 +5,8 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BackButton from '../../components/common/BackButton';
-import { Alert, Input, Modal, SlantButton } from '../../ui/kit';
+import { Alert, Input, Modal, SlantButton, VinInput } from '../../ui/kit';
+import { VIN_MESSAGE, isValidVin, normaliseVin } from '../../utils/vin';
 import { safeServiceReturn, withCar } from '../../utils/serviceReturn';
 
 const CARD_LINK = 'ae-link inline-flex min-h-[44px] items-center font-semibold';
@@ -80,6 +81,13 @@ export default function GaragePage() {
       return;
     }
 
+    const vin = normaliseVin(form.vin_number);
+    const fromPurchase = Boolean(editingCar?.source_sale_id && editingCar.vin_number);
+    if (vin && !fromPurchase && !isValidVin(vin)) {
+      setFormError(VIN_MESSAGE);
+      return;
+    }
+
     setSaving(true);
     const payload = {
       make: form.make.trim(),
@@ -87,7 +95,7 @@ export default function GaragePage() {
       year: yearNum,
       color: form.color.trim() || null,
       plate_number: form.plate_number.trim() || null,
-      vin_number: form.vin_number.trim() || null,
+      vin_number: vin || null,  // optional; same rule as the server (utils/vin.js)
     };
 
     try {
@@ -103,7 +111,8 @@ export default function GaragePage() {
       setShowModal(false);
       fetchCars();
     } catch (err) {
-      setFormError(err.response?.data?.detail || 'Failed to save vehicle.');
+      const detail = err.response?.data?.detail;
+      setFormError(Array.isArray(detail) ? detail.map((d) => d.msg).join(' ') : detail || 'Failed to save vehicle.');
     } finally {
       setSaving(false);
     }
@@ -204,8 +213,8 @@ export default function GaragePage() {
                   </p>
                 )}
                 {car.vin_number && (
-                  <p className="text-xs text-text-secondary">
-                    VIN: <span className="font-mono text-text-primary">{car.vin_number}</span>
+                  <p className="text-xs text-ink-muted">
+                    VIN: <span className="ae-tabular font-mono text-ink">{car.vin_number}</span>
                   </p>
                 )}
               </div>
@@ -267,10 +276,11 @@ export default function GaragePage() {
             onChange={(e) => setForm((f) => ({ ...f, color: e.target.value }))} />
           <Input id="garagepage-plate-number" label="Plate Number" optional value={form.plate_number} placeholder="e.g. ABC-1234"
             onChange={(e) => setForm((f) => ({ ...f, plate_number: e.target.value }))} />
-          <Input id="garagepage-vin-number" label="VIN Number" optional value={form.vin_number} placeholder="e.g. 1HGBH41JXMN109186" maxLength={30}
+          <VinInput id="garagepage-vin-number" label="VIN" optional value={form.vin_number}
             readOnly={Boolean(editingCar?.source_sale_id && editingCar.vin_number)}
-            hint={editingCar?.source_sale_id && editingCar.vin_number ? 'Set from your purchase; it cannot be changed.' : undefined}
-            onChange={(e) => setForm((f) => ({ ...f, vin_number: e.target.value }))} />
+            hint={editingCar?.source_sale_id && editingCar.vin_number ? 'Set from your purchase; it cannot be changed.'
+              : 'Find it in your registration book, or on the corner of the dashboard, seen through the windscreen.'}
+            onValueChange={(vin) => setForm((f) => ({ ...f, vin_number: vin }))} />
         </div>
         {formError && !formError.startsWith('Please enter a valid year') && <Alert tone="error" className="mt-5">{formError}</Alert>}
       </Modal>
