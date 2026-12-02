@@ -574,3 +574,14 @@ Full design and survey: docs/VIN_RULES.md.
   - Option A: one VIN per physical unit, entered when stock is added, so stock count = number of VINs.
   - Japanese chassis numbers (e.g. `NZE121-1234567`) fail the 17-character rule; later a separate chassis-number field
     or a second accepted format for imports.
+
+## December 2 — Staff panel art (branch `staff-panel-art`)
+
+- **Staff sign-in panel (owner):** the staff `AuthLayout` panel (Sign in, Change your password) uses the same brand
+  portrait as the storefront auth pages, copied unchanged into `frontend/public/brand/`, with the same rules: decorative,
+  sized, lazy, low priority, `object-fit: cover` keeping the shield on the right, token scrims over the text, requested
+  only from 1024px, the night panel underneath if the image fails.
+- **Layout detail:** the staff `<picture>` is absolutely positioned so the lockup stays at the top of the panel.
+- **Survey rule (owner):** the artwork goes only on dark blocks that are still empty, never on blocks with real content.
+  Only the staff sign-in panel qualified. Open for the owner: the home hero fallback (holds content) and whether the
+  storefront auth panel's lockup should also move to the top.

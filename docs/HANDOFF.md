@@ -17,7 +17,18 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (VIN rules on `vin-rules`, not merged)
+## Current state — December 2, 2026 (staff panel art on `staff-panel-art`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `staff-panel-art` | From `main` 8d9d16b (VIN rules merged). Not pushed, not merged, nothing deployed, no migration. The staff sign-in panel (`frontend/src/components/layout/AuthLayout.jsx`, Sign in and Change your password) shows the storefront's brand portrait (`frontend/public/brand/auth-panel-portrait.jpg`, identical copy) with token scrims, desktop only (`frontend/src/config/panelArt.js`). Survey of other dark blocks: none else qualifies; two items wait for the owner (README "For the owner"). |
+| Contrast | Every panel text passes AA against the lightest pixel behind it (worst: "CAR SHOWROOM" under the lockup 4.51:1 at 1024×768, 7.74:1 from 1280; all others 5.94:1 or more). |
+| Tests | Backend pytest 453 passed; Vitest storefront 160, staff 117 (new `AuthLayout.test.jsx` 5; each in Asia/Karachi and UTC; colour guard included); `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/staff-panel-art/` (before/after at 1280, 1920, 390; survey; README; contrast.json). |
+
+## Previous state — December 2, 2026 (VIN rules on `vin-rules`, merged)
 
 Resume here first.
 
