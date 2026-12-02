@@ -1,9 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import useAuth from '../../hooks/useAuth';
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import * as storeApi from '../../api/storeApi';
-import { Alert, CarImage, Modal, PasswordInput, RadioGroup, SlantButton, Spinner } from '../../ui/kit';
+import { Alert, CarImage, Modal, RadioGroup, SlantButton, Spinner } from '../../ui/kit';
+import CardPayment from './CardPayment';
+import { CARD_QUERY } from '../../hooks/useMyCard';
+import { CVV_REQUIRED, cardPaymentError, isCvv } from '../../utils/cardPayment';
 import { formatPrice } from '../../utils/formatters';
 import { formatAccountDayAtTime } from '../../utils/accountDates';
 
@@ -35,8 +38,10 @@ export default function CheckoutModal({
 
   // State
   const [holdDays, setHoldDays] = useState(14);
-  const [password, setPassword] = useState('');
+  const [cvv, setCvv] = useState('');
+  const [cardError, setCardError] = useState(null); // card refusals: field or card alert
   const [error, setError] = useState('');
+  const queryClient = useQueryClient();
   const [phase, setPhase] = useState('form'); // 'form' | 'processing' | 'success' | 'error'
   const [bankSummary, setBankSummary] = useState(null);
   const [loadingBank, setLoadingBank] = useState(true);
@@ -59,7 +64,8 @@ export default function CheckoutModal({
   useEffect(() => {
     if (!isOpen) return;
     setPhase('form');
-    setPassword('');
+    setCvv('');
+    setCardError(null);
     setError('');
     setSubmitting(false);
     setLoadingBank(true);
@@ -83,12 +89,13 @@ export default function CheckoutModal({
     e.preventDefault();
     if (submitting || !terms || quote.isFetching || phase !== 'form') return;
 
-    if (!password.trim()) {
-      setError('Please enter your account password to confirm.');
+    if (!isCvv(cvv)) {
+      setCardError(CVV_REQUIRED);
       return;
     }
 
     setError('');
+    setCardError(null);
     setSubmitting(true);
     setPhase('processing');
 
@@ -96,7 +103,7 @@ export default function CheckoutModal({
       const res = await storeApi.createReservation({
         vehicle_id: vehicle.vehicle_id,
         hold_days: holdDays,
-        password,
+        cvv,
         quote_token: terms.token,
         idempotency_key: idempotencyKey,
       });
@@ -107,9 +114,12 @@ export default function CheckoutModal({
     } catch (err) {
       const status = err.response?.status;
       const detail = err.response?.data?.detail || '';
+      const card = cardPaymentError(err);
 
-      if (status === 401) {
-        setError('Incorrect password. Please try again.');
+      if (card) {
+        setCardError(card);
+        if (card.code === 'declined') setCvv('');
+        queryClient.invalidateQueries({ queryKey: CARD_QUERY }); // lock minutes and status are fresh
       } else if (status === 402) {
         setError(detail || 'Payment declined — insufficient funds.');
       } else if (status === 409) {
@@ -135,7 +145,7 @@ export default function CheckoutModal({
   const balance = bankSummary ? parseFloat(bankSummary.balance) : 0;
   const insufficient = Boolean(bankSummary && terms && balance < deposit);
   const processing = phase === 'processing';
-  const dirty = password.length > 0;
+  const dirty = cvv.length > 0;
   const errorActions = error && (
     <>
       {error.includes('insufficient funds') && (
@@ -250,19 +260,9 @@ export default function CheckoutModal({
             )}
           </div>
 
-          {/* Password confirmation */}
-          <div className="space-y-1.5">
-            <PasswordInput id="checkout-password" name="password" label="Confirm with your account password"
-              value={password} required autoComplete="current-password" placeholder="Enter your password"
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (error) setError('');
-              }} />
-            <p className="text-xs text-ink-muted">
-              Your card PIN is your AutoEdge login password.{' '}
-              <Link to="/account/bank#card" className="ae-link font-semibold">See your card and PIN help</Link>
-            </p>
-          </div>
+          {/* Card authorisation: the demo card's CVV (docs/CARD_SYSTEM.md) */}
+          <CardPayment id="checkout-cvv" cvv={cvv} error={cardError}
+            onCvvChange={(value) => { setCvv(value); if (cardError?.field || typeof cardError === 'string') setCardError(null); if (error) setError(''); }} />
 
           {error && <Alert tone="error" actions={errorActions}>{error}</Alert>}
 

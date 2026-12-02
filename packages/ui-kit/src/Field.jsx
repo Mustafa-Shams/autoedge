@@ -111,6 +111,32 @@ export function PasswordInput({ label, hint, error, variant = 'underline', state
   );
 }
 
+/**
+ * CvvInput — the 3-digit card CVV for a payment (docs/CARD_SYSTEM.md). Digits only (numeric keypad), hidden by default
+ * with a Show/Hide toggle, never autofilled or saved by the browser or password managers. `onValueChange(digits)`.
+ */
+export function CvvInput({ label = 'CVV', hint, error, variant = 'underline', state, className, id, required = true, value = '',
+  onValueChange, ...props }) {
+  const ids = useFieldIds(id, hint, error);
+  const [visible, setVisible] = useState(false);
+  return (
+    <Wrapper {...ids} label={label} hint={hint} error={error} required={required} className={className}>
+      <div className="relative max-w-[10rem]">
+        <input id={ids.fieldId} type={visible ? 'text' : 'password'} inputMode="numeric" pattern="[0-9]{3}" maxLength={3}
+          autoComplete="off" autoCorrect="off" spellCheck={false} name="card-cvv-check" data-lpignore="true" data-1p-ignore="true"
+          data-form-type="other" required={required} aria-invalid={error ? true : undefined} aria-describedby={ids.describedBy}
+          value={value} onChange={(e) => onValueChange?.(e.target.value.replace(/\D/g, '').slice(0, 3))}
+          className={cx(controlClass(variant, error, state, props.disabled), 'ae-tabular pr-12 font-mono tracking-[0.3em]')} {...props} />
+        <button type="button" onClick={() => setVisible((v) => !v)} aria-pressed={visible}
+          aria-label={visible ? 'Hide CVV' : 'Show CVV'} title={visible ? 'Hide CVV' : 'Show CVV'}
+          className={cx('absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-ae-sm text-ink-muted hover:text-ink', RING)}>
+          {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+        </button>
+      </div>
+    </Wrapper>
+  );
+}
+
 /** Textarea. `showCount` with `maxLength` shows "n/max"; `countTrim` counts trimmed text (as the forms validate). */
 export function Textarea({
   label, hint, error, variant = 'underline', state, className, id, required, optional, rows = 4, showCount = false, countTrim = false, ...props

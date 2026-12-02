@@ -1,28 +1,30 @@
 /**
  * PurchaseCheckout — buy a car from the demo wallet (Phase 8b: kit layout; money with two decimals).
  * Same quote/bank queries, trade-in choice, idempotency key and buyVehicle call as before.
- * A wrong password (API 403/401 "Incorrect password") shows on the password field and keeps the customer
- * signed in (the call is a password check, see api/sessionExpiry.js).
+ * Paid with the demo card: its CVV authorises the payment (docs/CARD_SYSTEM.md). A declined CVV shows on the CVV
+ * field; a locked, frozen or expired card shows above it with what to do.
  */
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { buyVehicle, getBankSummary, getPurchaseQuote } from '../../api/storeApi';
 import { getCustomer } from '../../store/authStore';
 import { formatPrice } from '../../utils/formatters';
-import PinHint from '../../components/payment/PinHint';
+import CardPayment from '../../components/payment/CardPayment';
+import { CARD_QUERY } from '../../hooks/useMyCard';
+import { CVV_REQUIRED, cardPaymentError, isCvv } from '../../utils/cardPayment';
 import BackButton from '../../components/common/BackButton';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { Alert, PasswordInput, Select, SlantButton } from '../../ui/kit';
-
-const WRONG_PASSWORD = 'Incorrect password. Please try again.';
+import { Alert, Select, SlantButton } from '../../ui/kit';
 
 export default function PurchaseCheckout() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const reservation = params.get('reservation');
   const navigate = useNavigate();
-  const [password, setPassword] = useState('');
+  const [cvv, setCvv] = useState('');
+  const [cardError, setCardError] = useState(null);
+  const queryClient = useQueryClient();
   const [trade, setTrade] = useState(params.get('trade') || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -39,22 +41,33 @@ export default function PurchaseCheckout() {
   async function pay(event) {
     event.preventDefault();
     if (busy) return;
+    if (!isCvv(cvv)) {
+      setCardError(CVV_REQUIRED);
+      return;
+    }
     setBusy(true);
     setError('');
+    setCardError(null);
     const keyName = `purchase:${customer}:${id}:${offer.reservation_id || 0}:${trade}:${offer.charge}`;
     try {
       const key = sessionStorage.getItem(keyName) || crypto.randomUUID();
       sessionStorage.setItem(keyName, key);
       const { data } = await buyVehicle({ vehicle_id: Number(id), reservation_id: offer.reservation_id,
-        trade_in_id: offer.trade_in_id, expected_price: offer.price, expected_charge: offer.charge, password, idempotency_key: key });
+        trade_in_id: offer.trade_in_id, expected_price: offer.price, expected_charge: offer.charge, cvv, idempotency_key: key });
       sessionStorage.removeItem(keyName);
       navigate(`/account/purchases#sale-${data.sale_id}`, { replace: true });
     } catch (err) {
       const status = err.response?.status;
       const detail = err.response?.data?.detail;
-      const wrongPassword = (status === 401 || status === 403) && /incorrect password/i.test(String(detail || ''));
-      setError(wrongPassword ? WRONG_PASSWORD : (detail || 'Payment result unavailable. Check My purchases before retrying.'));
-      if (status === 409) quote.refetch();
+      const card = cardPaymentError(err);
+      if (card) {
+        setCardError(card);
+        if (card.code === 'declined') setCvv('');
+        queryClient.invalidateQueries({ queryKey: CARD_QUERY });
+      } else {
+        setError(typeof detail === 'string' && detail ? detail : 'Payment result unavailable. Check My purchases before retrying.');
+        if (status === 409) quote.refetch();
+      }
     } finally {
       setBusy(false);
     }
@@ -136,14 +149,10 @@ export default function PurchaseCheckout() {
             {Number(offer.excess_at_pickup) > 0 && <p>Separately agreed payment to you at pickup · <span className="ae-tabular">{formatPrice(offer.excess_at_pickup)}</span></p>}
           </div>
 
-          <div>
-            <PasswordInput id="checkout-purchase-password" label="Confirm your account password" required autoComplete="current-password"
-              value={password} onChange={(e) => { setPassword(e.target.value); if (error === WRONG_PASSWORD) setError(''); }}
-              error={error === WRONG_PASSWORD ? error : undefined} />
-            <PinHint />
-          </div>
+          <CardPayment id="checkout-purchase-cvv" cvv={cvv} error={cardError} disabled={busy}
+            onCvvChange={(value) => { setCvv(value); if (cardError?.field || typeof cardError === 'string') setCardError(null); }} />
 
-          {error && error !== WRONG_PASSWORD && <Alert tone="error">{error}</Alert>}
+          {error && <Alert tone="error">{error}</Alert>}
 
           <SlantButton type="submit" loading={busy} loadingLabel="Processing…" disabled={busy || quote.isFetching || short}>
             {`Pay ${formatPrice(offer.charge)} and reserve pickup`}

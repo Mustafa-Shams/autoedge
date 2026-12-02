@@ -514,3 +514,26 @@ dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
 }
 .ae-dt .ae-dt-table .ae-nowrap-table { white-space: nowrap; }
 
+
+/* ── DemoCard flip (kit DemoCard.jsx): a 3D turn; crossfade with reduced motion ── */
+.ae-card3d { perspective: 1200px; }
+.ae-card3d-inner {
+  position: relative; display: block; width: 100%; height: 100%;
+  transform-style: preserve-3d; transition: transform var(--ae-dur-slow) var(--ae-ease-out);
+}
+.ae-card3d[aria-pressed="true"] .ae-card3d-inner { transform: rotateY(180deg); }
+.ae-card3d-face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.ae-card3d-back { transform: rotateY(180deg); }
+.ae-card3d:hover .ae-card3d-face { filter: brightness(1.06); }
+.ae-card3d--fade .ae-card3d-inner,
+.ae-card3d--fade[aria-pressed="true"] .ae-card3d-inner { transform: none; transition: none; }
+.ae-card3d--fade .ae-card3d-face { transform: none; transition: opacity var(--ae-dur-base) linear; }
+.ae-card3d--fade .ae-card3d-back,
+.ae-card3d--fade[aria-pressed="true"] .ae-card3d-face:not(.ae-card3d-back) { opacity: 0; }
+.ae-card3d--fade[aria-pressed="true"] .ae-card3d-back { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ae-card3d-inner, .ae-card3d[aria-pressed="true"] .ae-card3d-inner { transform: none; transition: none; }
+  .ae-card3d-face, .ae-card3d-back { transform: none; transition: opacity var(--ae-dur-base) linear; }
+  .ae-card3d-back, .ae-card3d[aria-pressed="true"] .ae-card3d-face:not(.ae-card3d-back) { opacity: 0; }
+  .ae-card3d[aria-pressed="true"] .ae-card3d-back { opacity: 1; }
+}

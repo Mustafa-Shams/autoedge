@@ -155,6 +155,17 @@ export default function CustomerFormPage() {
         </Panel>
       )}
 
+      {isEdit && existing?.card_last4 && (
+        <Panel title="Demo card" className="mt-6">
+          {/* Staff see the last 4 digits and the status only: never the full number or the CVV (docs/CARD_SYSTEM.md). */}
+          <p className="flex flex-wrap items-center gap-3 text-sm text-ink">
+            <span className="ae-tabular font-mono">AutoEdge Demo Bank card •••• {existing.card_last4}</span>
+            <Badge tone={existing.card_status === "Frozen" ? "warning" : "success"}>{existing.card_status}</Badge>
+          </p>
+          <p className="mt-2 text-sm text-ink-muted">The customer pays with this card and its CVV, and can freeze it from their Bank page.</p>
+        </Panel>
+      )}
+
       {isEdit && role === "manager" && (
         <Panel title="Customer status" className="mt-6">
           <Badge tone={existing?.is_active ? "success" : "neutral"}>{existing?.is_active ? "Active" : "Inactive"}</Badge>

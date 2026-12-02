@@ -5,13 +5,14 @@
  */
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as storeApi from '../../api/storeApi';
 import * as publicApi from '../../api/publicApi';
 import NewServiceBookingPage from './NewServiceBookingPage';
 
-vi.mock('../../api/storeApi', () => ({ getGarage: vi.fn(), getBankSummary: vi.fn(), createServiceBooking: vi.fn() }));
+vi.mock('../../api/storeApi', () => ({ getGarage: vi.fn(), getBankSummary: vi.fn(), createServiceBooking: vi.fn(), getCard: vi.fn() }));
 vi.mock('../../api/publicApi', () => ({
   getServiceTypes: vi.fn(), getTechnicians: vi.fn(), getTechnicianAvailability: vi.fn(),
 }));
@@ -34,12 +35,14 @@ async function renderPage(garage, url = '/account/service-bookings/new?service=3
   root = createRoot(container);
   await act(async () => {
     root.render(
-      <MemoryRouter initialEntries={[url]}>
-        <Routes>
-          <Route path="/account/service-bookings/new" element={<NewServiceBookingPage />} />
-          <Route path="*" element={<p>Other page</p>} />
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[url]}>
+          <Routes>
+            <Route path="/account/service-bookings/new" element={<NewServiceBookingPage />} />
+            <Route path="*" element={<p>Other page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
   });
   await act(async () => {}); // let the loads settle
@@ -114,7 +117,7 @@ describe('Book a Service page (from "Book this service")', () => {
     document.body.appendChild(container);
     root = createRoot(container);
     await act(async () => {
-      root.render(<MemoryRouter initialEntries={['/account/service-bookings/new?service=3']}><NewServiceBookingPage /></MemoryRouter>);
+      root.render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/account/service-bookings/new?service=3']}><NewServiceBookingPage /></MemoryRouter></QueryClientProvider>);
     });
     await act(async () => {});
     expect(text()).toContain('Failed to load data. Please try again.');

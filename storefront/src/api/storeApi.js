@@ -23,14 +23,20 @@ export const getBankTransactions = (params) => api.get('/store/bank/transactions
 export const topUp = (data) => api.post('/store/bank/top-up', data);
 export const getSensitiveBankDetails = () => api.get('/store/bank/sensitive');
 
+// ── Demo card (docs/CARD_SYSTEM.md): one per customer; payments are authorised with its CVV ──
+
+export const getCard = () => api.get('/store/card');
+export const freezeCard = () => api.post('/store/card/freeze');
+export const unfreezeCard = () => api.post('/store/card/unfreeze');
+
 // ── Reservations ────────────────────────────────────────────────────
 
-export const createReservation = (data) => api.post('/store/reservations', data, PASSWORD_CHECK);
+export const createReservation = (data) => api.post('/store/reservations', data);
 export const getPurchaseQuote = (vehicleId, reservationId, tradeId) =>
   api.get(`/store/purchases/quote/${vehicleId}`, { params: { reservation_id: reservationId, trade_in_id: tradeId || undefined } });
 export const respondToInspection = (id, version, accept) =>
   api.post(`/store/trade-ins/${id}/inspection-response`, { version, accept });
-export const buyVehicle = (data) => api.post('/store/purchases', data, PASSWORD_CHECK);
+export const buyVehicle = (data) => api.post('/store/purchases', data);
 export const getPurchases = () => api.get('/store/purchases');
 export const requestPurchaseCancellation = (id, agreeTradeReturn) =>
   api.post(`/store/purchases/${id}/cancel`, { agree_trade_return: agreeTradeReturn });
@@ -72,7 +78,7 @@ export const deleteGarageCar = (id) => api.delete(`/store/garage/${id}`);
 
 // ── Service Bookings ────────────────────────────────────────────────
 
-export const createServiceBooking = (data) => api.post('/store/service-bookings', data, PASSWORD_CHECK);
+export const createServiceBooking = (data) => api.post('/store/service-bookings', data);
 export const getServiceBookings = (params) => api.get('/store/service-bookings', { params });
 export const getServiceBookingReceipt = (id) => api.get(`/store/service-bookings/${id}/receipt`);
 export const cancelServiceBooking = (id) => api.post(`/store/service-bookings/${id}/cancel`);

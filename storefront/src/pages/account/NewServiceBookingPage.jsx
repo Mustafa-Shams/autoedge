@@ -6,15 +6,16 @@
  * 2. Select service type
  * 3. Select technician (or "No Preference") — filtered by required_specialty
  * 4. Select date (Mon–Sat, tomorrow → +30 days) and time slot (09:00–16:00)
- * 5. Payment confirmation (password + idempotency key)
+ * 5. Payment confirmation (demo card CVV + idempotency key)
  */
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import * as storeApi from '../../api/storeApi';
 import * as publicApi from '../../api/publicApi';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import BankCard from '../../components/payment/BankCard';
-import PinHint from '../../components/payment/PinHint';
+import CardPayment from '../../components/payment/CardPayment';
+import { CARD_QUERY } from '../../hooks/useMyCard';
+import { CVV_REQUIRED, cardPaymentError, isCvv } from '../../utils/cardPayment';
 import ProcessingSteps from '../../components/payment/ProcessingSteps';
 import BackButton from '../../components/common/BackButton';
 import { formatPrice } from '../../utils/formatters';
@@ -22,7 +23,8 @@ import { formatAccountDate, formatAccountDay, formatAccountTime } from '../../ut
 import EmptyState from '../../components/common/EmptyState';
 import PersonPhoto from '../../components/common/PersonPhoto';
 import { localDateStr, validTestDriveDates } from '../../components/cars/testDriveDates';
-import { Alert, CarImage, Icons, PasswordInput, SlantButton, Textarea, cx } from '../../ui/kit';
+import { Alert, CarImage, Icons, SlantButton, Spinner, Textarea, cx } from '../../ui/kit';
+import { useQueryClient } from '@tanstack/react-query';
 
 function generateIdempotencyKey() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -57,6 +59,7 @@ function StepBack({ onClick }) {
 
 export default function NewServiceBookingPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -84,7 +87,8 @@ export default function NewServiceBookingPage() {
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedSlot, setSelectedSlot] = useState('');
   const [notes, setNotes] = useState('');
-  const [password, setPassword] = useState('');
+  const [cvv, setCvv] = useState('');
+  const [cardError, setCardError] = useState(null);
   const [error, setError] = useState('');
   const [phase, setPhase] = useState('form'); // 'form' | 'processing' | 'success'
   const [submitting, setSubmitting] = useState(false);
@@ -167,12 +171,13 @@ export default function NewServiceBookingPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting || phase !== 'form') return;
-    if (!password.trim()) {
-      setError('Please enter your password to confirm payment.');
+    if (!isCvv(cvv)) {
+      setCardError(CVV_REQUIRED);
       return;
     }
 
     setError('');
+    setCardError(null);
     setSubmitting(true);
     setPhase('processing');
 
@@ -184,16 +189,20 @@ export default function NewServiceBookingPage() {
         booking_date: selectedDate,
         time_slot: selectedSlot,
         notes: notes.trim() || null,
-        password: password.trim(),
+        cvv,
         idempotency_key: idempotencyKey,
       });
       setBookingResult(res.data);
     } catch (err) {
       const status = err.response?.status;
       const detail = err.response?.data?.detail || '';
+      const card = cardPaymentError(err);
 
-      if (status === 401) setError('Incorrect password. Please try again.');
-      else if (status === 402) setError(detail || 'Payment declined — insufficient funds.');
+      if (card) {
+        setCardError(card);
+        if (card.code === 'declined') setCvv('');
+        queryClient.invalidateQueries({ queryKey: CARD_QUERY });
+      } else if (status === 402) setError(detail || 'Payment declined — insufficient funds.');
       else if (status === 409) setError(detail || 'Time slot is no longer available.');
       else if (status === 422) setError(detail || 'Invalid request. Please check your inputs.');
       else setError(detail || 'Something went wrong. Please try again.');
@@ -438,57 +447,39 @@ export default function NewServiceBookingPage() {
             </div>
           </dl>
 
-          {/* Payment method */}
+          {/* Pay from: the demo wallet */}
           <div className="mb-5">
-            <label id="pay-from-label" className="block text-sm font-medium text-text-secondary mb-2">Pay from</label>
+            <p className="ae-label mb-2 text-ink-muted">Pay from</p>
             {loadingBank ? (
-              <div className="flex items-center gap-2 p-3 bg-bg-elevated rounded-ae">
-                <div className="w-4 h-4 border-2 border-bg-border border-t-accent-blue rounded-full animate-spin" />
-                <span className="text-sm text-text-muted">Loading bank account…</span>
-              </div>
+              <p className="flex items-center gap-2 rounded-ae-sm border border-line px-4 py-3 text-sm text-ink-muted" role="status">
+                <Spinner /> Loading bank account…
+              </p>
             ) : bankSummary ? (
-              <div className="p-3 bg-bg-elevated rounded-ae">
-                <BankCard
-                  bankName="AutoEdge Demo Bank"
-                  cardLast4={bankSummary.card_last4}
-                  customerName={bankSummary.customer_name || 'Account Holder'}
-                  balance={parseFloat(bankSummary.balance)}
-                  compact
-                />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-4 rounded-ae-sm bg-night px-4 py-3 text-white">
+                  <div className="min-w-0">
+                    <p className="text-sm">AutoEdge Demo Bank{bankSummary.card_last4 && ` · Card ending ${bankSummary.card_last4}`}</p>
+                    <p className="text-xs text-night-muted">{bankSummary.customer_name || 'Account Holder'} · Available balance</p>
+                  </div>
+                  <p className="ae-tabular text-lg font-semibold">{formatPrice(bankSummary.balance)}</p>
+                </div>
                 {parseFloat(bankSummary.balance) < bookingFee && (
-                  <p className="mt-2 text-xs text-status-cancelled flex items-center gap-1">
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                    </svg>
-                    Insufficient funds — you need {formatPrice(bookingFee)} but have {formatPrice(bankSummary.balance)}
-                  </p>
+                  <Alert tone="error">Insufficient funds — you need {formatPrice(bookingFee)} but have {formatPrice(bankSummary.balance)}</Alert>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-status-cancelled p-3 bg-bg-elevated rounded-ae">
-                Unable to load bank account. Please try again.
-              </p>
+              <Alert tone="error">Unable to load bank account. Please try again.</Alert>
             )}
           </div>
 
-          {/* Password */}
+          {/* Card authorisation: the demo card's CVV (docs/CARD_SYSTEM.md) */}
           <div className="mb-5">
-            <PasswordInput
-              id="service-booking-password"
-              name="password"
-              label="Confirm with your account password"
-              value={password}
-              onChange={(e) => { setPassword(e.target.value); if (error) setError(''); }}
-              placeholder="Enter your password"
-              error={error === 'Incorrect password. Please try again.' || error === 'Please enter your password to confirm payment.' ? error : undefined}
-              required
-              autoComplete="current-password"
-            />
-            <PinHint />
+            <CardPayment id="service-booking-cvv" cvv={cvv} error={cardError} disabled={submitting}
+              onCvvChange={(value) => { setCvv(value); if (cardError?.field || typeof cardError === 'string') setCardError(null); if (error) setError(''); }} />
           </div>
 
           {/* Error */}
-          {error && error !== 'Incorrect password. Please try again.' && error !== 'Please enter your password to confirm payment.' && (
+          {error && (
             <Alert tone="error" className="mb-4"
               actions={error.toLowerCase().includes('insufficient funds') ? <Link to="/account/bank" className="ae-link font-semibold">Top up demo balance</Link> : undefined}>
               {error}
