@@ -17,7 +17,17 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (card system on `card-system`, not merged)
+## Current state — December 2, 2026 (bank statement and double-submit tests on `bank-statement-tests`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `bank-statement-tests` | From `main` 97d8e09 (card system merged). Not pushed, not merged, nothing deployed, no migration. Bank page statement rebuilt with the new UI kit and tokens only (`storefront/src/components/account/BankStatement.jsx`: table from 1280px, cards below, kit Select and Pagination, loading / error with Retry / empty / filtered-empty states); no old class names left on the Bank page. New `backend/tests/test_double_submit.py`: concurrent double submits with the same key charge the reservation deposit and the service booking fee once (both requests get the same result); both tests fail when the re-check after the card lock is removed. |
+| Tests | Backend pytest 408 passed (new `test_double_submit.py` 2); Vitest storefront 134, staff 91 (each in Asia/Karachi and UTC); `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/bank-statement/` (before/after, README). |
+
+## Previous state — December 2, 2026 (card system on `card-system`, merged)
 
 Resume here first.
 
