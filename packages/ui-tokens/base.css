@@ -537,3 +537,10 @@ dialog::backdrop { animation: ae-fade var(--ae-dur-base) var(--ae-ease-out); }
   .ae-card3d-back, .ae-card3d[aria-pressed="true"] .ae-card3d-face:not(.ae-card3d-back) { opacity: 0; }
   .ae-card3d[aria-pressed="true"] .ae-card3d-back { opacity: 1; }
 }
+
+/* ── DemoCard states (kit DemoCard.jsx): frozen = slate base (in the component) + grey band and chip;
+   expired = muted band and chip. Text colours are unchanged, so contrast stays as measured. ── */
+.ae-card3d[data-state="frozen"] .ae-cardart-band { filter: grayscale(1); opacity: 0.45; }
+.ae-card3d[data-state="frozen"] .ae-cardart-chip { filter: grayscale(1); opacity: 0.7; }
+.ae-card3d[data-state="expired"] .ae-cardart-band { filter: saturate(0.25) brightness(0.8); opacity: 0.6; }
+.ae-card3d[data-state="expired"] .ae-cardart-chip { filter: saturate(0.3); opacity: 0.7; }
