@@ -157,7 +157,7 @@ def test_purchase_payment_retry_and_verified_handover(setup, use_hold):
     customer_id, buyer = signup(client)
     _, other = signup(client, "second@example.com")
     with sessions.begin() as db:
-        vehicle_id = add_vehicle(db, stock=1, vin="LISTING-ONLY")
+        vehicle_id = add_vehicle(db, stock=1, vin="JTDKN3DU0A0999999")  # the listing VIN, not the unit's
         _, tech = add_user(db, "technician")
     opened = client.post(f"{API}/store/enquiries", headers=buyer, json={
         "vehicle_id": vehicle_id, "subject": "Pickup options", "message": "When can I collect the car?"})
@@ -202,7 +202,7 @@ def test_purchase_payment_retry_and_verified_handover(setup, use_hold):
     assert client.get(url, headers=other).json() == []
     handover = f"{API}/sales/{receipt['sale_id']}/handover"
     vin = {"vin": " jtdkn3du0a0123456 "}
-    assert client.post(handover, headers=manager, json={"vin": "LISTING-ONLY"}).status_code == 409
+    assert client.post(handover, headers=manager, json={"vin": "LISTING-ONLY"}).status_code == 422
     assert client.post(handover, headers=buyer, json=vin).status_code in (401, 403)
     assert client.post(handover, headers=tech, json=vin).status_code == 403
     for _ in range(2):
@@ -298,7 +298,8 @@ def test_showroom_payment_messages_and_settlement(setup, with_trade):
     if with_trade:
         response = client.post(f"{API}/store/trade-ins", headers=buyer, json={
             "make": "Toyota", "model": "Vitz", "year": 2013, "mileage_km": 85000,
-            "condition_rating": "Good", "image_urls": [f"https://example.com/test-{i}.jpg" for i in range(3)],
+            "condition_rating": "Good", "vin": "JTDKN3DU0A0123478",
+            "image_urls": [f"https://example.com/test-{i}.jpg" for i in range(3)],
         })
         trade_id = response.json()["trade_in_id"]
         assert client.put(f"{API}/trade-ins/{trade_id}", headers=manager, json={
@@ -411,7 +412,7 @@ def test_inspected_trade_credits_purchase_once_and_publishes_after_collection(se
         car = add_vehicle(db, stock=1)
     response = client.post(f"{API}/store/trade-ins", headers=buyer, json={
         "make":"Toyota", "model":"Vitz", "year":2013, "mileage_km":51000,
-        "target_vehicle_id":car, "condition_rating":"Good", "image_urls":[f"https://example.com/test-{i}.jpg" for i in range(3)]})
+        "target_vehicle_id":car, "condition_rating":"Good", "vin":"JTDKN3DU0A0123478", "image_urls":[f"https://example.com/test-{i}.jpg" for i in range(3)]})
     trade = response.json()["trade_in_id"]
     url = f"{API}/trade-ins/{trade}"
     assert client.put(url, headers=manager, json={"status":"Offer Made","offered_value":4500}).status_code == 200
@@ -523,7 +524,7 @@ def test_vehicle_search_reserved_filter_sort_and_pagination(setup):
     client, sessions, manager = setup
     _, customer = signup(client)
     with sessions.begin() as db:
-        first = add_vehicle(db, price="12000", vin="JT000ABCDEFGHIJKL")
+        first = add_vehicle(db, price="12000", vin="JT000ABCDEFGHJKLM")
         second = add_vehicle(db, price="14000", year=2024)
         add_vehicle(db, model="Corolla", price="9000")
     reserve(client, customer, first, "reserve-first")
@@ -659,7 +660,7 @@ def test_trade_in_photos_and_offer_are_available_to_staff(setup):
     photos = [f"https://example.com/trade-{i}.jpg" for i in range(3)]
     response = client.post(f"{API}/store/trade-ins", headers=customer, json={
         "make": "Toyota", "model": "Fortuner", "year": 2023, "mileage_km": 20000,
-        "condition_rating": "Good", "image_urls": photos,
+        "condition_rating": "Good", "vin": "MR0FB8CD5P0123456", "image_urls": photos,
     })
     assert response.status_code == 201, response.text
     trade_in_id = response.json()["trade_in_id"]

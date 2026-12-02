@@ -224,7 +224,7 @@ def test_trade_in_steps_notify(setup):
     client, sessions, manager = setup
     customer_id, buyer = signup(client)
     trade = client.post(f"{API}/store/trade-ins", headers=buyer, json={
-        "make": "Toyota", "model": "Vitz", "year": 2013, "mileage_km": 85000, "condition_rating": "Good",
+        "make": "Toyota", "model": "Vitz", "year": 2013, "mileage_km": 85000, "condition_rating": "Good", "vin": "JTDKN3DU0A0123478",
         "image_urls": [f"https://example.com/test-{i}.jpg" for i in range(3)]}).json()["trade_in_id"]
     assert "2013 Toyota Vitz" in one(sessions, customer_id, "trade_in_received")[2]
     for _ in range(2):
