@@ -468,3 +468,12 @@ Owner's answers to the Phase 0 questions, and the rules they produced:
 - **Compare bar (owner A and C):** only on `/cars`, `/cars/:id` and `/compare`; one instance in the site shell; page padding equals its measured height; on a selected car's own page it says "Choose another car to compare"; no "Compare now" on the compare page itself. Compare suggestions are the next brief.
 - **Hero controls:** Pause moved to the bottom control row (first in tab order); `scroll-padding-top` for the sticky header (and the second sticky bars), `scroll-padding-bottom` for the fixed bottom bars.
 - **AuthSidePanel:** one brand panel (shield + AUTOEDGE, tricolour rule, "Drive your legacy", a page line, optional `image`, hidden below 1024px) for sign in, sign up, forgot and reset password, About and Contact.
+
+## December 1–2 — Phase-1 flows (branch `phase1-flows`)
+
+- **Refund rule (owner):** an approved cancellation of a fully paid sale before pickup refunds **80%** of cash and wallet payments to the demo wallet; the showroom keeps a **20%** cancellation fee (`SALE_CANCELLATION_REFUND_PERCENT = 80`). Replaces the earlier 20% refund. Historical rows unchanged; read-only query for Neon in NOTIFICATIONS_AUDIT.md.
+- **Notifications:** one catalogue (`customer_events.EVENTS`); `notify()` refuses unknown types; every customer-facing status change sends a catalogued notification or is listed as silent with a reason (guard test). Each new event also queues an email with the shared notice layout.
+- **Decline:** managers can decline a cancellation request (`POST /sales/{id}/decline-refund`, optional reason). No column added: the request is closed and the `sale_cancellation_declined` notification is the dated record used by the timeline.
+- **Compare suggestions:** rules only (body type +3, price within 25% +3, brand +2; ties by closest year then price), in stock, excluding selected cars, up to 4; never added automatically.
+- **Service bookings:** one car cannot have two open bookings that overlap in time (durations from the service types). Fee payment unchanged.
+- **Map and address:** "Near Teen Talwar, Clifton, Karachi (demo)"; map marker at the OpenStreetMap Teen Talwar memorial, 24.8338179 N, 67.0336660 E (the brief's starting point 24.817 N, 67.033 E is about 1.9 km south of it). "Demo location, not a real showroom".

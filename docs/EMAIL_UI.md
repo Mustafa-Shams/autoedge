@@ -183,3 +183,13 @@ check on real devices or in Litmus / Email on Acid before relying on it is recom
 | Yahoo Mail, AOL, Samsung Email, Thunderbird | Slant (HTML triangles) |
 | Clients that ignore borders on empty blocks, or strip `<style>` and conditional comments in unusual ways (some older Android mail apps, Windows 10 Mail) | Upright fallback button (still a working link) |
 | Images off | No change: the button uses no images |
+
+## 12. Emails for the new notification events (branch `phase1-flows`)
+
+Every customer notification queues an email (unchanged behaviour of `notify()`). The new events of
+docs/NOTIFICATIONS_AUDIT.md (payment verified, pickup arranged, car collected, cancellation requested / approved /
+declined, test drive moved / completed / missed / cancelled by staff, service started, trade-in received / under review /
+inspection booked / terms ready / completed, enquiry received / closed, restock request received, review hidden /
+visible) use the shared layout's **notice** template: the notification title as heading and subject, the catalogue
+message (with amounts) as the text, and a "View details" button to the same deep link. Subjects of existing emails are
+unchanged.

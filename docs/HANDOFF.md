@@ -17,7 +17,18 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 1, 2026 (phase-0 polish on `phase0-polish`, not merged)
+## Current state — December 2, 2026 (phase-1 flows on `phase1-flows`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `phase1-flows` | From `main` ea1e518. Not pushed, not merged, nothing deployed, **no migration**. A) notifications complete and central (`services/customer_events.py`; audit and before/after in docs/NOTIFICATIONS_AUDIT.md), manager "decline cancellation" action, cancellation timeline; **sale cancellation refund changed from 20% to 80%** (20% fee) by owner rule. B) rule-based compare suggestions (bar + car page). C) service flow: clickable service cards, service preselected, empty garage → Add a car → back, no overlapping bookings for one car. D) Leaflet/OpenStreetMap map at Teen Talwar, Clifton (demo) on Contact and Home; new demo address everywhere. |
+| Tests | Backend pytest 376 passed (new: `test_notifications.py` 11, `test_compare_suggestions.py` 2, `test_service_flow.py` 1); Vitest storefront 109, staff 89 (each passes in Asia/Karachi and UTC); `sync.mjs --check` passes; lint 0 errors (storefront 33, staff 13 warnings, as before); both builds pass (Leaflet is its own lazy chunk). |
+| Screenshots | `docs/UI_MIGRATION/phase1/` (before/after, README). |
+| Waiting on the owner | Run the read-only refund query (NOTIFICATIONS_AUDIT.md) on Neon; review; merge. Deploy note: no new variables; new dependency Leaflet 1.9.4 (storefront, installed by Vercel's build). Map tiles come from tile.openstreetmap.org (OSM tile usage policy: light use, attribution shown). |
+
+## Previous state — December 1, 2026 (phase-0 polish on `phase0-polish`, merged)
 
 Resume here first.
 
