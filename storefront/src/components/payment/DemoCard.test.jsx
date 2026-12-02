@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -21,6 +19,13 @@ function mount(props = {}) {
   return container.querySelector('button');
 }
 
+/** Static markup in a detached element, for querying the SVG. */
+function dom(node) {
+  const el = document.createElement('div');
+  el.innerHTML = renderToStaticMarkup(node);
+  return el;
+}
+
 function key(button, type, value) {
   act(() => { button.dispatchEvent(new KeyboardEvent(type, { key: value, bubbles: true, cancelable: true })); });
 }
@@ -33,70 +38,112 @@ afterEach(() => {
 });
 
 describe('DemoCard', () => {
-  it('front shows chip, bank, grouped number, holder and expiry; back shows stripe, CVV and the demo note', () => {
+  it('front: bank, chip, grouped number, holder and expiry; back: stripe, signature strip, CVV box and demo note', () => {
     const html = renderToStaticMarkup(<DemoCard {...CARD} />);
-    for (const text of ['AutoEdge Demo Bank', '9900 0112 3456 7891', 'ALI RAZA', '12/31', 'Valid thru', 'Card holder',
-      'Demo card, no real money', '>407<']) expect(html).toContain(text);
+    for (const text of ['AUTOEDGE DEMO BANK', '9900 0112 3456 7891', 'ALI RAZA', '12/31', 'VALID THRU', 'CARD HOLDER',
+      'DEMO CARD, NO REAL MONEY', '>407<', '>CVV<']) expect(html).toContain(text);
     expect(html).toContain('data-testid="magnetic-stripe"');
     expect(html).not.toMatch(/Flip card|PIN/);                   // no separate flip button, no PIN text
     expect(html.match(/<button/g)).toHaveLength(1);              // the card itself is the only control
-    expect(html).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/i);        // token classes only
+    expect(html).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/i);        // token colours only
+    expect(html).not.toMatch(/<img|\.png|\.jpg|visa|mastercard|amex/i); // no raster image, no card network mark
   });
 
-  it('one design on both faces: slanted red band with green and white lines, shield and ring watermark (SVG, tokens)', () => {
-    const html = renderToStaticMarkup(<DemoCard {...CARD} />);
-    const face = (side) => html.slice(html.indexOf(`data-side="${side}"`), side === 'front' ? html.indexOf('data-side="back"') : undefined);
-    for (const side of ['front', 'back']) {
-      const markup = face(side);
-      expect(markup).toContain('data-part="watermark"');
-      expect(markup).toMatch(/<circle/);                                           // concentric rings
-      expect(markup).toMatch(/<path fill="var\(--ae-card-soft-white\)"/);        // the shield
-      expect(markup).toContain('data-part="band"');
-      for (const [strip, colour] of [['band', 'accent'], ['white', 'card-soft-white'], ['green', 'stripe']]) {
-        expect(markup).toContain(`data-strip="${strip}" fill="var(--ae-${colour})"`);
-      }
+  it('draws the approved mock-up exactly: 300 x 189 viewBox, rings, shield, monogram, band and lines on the right of both faces', () => {
+    const face = dom(<DemoCard {...CARD} />);
+    const front = face.querySelector('[data-face-art="front"]');
+    const back = face.querySelector('[data-face-art="back"]');
+    for (const svg of [front, back]) expect(svg.getAttribute('viewBox')).toBe('0 0 300 189');
+    const pts = (svg, strip) => svg.querySelector(`[data-strip="${strip}"]`).getAttribute('points');
+    expect(pts(front, 'band')).toBe('216,0 258,0 178,189 136,189');
+    expect(pts(front, 'green')).toBe('206,0 212,0 132,189 126,189');
+    expect(pts(front, 'white')).toBe('262,0 265,0 185,189 182,189');
+    expect(pts(back, 'band')).toBe('246,0 288,0 208,189 166,189');
+    expect(pts(back, 'green')).toBe('236,0 242,0 162,189 156,189');
+    expect(back.querySelector('[data-strip="white"]')).toBeNull();                 // no white line on the back
+    // Across the front stripe, left to right: green, red, white. The band is on the RIGHT of both faces.
+    const left = (svg, strip) => Number(pts(svg, strip).split(' ')[0].split(',')[0]);
+    expect(left(front, 'green') < left(front, 'band') && left(front, 'band') < left(front, 'white')).toBe(true);
+    for (const svg of [front, back]) expect(left(svg, 'band')).toBeGreaterThan(150);
+    // Colours and opacities from tokens.
+    const fill = (svg, strip) => {
+      const el = svg.querySelector(`[data-strip="${strip}"]`);
+      return [el.getAttribute('fill'), el.getAttribute('fill-opacity')];
+    };
+    expect(fill(front, 'band')).toEqual(['var(--ae-accent)', '0.92']);
+    expect(fill(front, 'green')).toEqual(['var(--ae-stripe)', '1']);
+    expect(fill(front, 'white')).toEqual(['var(--ae-card-soft-white)', '0.6']);
+    expect(fill(back, 'band')).toEqual(['var(--ae-accent)', '0.92']);
+    // Rings, shield and monogram.
+    const rings = (svg) => [...svg.querySelectorAll('[data-part="rings"] circle')]
+      .map((c) => [c.getAttribute('cx'), c.getAttribute('cy'), c.getAttribute('r'), c.getAttribute('stroke-opacity')].join(' '));
+    expect(rings(front)).toEqual(['242 94 120 0.05', '242 94 90 0.06', '242 94 60 0.07']);
+    expect(rings(back)).toEqual(['60 126 130 0.05', '60 126 95 0.06']);
+    expect(front.querySelector('[data-part="shield"]').getAttribute('d')).toBe('M242 38 L292 54 L292 108 Q292 144 242 166 Q192 144 192 108 L192 54 Z');
+    expect(back.querySelector('[data-part="shield"]').getAttribute('d')).toBe('M60 68 L110 84 L110 138 Q110 174 60 196 Q10 174 10 138 L10 84 Z');
+    for (const svg of [front, back]) {
+      const shield = svg.querySelector('[data-part="shield"]');
+      expect([shield.getAttribute('fill-opacity'), shield.getAttribute('stroke-opacity'), shield.getAttribute('stroke-width')]).toEqual(['0.04', '0.18', '1.2']);
     }
-    // Front band on the right, back band on the left; both lean like "\" by tan(30°) x 63 = 36.4 (the buttons' slant).
-    const points = (side, strip) => face(side).match(new RegExp(`data-strip="${strip}"[^>]*points="([^"]+)"`))[1]
-      .split(' ').map((p) => p.split(',').map(Number));
-    const front = points('front', 'band');
-    const back = points('back', 'band');
-    expect(front[0][0]).toBeGreaterThan(50);                                         // starts right of the middle
-    expect(back[1][0]).toBeLessThan(10);                                             // ends near the left edge
-    for (const shape of [front, back]) expect(shape[3][0] - shape[0][0]).toBeCloseTo(36.4, 5);
-    // Green, white, red in flag order on the front (left to right).
-    const [green, white] = [points('front', 'green')[0][0], points('front', 'white')[0][0]];
-    expect(green < white && white < front[0][0]).toBe(true);
-    // Chip in the token gold; no raster image, no card network name or logo.
-    expect(html).toContain('from-card-chip to-card-chip-dark');
-    expect(html).not.toMatch(/<img|\.png|\.jpg|visa|mastercard|amex/i);
-    expect(html).toContain('bg-card-magstripe');
+    const mono = front.querySelector('[data-part="monogram"]');
+    expect([mono.textContent, mono.getAttribute('x'), mono.getAttribute('y'), mono.getAttribute('fill-opacity')]).toEqual(['AE', '242', '114', '0.14']);
+    // Layers: base, rings, shield, band, then text on top.
+    const order = [...front.querySelectorAll('[data-part]')].map((e) => e.dataset.part);
+    expect(order.indexOf('base')).toBeLessThan(order.indexOf('rings'));
+    expect(order.indexOf('rings')).toBeLessThan(order.indexOf('shield'));
+    expect(order.indexOf('shield')).toBeLessThan(order.indexOf('band'));
+    expect(order.indexOf('band')).toBeLessThan(order.indexOf('number'));
+    // Text, chip, stripe and CVV box positions.
+    const at = (el) => [el.getAttribute('x'), el.getAttribute('y')].join(',');
+    expect(at(front.querySelector('[data-part="number"]'))).toBe('18,116');
+    expect(at(front.querySelector('[data-part="holder"]'))).toBe('18,160');
+    expect(at(front.querySelector('[data-part="expiry"]'))).toBe('130,160');
+    const chip = front.querySelector('[data-part="chip"] rect');
+    expect(['x', 'y', 'width', 'height', 'fill'].map((a) => chip.getAttribute(a))).toEqual(['18', '44', '38', '28', 'var(--ae-card-chip)']);
+    const stripe = back.querySelector('[data-testid="magnetic-stripe"]');
+    expect(['y', 'height', 'fill'].map((a) => stripe.getAttribute(a))).toEqual(['24', '36', 'var(--ae-card-magstripe)']);
+    expect(['x', 'y', 'width', 'height'].map((a) => back.querySelector('[data-part="cvv-box"]').getAttribute(a))).toEqual(['180', '74', '70', '40']);
+    expect(back.querySelector('[data-testid="card-cvv"]').getAttribute('fill')).toBe('var(--ae-ink)');
   });
 
-  it('states: active, frozen (slate, grey band, Frozen label) and expired (muted, Expired label)', () => {
-    const state = (props) => renderToStaticMarkup(<DemoCard {...CARD} {...props} />);
-    const active = state({});
-    expect(active).toContain('data-state="active"');
-    expect(active).toContain('from-night-2 to-night');
-    expect(active).not.toContain('data-part="state-label"');
-    const frozen = state({ status: 'Frozen' });
-    expect(frozen).toContain('data-state="frozen"');
-    expect(frozen).toContain('from-card-slate to-card-slate-2');
-    expect(frozen.match(/data-part="state-label"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Frozen</g)).toHaveLength(2); // front and back
-    const expired = state({ expired: true });
-    expect(expired).toContain('data-state="expired"');
-    expect(expired).toMatch(/data-part="state-label"[^>]*>Expired</);
-    // The state colours of the band and chip come from base.css (grey / muted), keyed on data-state.
-    const css = readFileSync(resolve(process.cwd(), 'src/styles/ae-base.css'), 'utf-8');
-    expect(css).toMatch(/\[data-state="frozen"\] \.ae-cardart-band \{ filter: grayscale\(1\)/);
-    expect(css).toMatch(/\[data-state="expired"\] \.ae-cardart-band \{ filter: saturate/);
+  it('states: active, frozen (slate base, grey band and chip, Frozen label) and expired (muted, Expired label)', () => {
+    const base = (el) => el.querySelector('[data-face-art="front"] [data-part="base"]').getAttribute('fill');
+    const band = (el) => el.querySelector('[data-face-art="front"] [data-strip="band"]');
+    const active = dom(<DemoCard {...CARD} />);
+    expect(active.querySelector('button').dataset.state).toBe('active');
+    expect(base(active)).toBe('var(--ae-night)');
+    expect(active.querySelector('[data-part="state-label"]')).toBeNull();
+    const frozen = dom(<DemoCard {...CARD} status="Frozen" />);
+    expect(frozen.querySelector('button').dataset.state).toBe('frozen');
+    expect(base(frozen)).toBe('var(--ae-card-slate-2)');
+    expect(band(frozen).getAttribute('fill')).toBe('var(--ae-logo-silver)');                  // grey band
+    expect(frozen.querySelector('[data-part="chip"] rect').getAttribute('fill')).toBe('var(--ae-logo-silver)');
+    const labels = frozen.querySelectorAll('[data-label="Frozen"]');
+    expect(labels).toHaveLength(2);                                                              // front and back
+    for (const label of labels) {
+      expect(label.textContent).toBe('FROZEN');
+      expect(label.querySelector('path')).not.toBeNull();                                        // the snowflake
+    }
+    expect(labels[0].querySelector('rect').getAttribute('x')).toBe('64');                        // beside the chip
+    const expired = dom(<DemoCard {...CARD} expired />);
+    expect(expired.querySelector('button').dataset.state).toBe('expired');
+    expect(Number(band(expired).getAttribute('fill-opacity'))).toBeLessThan(0.92);               // muted band
+    expect(Number(expired.querySelector('[data-part="chip"]').getAttribute('opacity'))).toBeLessThan(1);
+    expect(expired.querySelectorAll('[data-label="Expired"]')).toHaveLength(2);
   });
 
-  it('keeps the number, name and expiry on the dark side (the layout leaves the band its room)', () => {
-    const html = renderToStaticMarkup(<DemoCard {...CARD} size="compact" />);
-    expect(html).toMatch(/data-part="number" class="[^"]*self-start/);            // box hugs the text
-    expect(html).toMatch(/class="flex max-w-\[80%\] items-end gap-5"/);          // name and expiry row
-    expect(html).toMatch(/whitespace-nowrap text-\[9px\][^"]*">Card holder/);
+  it('compact card in the payment forms uses the same artwork, scaled', () => {
+    const full = dom(<DemoCard {...CARD} />);
+    const compact = dom(<DemoCard {...CARD} size="compact" />);
+    expect(compact.querySelector('div').className).toContain('max-w-[300px]');
+    const art = (el) => [...el.querySelectorAll('svg[data-face-art]')].map((s) => s.innerHTML.replace(/id="[^"]+"|url\(#[^)]+\)/g, ''));
+    expect(art(compact)).toEqual(art(full));
+  });
+
+  it('a long holder name is fitted into the space before VALID THRU', () => {
+    const holder = dom(<DemoCard {...CARD} holder="MUHAMMAD ABDULLAH KHAN" />).querySelector('[data-part="holder"]');
+    expect([holder.getAttribute('textLength'), holder.getAttribute('lengthAdjust')]).toEqual(['104', 'spacingAndGlyphs']);
+    expect(dom(<DemoCard {...CARD} />).querySelector('[data-part="holder"]').hasAttribute('textLength')).toBe(false);
   });
 
   it('flips on click and announces the side to screen readers', () => {
@@ -142,10 +189,10 @@ describe('DemoCard', () => {
     expect(button.className).toContain('ae-card3d--fade');
   });
 
-  it('shows Frozen and Expired badges and "CVV unavailable" when the CVV cannot be derived', () => {
+  it('shows both Frozen and Expired labels and "CVV unavailable" when the CVV cannot be derived', () => {
     const html = renderToStaticMarkup(<DemoCard {...CARD} cvv={null} status="Frozen" expired />);
-    expect(html).toContain('>Frozen<');
-    expect(html).toContain('>Expired<');
+    expect(html).toContain('FROZEN');
+    expect(html).toContain('EXPIRED');
     expect(html).toContain('CVV unavailable right now.');
   });
 });
