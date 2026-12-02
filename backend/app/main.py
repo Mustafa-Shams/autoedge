@@ -2,7 +2,10 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
@@ -11,6 +14,7 @@ from app.api.routes import auth, users, vehicles, customers, test_drives, sales,
 from app.api.routes.store import auth as store_auth, account as store_account
 from app.api.routes.store import wishlist as store_wishlist, notifications as store_notifications
 from app.api.routes.store import bank as store_bank, reservations as store_reservations
+from app.api.routes.store import card as store_card
 from app.api.routes.store import test_drives as store_test_drives
 from app.api.routes.store import enquiries as store_enquiries
 from app.api.routes.store import restock as store_restock
@@ -99,6 +103,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Validation errors never echo a secret back: the typed CVV or password is removed from the 422 details.
+SECRET_FIELDS = {"cvv", "password", "current_password", "new_password", "confirm_password"}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_without_secrets(request: Request, exc: RequestValidationError):
+    errors = []
+    for error in exc.errors():
+        if SECRET_FIELDS & {str(part) for part in error.get("loc", ())}:
+            error = {key: value for key, value in error.items() if key not in ("input", "ctx")}
+        errors.append(error)
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
+
+
 # CORS Middleware
 origins = [origin.strip() for origin in settings.CORS_ORIGINS.split(",")]
 app.add_middleware(
@@ -131,6 +149,7 @@ app.include_router(store_account.router, prefix=PREFIX)
 app.include_router(store_wishlist.router, prefix=PREFIX)
 app.include_router(store_notifications.router, prefix=PREFIX)
 app.include_router(store_bank.router, prefix=PREFIX)
+app.include_router(store_card.router, prefix=PREFIX)
 app.include_router(store_reservations.router, prefix=PREFIX)
 app.include_router(store_test_drives.router, prefix=PREFIX)
 app.include_router(store_enquiries.router, prefix=PREFIX)

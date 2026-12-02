@@ -107,6 +107,19 @@ def _setup_race_data():
         db.close()
 
 
+
+def _cvv(customer_id=1):
+    """The demo card CVV of a customer (the card is issued on first use, as GET /store/card does)."""
+    from app.services.card_service import cvv_for, ensure_card
+    db = SessionLocal()
+    try:
+        card = ensure_card(db, customer_id)
+        db.commit()
+        return cvv_for(card)
+    finally:
+        db.close()
+
+
 def _get_token(customer_id, account_id):
     return create_access_token(
         data={"sub": f"customer:{account_id}"},
@@ -131,7 +144,7 @@ def test_sequential_race_only_one_succeeds():
             json={
                 "vehicle_id": 100,
                 "hold_days": 14,
-                "password": "Test@1234",
+                "cvv": _cvv(i),
                 "idempotency_key": f"race-key-{i}",
             },
             headers={"Authorization": f"Bearer {token}"},

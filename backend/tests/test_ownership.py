@@ -309,7 +309,7 @@ class TestBankOwnership:
         resp = client.get("/api/v1/store/bank", headers=_headers_a())
         assert resp.status_code == 200
         data = resp.json()
-        assert data["card_last4"] == "1111", f"Alice should see card 1111, got {data['card_last4']}"
+        assert data["card_last4"] == _card_last4(1), f"Alice should see her card, got {data['card_last4']}"
 
     def test_bank_summary_not_other_data(self):
         """Bob sees his own bank account."""
@@ -317,7 +317,7 @@ class TestBankOwnership:
         resp = client.get("/api/v1/store/bank", headers=_headers_b())
         assert resp.status_code == 200
         data = resp.json()
-        assert data["card_last4"] == "2222", f"Bob should see card 2222, got {data['card_last4']}"
+        assert data["card_last4"] == _card_last4(2), f"Bob should see his card, got {data['card_last4']}"
 
     def test_transactions_filtered(self):
         """Bank transactions are filtered to the token's customer."""
@@ -348,3 +348,13 @@ class TestGarageOwnership:
         assert resp.status_code == 200
         items = resp.json()
         assert len(items) >= 1, "Bob should see his garage car"
+
+
+def _card_last4(customer_id):
+    """The demo card's last 4 digits: the bank summary shows the card's, not the legacy bank_accounts value."""
+    from app.models.customer_card import CustomerCard
+    db = SessionLocal()
+    try:
+        return db.query(CustomerCard.card_number).filter_by(customer_id=customer_id).scalar()[-4:]
+    finally:
+        db.close()

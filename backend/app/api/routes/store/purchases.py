@@ -6,6 +6,7 @@ from app.api.deps import get_current_customer, get_db
 from app.models.vehicle import Vehicle
 from app.services.purchase_service import PurchaseRequest, purchase, quote, receipts, cancel_purchase
 from app.services.reservation_service import sweep_due_reservations
+from app.services.card_service import CardError
 from app.services.showroom_service import ReturnAgreement, purchase_thread
 
 router = APIRouter(prefix="/store/purchases", tags=["store-purchases"])
@@ -55,6 +56,9 @@ def checkout(request: PurchaseRequest, account=Depends(get_current_customer), db
         result = receipts(db, account.customer_id, sale.sale_id)[0]
         db.commit()
         return result
+    except CardError as exc:
+        db.rollback()
+        raise HTTPException(exc.status_code, exc.detail) from exc
     except PermissionError as exc:
         db.rollback()
         raise HTTPException(403, str(exc)) from exc

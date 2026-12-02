@@ -1,6 +1,6 @@
 """Customer reservation routes — spec sections 7.2, 10.3.
 
-POST /store/reservations             — Reserve a vehicle (password + idempotency)
+POST /store/reservations             — Reserve a vehicle (card CVV + idempotency)
 GET  /store/reservations             — My reservations (status filter)
 GET  /store/reservations/{id}        — Single reservation detail
 GET  /store/reservations/{id}/receipt — Receipt data
@@ -26,6 +26,8 @@ from app.services.reservation_service import (
     sweep_due_reservations,
 )
 from app.core.config import settings
+from app.services import card_service
+from app.services.card_service import CardError
 from app.schemas.store_bank import (
     ReserveRequest,
     ReservationResponse,
@@ -79,7 +81,7 @@ async def create_reservation(
 ):
     """Reserve a vehicle per spec 7.2.
 
-    Full transactional flow with password confirmation,
+    Full transactional flow with demo card (CVV) authorisation,
     idempotency key, row locking, and stock/bank ledger entries.
     """
     sweep_due_reservations(db)
@@ -89,7 +91,7 @@ async def create_reservation(
             customer_id=account.customer_id,
             vehicle_id=req.vehicle_id,
             hold_days=req.hold_days,
-            password=req.password,
+            cvv=req.cvv,
             quote_token=req.quote_token,
             idempotency_key=req.idempotency_key,
         )
@@ -100,6 +102,9 @@ async def create_reservation(
     except ReservationError as e:
         db.rollback()
         raise HTTPException(status_code=e.status_code, detail=e.message)
+    except CardError as e:
+        db.rollback()
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -217,7 +222,7 @@ async def get_reservation_receipt(
         refund_amount=ref_txn.amount if ref_txn else None,
         refund_reference=ref_txn.reference_code if ref_txn else None,
         bank_name=bank.bank_name if bank else None,
-        card_last4=bank.card_last4 if bank else None,
+        card_last4=card_service.last4(db, bank.customer_id) if bank else None,
         balance_due_at_showroom=balance_due,
     )
 

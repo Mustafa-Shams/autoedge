@@ -1,6 +1,6 @@
 """Customer service booking routes — spec section 7.8.
 
-POST /store/service-bookings              — Book a service (bank debit + password)
+POST /store/service-bookings              — Book a service (bank debit + card CVV)
 GET  /store/service-bookings              — List my bookings
 GET  /store/service-bookings/{id}/receipt — Receipt data
 POST /store/service-bookings/{id}/cancel  — Cancel (≥24h → full refund)
@@ -20,6 +20,9 @@ from app.models.service_booking import ServiceBooking
 from app.models.service_type import ServiceType
 from app.schemas.service import ServicePartResponse
 from app.models.user import User
+from app.schemas.card import Cvv
+from app.services import card_service
+from app.services.card_service import CardError
 from app.services.service_booking_service import (
     book_service,
     cancel_booking,
@@ -39,7 +42,7 @@ class BookServiceRequest(BaseModel):
     booking_date: date
     time_slot: str = Field(..., pattern=r"^\d{2}:00$")
     notes: Optional[str] = Field(None, max_length=500)
-    password: str = Field(..., min_length=1)
+    cvv: Cvv  # the demo card's CVV authorises the booking fee
     idempotency_key: str = Field(..., min_length=1, max_length=64)
 
 
@@ -165,7 +168,7 @@ async def create_service_booking(
     account: CustomerAccount = Depends(get_current_customer),
     db: Session = Depends(get_db),
 ):
-    """Book a service — debit booking_fee from bank with password confirmation."""
+    """Book a service — debit booking_fee from the wallet, authorised by the demo card CVV."""
     try:
         booking = book_service(
             db,
@@ -176,7 +179,7 @@ async def create_service_booking(
             booking_date=req.booking_date,
             time_slot=req.time_slot,
             notes=req.notes,
-            password=req.password,
+            cvv=req.cvv,
             idempotency_key=req.idempotency_key,
         )
         db.commit()
@@ -186,6 +189,9 @@ async def create_service_booking(
     except ServiceBookingError as e:
         db.rollback()
         raise HTTPException(status_code=e.status_code, detail=e.message)
+    except CardError as e:
+        db.rollback()
+        raise HTTPException(status_code=e.status_code, detail=e.detail)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -273,7 +279,7 @@ async def get_service_booking_receipt(
         refund_amount=ref_txn.amount if ref_txn else None,
         refund_reference=ref_txn.reference_code if ref_txn else None,
         bank_name=bank.bank_name if bank else None,
-        card_last4=bank.card_last4 if bank else None,
+        card_last4=card_service.last4(db, bank.customer_id) if bank else None,
     )
 
 

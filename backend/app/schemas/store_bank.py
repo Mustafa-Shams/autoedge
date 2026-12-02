@@ -3,6 +3,7 @@ from typing import Optional, List
 from datetime import datetime
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, field_validator
+from app.schemas.card import Cvv
 
 
 # ── Bank ────────────────────────────────────────────────────────────
@@ -77,7 +78,7 @@ class ReserveRequest(BaseModel):
     quote_token: str | None = None
     vehicle_id: int
     hold_days: int
-    password: str
+    cvv: Cvv  # the demo card's CVV authorises the deposit (docs/CARD_SYSTEM.md)
     idempotency_key: str
 
     @field_validator("hold_days")

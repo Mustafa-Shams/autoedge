@@ -80,6 +80,17 @@ def signup(client, email="buyer@example.com"):
     return payload["customer"]["customer_id"], headers(payload["access_token"])
 
 
+def card_cvv(client, headers):
+    """The customer's demo card CVV, as the card back shows it (GET /store/card)."""
+    response = client.get(f"{API}/store/card", headers=headers)
+    assert response.status_code == 200, response.text
+    return response.json()["cvv"]
+
+
+def wrong_cvv(cvv):
+    return f"{(int(cvv) + 1) % 1000:03d}"
+
+
 def add_vehicle(db, model="Fortuner", year=2023, price="12000", stock=3, vin=None):
     vehicle = Vehicle(
         make="Toyota", model=model, year=year, color="Pearl White",
@@ -104,7 +115,7 @@ def add_user(db, role, handles_enquiries=False, module_access=None):
 
 def reserve(client, customer, vehicle_id, key):
     response = client.post(f"{API}/store/reservations", headers=customer, json={
-        "vehicle_id": vehicle_id, "hold_days": 7, "password": PASSWORD, "idempotency_key": key,
+        "vehicle_id": vehicle_id, "hold_days": 7, "cvv": card_cvv(client, customer), "idempotency_key": key,
     })
     assert response.status_code == 201, response.text
     return response.json()["reservation_id"]
@@ -161,7 +172,7 @@ def test_purchase_payment_retry_and_verified_handover(setup, use_hold):
     if use_hold:
         terms = client.get(f"{API}/store/reservations/quote/{vehicle_id}?hold_days=14", headers=buyer).json()
         assert Decimal(terms["refund"]) == 1080
-        request = dict(vehicle_id=vehicle_id, hold_days=14, password=PASSWORD, idempotency_key="deposit")
+        request = dict(vehicle_id=vehicle_id, hold_days=14, cvv=card_cvv(client, buyer), idempotency_key="deposit")
         url = f"{API}/store/reservations"
         assert client.post(url, headers=buyer, json={**request, "quote_token":terms["token"]+"x"}).status_code == 409
         result = client.post(url, headers=buyer, json={**request, "quote_token":terms["token"]}).json()
@@ -171,10 +182,11 @@ def test_purchase_payment_retry_and_verified_handover(setup, use_hold):
     quote = client.get(f"{API}/store/purchases/quote/{vehicle_id}", headers=buyer).json()
     assert quote["charge"] == (10800 if use_hold else 12000)
     body = dict(vehicle_id=vehicle_id, reservation_id=hold, expected_price=12000, expected_charge=quote["charge"],
-                password=PASSWORD, idempotency_key=str(uuid4()))
+                cvv=card_cvv(client, buyer), idempotency_key=str(uuid4()))
     url = f"{API}/store/purchases"
     assert client.post(url, headers=buyer, json={**body, "expected_charge": 1}).status_code == 409
-    assert client.post(url, headers=buyer, json={**body, "password": "wrong"}).status_code == 403
+    declined = client.post(url, headers=buyer, json={**body, "cvv": wrong_cvv(body["cvv"])})
+    assert declined.status_code == 402 and declined.json()["detail"]["code"] == "declined"
     response = client.post(url, headers=buyer, json=body)
     assert response.status_code == 200, response.text
     receipt = response.json()
@@ -219,7 +231,7 @@ def test_paid_cancellation_refunds_eighty_percent_including_deposit(setup):
     hold = reserve(client, buyer, vehicle_id, "refund-hold")
     url = f"{API}/store/purchases"
     body = dict(vehicle_id=vehicle_id, reservation_id=hold, expected_price=12000, expected_charge=10800,
-                password=PASSWORD, idempotency_key=str(uuid4()))
+                cvv=card_cvv(client, buyer), idempotency_key=str(uuid4()))
     with sessions.begin() as db:
         bank = db.query(BankAccount).filter_by(customer_id=customer_id).one()
         bank.balance = 100
@@ -366,7 +378,7 @@ def test_before_payment_assistance_is_consumed_once_at_pickup(setup, kind):
     for _ in range(2):
         saved = client.post(url, headers=sales, json=body)
         assert saved.status_code == 200, saved.text
-    confirm = dict(vehicle_id=vehicle, expected_price=12000, expected_charge=12000, password=PASSWORD)
+    confirm = dict(vehicle_id=vehicle, expected_price=12000, expected_charge=12000, cvv=card_cvv(client, buyer))
     for purchase_no in range(2):
         res = client.post(f"{API}/store/purchases", headers=buyer, json={**confirm, "idempotency_key": str(uuid4())})
         assert res.status_code == 200, res.text
@@ -440,7 +452,7 @@ def test_inspected_trade_credits_purchase_once_and_publishes_after_collection(se
         q = client.get(f"{API}/store/purchases/quote/{car}", params={"trade_in_id":trade}, headers=buyer).json()
         assert q["trade_in_credit"] == min(value,12000) and q["charge"] == max(0,12000-value)
         payload = dict(vehicle_id=car,trade_in_id=trade,expected_price=12000,expected_charge=q["charge"],
-                       password=PASSWORD,idempotency_key=str(uuid4()))
+                       cvv=card_cvv(client, buyer),idempotency_key=str(uuid4()))
         for _ in range(2):
             res = client.post(f"{API}/store/purchases", headers=buyer, json=payload)
             assert res.status_code == 200, res.text
@@ -478,7 +490,7 @@ def test_expired_hold_cannot_charge_or_convert(setup):
         db.get(Reservation, hold).expires_at = utcnow() - timedelta(seconds=1)
     response = client.post(f"{API}/store/purchases", headers=buyer, json=dict(
         vehicle_id=vehicle, reservation_id=hold, expected_price=12000, expected_charge=10800,
-        password=PASSWORD, idempotency_key=str(uuid4())))
+        cvv=card_cvv(client, buyer), idempotency_key=str(uuid4())))
     assert response.status_code == 409, response.text
     with sessions() as db:
         assert db.get(Reservation, hold).status == "Expired"
@@ -557,10 +569,10 @@ def test_expiry_atomic_refund_and_repeat_safety(setup, read_from):
         assert response.status_code == 409, response.text
     elif read_from == "failed-create":
         response = client.post(f"{API}/store/reservations", headers=customer, json={
-            "vehicle_id": vehicle_id, "hold_days": 7, "password": "WrongPass9",
+            "vehicle_id": vehicle_id, "hold_days": 7, "cvv": wrong_cvv(card_cvv(client, customer)),
             "idempotency_key": "failed-reservation",
         })
-        assert response.status_code == 401, response.text
+        assert response.status_code == 402, response.text
     else:
         with sessions.begin() as db:
             assert expire_stale(db) == 1
@@ -956,7 +968,7 @@ def test_service_cancellation_persists_refund_once(setup, monkeypatch):
         if day.weekday() == 6:
             day += timedelta(days=1)
         payload = dict(cv_id=car.cv_id, service_type_id=service.service_type_id, booking_date=day.isoformat(),
-                       time_slot="10:00", password=PASSWORD, idempotency_key="service-cancel-check")
+                       time_slot="10:00", cvv=card_cvv(client, customer), idempotency_key="service-cancel-check")
     url = f"{API}/store/service-bookings"
     booking = client.post(url, headers=customer, json=payload)
     assert booking.status_code == 201, booking.text
@@ -998,7 +1010,7 @@ def test_workshop_and_customer_share_the_same_car_and_receipt(setup, outcome):
             day += timedelta(days=1)
         cv = car.cv_id
         payload = dict(cv_id=cv, service_type_id=service.service_type_id, booking_date=day.isoformat(),
-                       time_slot="10:00", password=PASSWORD, idempotency_key="workshop-receipt")
+                       time_slot="10:00", cvv=card_cvv(client, owner), idempotency_key="workshop-receipt")
     url = f"{API}/store/service-bookings"
     booked = client.post(url, headers=owner, json=payload)
     assert booked.status_code == 201, booked.text

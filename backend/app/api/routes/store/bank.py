@@ -17,6 +17,7 @@ from app.models.customer import Customer
 from app.models.customer_account import CustomerAccount
 from app.services.notify_service import notify
 from app.services import bank_service
+from app.services.card_service import ensure_card
 from app.schemas.store_bank import (
     BankSummaryResponse,
     BankTransactionResponse,
@@ -55,11 +56,13 @@ async def get_bank_summary(
         Customer.customer_id == account.customer_id
     ).first()
 
+    card = ensure_card(db, account.customer_id)
+    db.commit()
     return BankSummaryResponse(
         bank_account_id=bank_acct.bank_account_id,
         bank_name=bank_acct.bank_name,
         account_number_masked=_mask_account_number(bank_acct.account_number),
-        card_last4=bank_acct.card_last4,
+        card_last4=card.card_number[-4:],
         balance=bank_acct.balance,
         customer_name=customer.full_name if customer else "Customer",
     )
@@ -171,14 +174,12 @@ async def get_bank_sensitive(
     account: CustomerAccount = Depends(get_current_customer),
     db: Session = Depends(get_db),
 ):
-    """Get sensitive bank details (full account number, demo CVV) — owner only."""
+    """Full account number — owner only. The card (number, expiry, CVV) is GET /store/card."""
     bank_acct = db.query(BankAccount).filter(
         BankAccount.customer_id == account.customer_id
     ).first()
     if not bank_acct:
         raise HTTPException(status_code=404, detail="No bank account found")
-    return {
-        "account_number": bank_acct.account_number,
-        "card_last4": bank_acct.card_last4,
-        "demo_cvv": "123",
-    }
+    card = ensure_card(db, account.customer_id)
+    db.commit()
+    return {"account_number": bank_acct.account_number, "card_last4": card.card_number[-4:]}

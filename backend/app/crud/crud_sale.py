@@ -94,7 +94,7 @@ def get_sales(
     return sales
 
 
-def complete_sale(db: Session, sale: Sale) -> None:
+def complete_sale(db: Session, sale: Sale, card: str | None = None) -> None:
     """Handle all side effects when a sale transitions to Completed.
 
     Per spec 7.2:
@@ -192,11 +192,14 @@ def complete_sale(db: Session, sale: Sale) -> None:
     title = "Payment received" if paid else "Purchase recorded"
     next_action = ("Showroom staff will verify the VIN at pickup." if paid else
                    "The showroom will verify your payment before arranging pickup.")
+    if card:  # wallet checkout: say how it was paid (one email per payment, docs/CARD_SYSTEM.md)
+        next_action = f"Paid with your {card}. {next_action}"
     notify(
         db, customer_id=sale.customer_id, notification_type="purchase_completed",
         title=f"{title} · {vehicle_label}", message=f"{vehicle_label}. {next_action}",
         link_path=f"/account/deals/{deal.deal_id}",
         vehicle_label=vehicle_label, payment_confirmed=paid, sale_id=sale.sale_id,
+        **({"card": card} if card else {}),
     )
 
 

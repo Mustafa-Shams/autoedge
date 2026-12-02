@@ -15,6 +15,7 @@ class Event:
     title: str
     link: str              # deep link; may use {placeholders} from the values
     message: str = ""      # used by notify_event; may use {placeholders}
+    email: bool = True     # False: in-app notification only (no email is queued)
 
 
 PURCHASE = "/account/purchases#sale-{sale_id}"
@@ -24,6 +25,20 @@ EVENTS: dict[str, Event] = {
     "welcome": Event("Welcome to AutoEdge", "/account"),
     "password_changed": Event("Your password was changed", "/login"),
     "top_up": Event("Demo wallet topped up", "/account/bank"),
+    # Demo card (docs/CARD_SYSTEM.md)
+    "card_frozen": Event(
+        "Card frozen", "/account/bank#card",
+        "Your AutoEdge Demo Bank card {card} is frozen. Card payments are refused until you unfreeze it on your Bank page."),
+    "card_unfrozen": Event(
+        "Card unfrozen", "/account/bank#card",
+        "Your AutoEdge Demo Bank card {card} is active again. You can pay with it."),
+    "card_payment_declined": Event(
+        "Card payment declined", "/account/bank#card",
+        "A payment with your AutoEdge Demo Bank card {card} was declined: {reason}. No money was taken."),
+    # In-app only: the reservation, purchase or service confirmation email already says it was paid by card.
+    "card_payment_authorised": Event(
+        "Card payment authorised", "/account/bank",
+        "{amount} was paid with your AutoEdge Demo Bank card {card} for {what}.", email=False),
     # Reservations and purchases
     "reservation_confirmed": Event("Reservation confirmed", "/account/deals/{deal_id}"),
     "reservation_cancelled": Event("Reservation cancelled", "/account/reservations"),

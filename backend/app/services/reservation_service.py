@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.security import verify_password
+from app.services import card_service
 from app.core.time import utcnow
 from app.models.bank_account import BankAccount
 from app.models.bank_transaction import BankTransaction
@@ -76,14 +76,14 @@ def reserve(
     customer_id: int,
     vehicle_id: int,
     hold_days: int,
-    password: str,
+    cvv,
     idempotency_key: str,
     quote_token: str | None = None,
 ) -> Reservation:
     """Reserve a car per spec 7.2.
 
     Full transactional flow:
-    2. Verify customer password
+    2. Replay a repeated payment (same idempotency key), then authorise the demo card with its CVV
     3. Check idempotency key
     4. BEGIN transaction:
        a. Lock vehicle (FOR UPDATE), check stock > 0
@@ -96,18 +96,16 @@ def reserve(
     5. COMMIT
     6. Create notification (after commit via caller's BackgroundTasks)
     """
-    # 2. Verify customer password
     account = db.query(CustomerAccount).filter(
         CustomerAccount.customer_id == customer_id
     ).first()
     if account is None:
         raise ReservationError("Account not found", 404)
 
-    if not verify_password(password, account.password_hash):
-        raise ReservationError("Incorrect password", 401)
-
-    # 3. Check idempotency — if this key already exists, return the existing reservation
-    if idempotency_key:
+    # 2. Check idempotency first: a double click returns the existing reservation (not charged, not a new attempt)
+    def replay():
+        if not idempotency_key:
+            return None
         existing_txn = db.query(BankTransaction).filter(
             BankTransaction.idempotency_key == idempotency_key
         ).first()
@@ -119,6 +117,16 @@ def reserve(
                 if (existing_res.customer_id, existing_res.vehicle_id, existing_res.hold_days) != (customer_id, vehicle_id, hold_days):
                     raise ReservationError("Payment reference belongs to another reservation", 409)
                 return existing_res
+        return None
+
+    if (existing := replay()) is not None:
+        return existing
+
+    # 3. Authorise the demo card (CVV). Before any other lock or write: a decline commits and raises CardError.
+    card = card_service.authorise(db, customer_id, cvv.get_secret_value())
+    # A parallel submit with the same key waited on the card lock: return what it just made.
+    if (existing := replay()) is not None:
+        return existing
 
     # Validate hold_days
     if hold_days < settings.RESERVATION_MIN_HOLD_DAYS:
@@ -235,14 +243,16 @@ def reserve(
         notification_type="reservation_confirmed",
         title=f"Reservation Confirmed — {vehicle_label}",
         message=f"Your reservation for the {vehicle_label} has been confirmed. "
-                f"Deposit of ${deposit:,.2f} has been charged. "
+                f"Deposit of ${deposit:,.2f} was paid with your {card_service.label(card)}. "
                 f"Your hold expires on {expires_at.strftime('%b %d, %Y')}.",
         link_path=f"/account/deals/{deal.deal_id}",
         vehicle_label=vehicle_label,
         deposit=f"${deposit:,.2f}",
         expires_at=expires_at.strftime("%b %d, %Y"),
         reference_code=ref_code,
+        card=card_service.label(card),
     )
+    card_service.authorised(db, card, deposit, f"the reservation deposit on the {vehicle_label}")
 
     db.flush()
     return reservation

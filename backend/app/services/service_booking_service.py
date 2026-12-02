@@ -16,7 +16,7 @@ from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.security import verify_password
+from app.services import card_service
 from app.core.time import utcnow
 from app.models.bank_account import BankAccount
 from app.models.bank_transaction import BankTransaction
@@ -78,14 +78,14 @@ def book_service(
     booking_date,
     time_slot: str,
     notes: Optional[str],
-    password: str,
+    cvv,
     idempotency_key: str,
 ) -> ServiceBooking:
     """Create a service booking with bank debit per spec 7.8.
 
     Full transactional flow:
-    1. Verify customer password
-    2. Check idempotency key
+    1. Replay a repeated payment (same idempotency key)
+    2. Authorise the demo card with its CVV
     3. Validate inputs (vehicle ownership, service type, date, slot)
     4. Check technician availability if specified
     5. Lock bank account, check balance >= booking_fee
@@ -93,18 +93,17 @@ def book_service(
     """
     import zoneinfo
 
-    # 1. Verify customer password
     account = db.query(CustomerAccount).filter(
         CustomerAccount.customer_id == customer_id
     ).first()
     if account is None:
         raise ServiceBookingError("Account not found", 404)
 
-    if not verify_password(password, account.password_hash):
-        raise ServiceBookingError("Incorrect password", 401)
-
-    # 2. Check idempotency — if this key already has a transaction, return existing booking
-    if idempotency_key:
+    # 1. Check idempotency first: a double click returns the existing booking (not charged, not a new attempt).
+    #    Checked again once the card lock is held, for a parallel submit with the same key.
+    def replay():
+        if not idempotency_key:
+            return None
         existing_txn = db.query(BankTransaction).filter(
             BankTransaction.idempotency_key == idempotency_key
         ).first()
@@ -117,6 +116,15 @@ def book_service(
                     customer_id, cv_id, service_type_id, booking_date, time_slot):
                 return existing_booking
             raise ServiceBookingError("Payment reference already used", 409)
+        return None
+
+    if (existing := replay()) is not None:
+        return existing
+
+    # 2. Authorise the demo card (CVV). Before any other lock or write: a decline commits and raises CardError.
+    card = card_service.authorise(db, customer_id, cvv.get_secret_value())
+    if (existing := replay()) is not None:
+        return existing
 
     # 3. Validate customer vehicle belongs to this customer
     vehicle = db.query(CustomerVehicle).filter(
@@ -257,7 +265,7 @@ def book_service(
         message=(
             f"Your service booking for {vehicle_label} ({service_type.name}) "
             f"on {showroom_date(booking_date)} at {showroom_time(slot_time)} has been placed. "
-            f"Booking fee of ${booking_fee:,.2f} has been charged."
+            f"Booking fee of ${booking_fee:,.2f} was paid with your {card_service.label(card)}."
         ),
         link_path=f"/account/receipts/service/{booking.booking_id}",
         service_type=service_type.name,
@@ -265,7 +273,9 @@ def book_service(
         date=showroom_date(booking_date),
         time=showroom_time(slot_time),
         fee=f"${booking_fee:,.2f}",
+        card=card_service.label(card),
     )
+    card_service.authorised(db, card, booking_fee, f"the {service_type.name} booking fee")
 
     db.flush()
     return booking

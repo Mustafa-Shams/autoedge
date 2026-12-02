@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.security import verify_password
+from app.services import card_service
+from app.schemas.card import Cvv
 from app.core.time import utcnow
 from app.crud.crud_sale import complete_sale
 from app.models.bank_account import BankAccount
@@ -32,7 +33,7 @@ class PurchaseRequest(BaseModel):
     trade_in_id: int | None = None
     expected_price: Decimal = Field(gt=0)
     expected_charge: Decimal = Field(ge=0)
-    password: SecretStr
+    cvv: Cvv  # the demo card's CVV authorises the payment (docs/CARD_SYSTEM.md)
     idempotency_key: UUID
 
 
@@ -91,9 +92,7 @@ def quote(db, vehicle, customer_id, reservation_id=None, trade_in_id=None):
 
 
 def purchase(db: Session, account, request: PurchaseRequest):
-    if not verify_password(request.password.get_secret_value(), account.password_hash):
-        raise PermissionError("Incorrect password")
-    vehicle = get_vehicle_for_update(db, request.vehicle_id)
+    # A double click (same checkout key) returns the first sale: not charged again, not a new card attempt.
     previous = db.query(Sale).filter_by(customer_id=account.customer_id, checkout_key=str(request.idempotency_key)).one_or_none()
     if previous:
         if (previous.vehicle_id, previous.reservation_id, previous.trade_in_id, previous.sale_price,
@@ -101,6 +100,13 @@ def purchase(db: Session, account, request: PurchaseRequest):
             request.vehicle_id, request.reservation_id, request.trade_in_id, request.expected_price, request.expected_charge
         ):
             raise PurchaseConflict("This payment reference belongs to a different purchase")
+        return previous
+    # Authorise the demo card (CVV) before any lock or write: a decline commits and raises CardError.
+    card = card_service.authorise(db, account.customer_id, request.cvv.get_secret_value())
+    vehicle = get_vehicle_for_update(db, request.vehicle_id)
+    # A parallel submit with the same key waited on the card and vehicle locks: return the sale it just made.
+    previous = db.query(Sale).filter_by(customer_id=account.customer_id, checkout_key=str(request.idempotency_key)).one_or_none()
+    if previous:
         return previous
 
     if request.trade_in_id:
@@ -115,11 +121,12 @@ def purchase(db: Session, account, request: PurchaseRequest):
                 checkout_key=str(request.idempotency_key), trade_in_id=request.trade_in_id)
     db.add(sale)
     db.flush()
-    complete_sale(db, sale)
+    complete_sale(db, sale, card=card_service.label(card))
     if offer["charge"] > 0:
         payment = bank_service.debit(db, account.customer_id, offer["charge"], "Vehicle Purchase",
                                      f"Purchase #{sale.sale_id} · {offer['vehicle']}")
         payment.sale_id = sale.sale_id
+        card_service.authorised(db, card, offer["charge"], f"purchase #{sale.sale_id} ({offer['vehicle']})")
     db.flush()
     return sale
 

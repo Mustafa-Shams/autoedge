@@ -65,7 +65,9 @@ def notify(
     )
     db.add(notification)
 
-    # 2. Queue email
+    # 2. Queue email (unless the catalogue marks the event in-app only)
+    if not EVENTS[notification_type].email:
+        return notification
     customer = db.query(Customer).filter(
         Customer.customer_id == customer_id,
     ).first()

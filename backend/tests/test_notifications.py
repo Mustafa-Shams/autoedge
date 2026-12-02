@@ -22,7 +22,7 @@ from app.models.user import User
 from app.services.customer_events import EVENTS
 from app.services.notify_service import notify
 from test_staff_portal import (  # noqa: F401  (setup is a fixture)
-    API, PASSWORD, add_user, add_vehicle, inspect_and_receive, setup, signup,
+    API, PASSWORD, add_user, add_vehicle, card_cvv, inspect_and_receive, setup, signup,
 )
 
 BACKEND = pathlib.Path(__file__).resolve().parents[1]
@@ -46,7 +46,7 @@ def wallet_purchase(client, sessions, buyer, customer_id, price="12000"):
     with sessions.begin() as db:
         vehicle_id = add_vehicle(db, stock=1, price=price)
         db.query(BankAccount).filter_by(customer_id=customer_id).one().balance = 50000
-    body = dict(vehicle_id=vehicle_id, expected_price=int(price), expected_charge=int(price), password=PASSWORD,
+    body = dict(vehicle_id=vehicle_id, expected_price=int(price), expected_charge=int(price), cvv=card_cvv(client, buyer),
                 idempotency_key=str(uuid4()))
     response = client.post(f"{API}/store/purchases", headers=buyer, json=body)
     assert response.status_code == 200, response.text
@@ -94,6 +94,8 @@ TRANSITIONS = {
     "api/routes/trade_ins.py:trade_in.status=Under Review": "trade_in_under_review",
     "crud/crud_sale.py:reservation.status=Converted": "purchase_completed",
     "crud/crud_sale.py:trade_in.status=Completed": "purchase_completed (the trade-in is used in the sale)",
+    "services/card_service.py:card.status=Active": "card_unfrozen",
+    "services/card_service.py:card.status=Frozen": "card_frozen",
     "services/deal_service.py:deal.stage=Awaiting pickup": "purchase_completed",
     "services/deal_service.py:deal.stage=Collected": "deal_collected",
     "services/deal_service.py:deal.stage=Reserved": "reservation_confirmed",
@@ -314,7 +316,7 @@ def test_service_work_started_notifies(setup):
         if day.weekday() == 6:
             day += timedelta(days=1)
         payload = dict(cv_id=car.cv_id, service_type_id=service.service_type_id, booking_date=day.isoformat(),
-                       time_slot="10:00", password=PASSWORD, idempotency_key="notify-service")
+                       time_slot="10:00", cvv=card_cvv(client, owner), idempotency_key="notify-service")
     booked = client.post(f"{API}/store/service-bookings", headers=owner, json=payload)
     assert booked.status_code == 201, booked.text
     one(sessions, owner_id, "service_booked")
@@ -337,7 +339,7 @@ def test_deal_link_matches_its_deal(setup):
         car = add_vehicle(db, stock=2)
         db.query(BankAccount).filter_by(customer_id=customer_id).one().balance = 50000
     reserved = client.post(f"{API}/store/reservations", headers=buyer, json={
-        "vehicle_id": car, "hold_days": 7, "password": PASSWORD, "idempotency_key": "notify-hold"})
+        "vehicle_id": car, "hold_days": 7, "cvv": card_cvv(client, buyer), "idempotency_key": "notify-hold"})
     assert reserved.status_code == 201, reserved.text
     with sessions() as db:
         deal = db.query(Deal).filter_by(customer_id=customer_id).one()

@@ -16,6 +16,7 @@ from app.models.service_booking import ServiceBooking
 from app.models.test_drive import TestDrive
 from app.models.sale import Sale
 from app.models.service_job import ServiceJob
+from app.models.customer_card import CustomerCard
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
@@ -101,7 +102,9 @@ async def get_customer_detail(customer_id: int, db: Session = Depends(get_db), _
     c = get_customer(db, customer_id)
     if not c:
         raise HTTPException(status_code=404, detail="Customer not found")
-    return c
+    card = db.query(CustomerCard).filter_by(customer_id=customer_id).one_or_none()
+    return CustomerResponse.model_validate(c).model_copy(update=dict(
+        card_last4=card.card_number[-4:] if card else None, card_status=card.status if card else None))
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)

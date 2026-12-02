@@ -20,11 +20,12 @@ def welcome(store_url: str, customer_name: str) -> EmailContent:
 
 
 def reservation_confirmed(store_url: str, customer_name: str, vehicle_label: str, deposit: str,
-                          expires_at: str, reference_code: str) -> EmailContent:
+                          expires_at: str, reference_code: str, card: str | None = None) -> EmailContent:
+    rows = [("Deposit", deposit)] + ([("Paid with", f"{card}, authorised with its CVV")] if card else [])
     return render(f"Reservation Confirmed — {vehicle_label}", "Reservation confirmed", [
         _hi(customer_name),
         p("Your reservation for the ", b(vehicle_label), " has been confirmed."),
-        details(("Deposit", deposit), ("Reference", reference_code), ("Hold until", expires_at)),
+        details(*rows, ("Reference", reference_code), ("Hold until", expires_at)),
         p("Visit your reservations page to view the receipt or manage your reservation."),
         Button(f"{store_url}/account/reservations", "View reservations"),
     ])
@@ -130,11 +131,12 @@ def trade_in_expired(store_url: str, customer_name: str, vehicle_label: str) -> 
 
 
 def service_booked(store_url: str, customer_name: str, service_type: str, vehicle_label: str,
-                   date: str, time: str, fee: str) -> EmailContent:
+                   date: str, time: str, fee: str, card: str | None = None) -> EmailContent:
+    paid = [("Paid with", f"{card}, authorised with its CVV")] if card else []
     return render(f"Service Booking Confirmed — {service_type}", "Service booking placed", [
         _hi(customer_name),
         p("Your service booking for ", b(service_type), " on your ", b(vehicle_label), " has been placed."),
-        details(("Date", date), ("Time", time), ("Booking fee", fee)),
+        details(("Date", date), ("Time", time), ("Booking fee", fee), *paid),
         p("Our team will review and confirm the booking shortly."),
         Button(f"{store_url}/account/service-bookings", "View bookings"),
     ])
@@ -170,7 +172,8 @@ def restock_available(store_url: str, customer_name: str, vehicle_label: str, ve
 
 
 def purchase_completed(store_url: str, customer_name: str, vehicle_label: str,
-                       payment_confirmed: bool = True, sale_id: int | None = None) -> EmailContent:
+                       payment_confirmed: bool = True, sale_id: int | None = None,
+                       card: str | None = None) -> EmailContent:
     title = "Payment received" if payment_confirmed else "Purchase recorded"
     next_action = ("Collect your vehicle at the showroom. Staff will verify its VIN at handover."
                    if payment_confirmed else "The showroom will verify your payment before arranging pickup.")
@@ -180,6 +183,7 @@ def purchase_completed(store_url: str, customer_name: str, vehicle_label: str,
     return render(f"{title} · {vehicle_label}", title, [
         _hi(customer_name),
         p(f"{title} · {vehicle_label}"),
+        *([details(("Paid with", f"{card}, authorised with its CVV"))] if card else []),
         p(next_action),
         Button(path, "View purchase receipt"),
     ])

@@ -129,7 +129,7 @@ class TestPostsWithToken:
 
 
 class TestBankCardDetails:
-    """GET /store/bank/sensitive backs the flip card and full-number toggle."""
+    """GET /store/bank/sensitive: the full account number (the card itself, with its CVV, is GET /store/card)."""
 
     def test_owner_sees_own_card_details_only(self):
         first = _register_customer("card-owner@example.com")
@@ -138,7 +138,7 @@ class TestBankCardDetails:
         theirs = client.get("/api/v1/store/bank/sensitive", headers=_auth_header(second))
         assert mine.status_code == 200 and theirs.status_code == 200
         body = mine.json()
-        assert set(body) == {"account_number", "card_last4", "demo_cvv"}
+        assert set(body) == {"account_number", "card_last4"}  # no demo CVV any more
         assert body["account_number"].endswith(body["card_last4"]) or len(body["card_last4"]) == 4
         assert body["account_number"] != theirs.json()["account_number"]
         summary = client.get("/api/v1/store/bank", headers=_auth_header(first)).json()

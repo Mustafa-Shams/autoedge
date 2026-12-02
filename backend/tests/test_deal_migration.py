@@ -133,10 +133,14 @@ def test_concurrent_purchase_of_last_unit(local_pg, retry):
     barrier = Barrier(2)
     key = uuid4()
     password_hash = hash_password("local-password")
+    from app.services.card_service import cvv_for, ensure_card
+    with Session(db) as session:
+        cvvs = {cid: cvv_for(ensure_card(session, cid)) for cid in (1, 2)}
+        session.commit()
 
     def buy(customer_id):
         account = SimpleNamespace(customer_id=customer_id, password_hash=password_hash)
-        body = PurchaseRequest(vehicle_id=1, expected_price=10000, expected_charge=10000, password="local-password",
+        body = PurchaseRequest(vehicle_id=1, expected_price=10000, expected_charge=10000, cvv=cvvs[customer_id],
                                idempotency_key=key if retry else uuid4())
         with Session(db) as session:
             barrier.wait(timeout=10)

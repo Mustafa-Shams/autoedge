@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from app.models.bank_account import BankAccount
 from app.models.customer_vehicle import CustomerVehicle
 from app.models.service_type import ServiceType
-from test_staff_portal import API, PASSWORD, setup, signup  # noqa: F401  (setup is a fixture)
+from test_staff_portal import API, PASSWORD, card_cvv, setup, signup  # noqa: F401  (setup is a fixture)
 
 
 def next_workday(days=4):
@@ -27,9 +27,11 @@ def test_same_car_cannot_be_booked_twice_at_overlapping_times(setup):
     day = next_workday().isoformat()
     url = f"{API}/store/service-bookings"
 
+    cvv = card_cvv(client, owner)
+
     def book(cv, service, slot, key):
         return client.post(url, headers=owner, json=dict(cv_id=cv, service_type_id=service, booking_date=day,
-                                                         time_slot=slot, password=PASSWORD, idempotency_key=key))
+                                                         time_slot=slot, cvv=cvv, idempotency_key=key))
 
     first = book(corolla, full, "10:00", "car-a-1")            # 10:00-12:00
     assert first.status_code == 201, first.text

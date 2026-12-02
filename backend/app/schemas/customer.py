@@ -34,6 +34,9 @@ class CustomerResponse(CustomerBase):
     customer_id: int
     created_at: datetime
     is_active: bool
+    # Staff customer page only: the demo card's last 4 digits and status. Never the full number or a CVV.
+    card_last4: Optional[str] = None
+    card_status: Optional[str] = None
 
 
 class PasswordLinkStatus(BaseModel):

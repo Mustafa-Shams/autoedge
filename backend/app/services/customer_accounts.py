@@ -78,6 +78,9 @@ def open_customer_account(
     )
     db.add(account)
     _open_demo_bank_account(db, customer.customer_id)
+    from app.services.card_service import ensure_card
+    card = ensure_card(db, customer.customer_id)  # one demo card per customer (docs/CARD_SYSTEM.md)
+    db.query(BankAccount).filter_by(customer_id=customer.customer_id).update({"card_last4": card.card_number[-4:]})
     notify(
         db, customer_id=customer.customer_id, notification_type="welcome",
         title="Welcome to AutoEdge!",

@@ -194,6 +194,28 @@ def _get_customer_token(customer_id=1, account_id=1):
     )
 
 
+def _card_last4(customer_id):
+    """The demo card's last 4 digits: the bank summary shows the card's, not the legacy bank_accounts value."""
+    from app.models.customer_card import CustomerCard
+    db = SessionLocal()
+    try:
+        return db.query(CustomerCard.card_number).filter_by(customer_id=customer_id).scalar()[-4:]
+    finally:
+        db.close()
+
+
+def _cvv(customer_id=1):
+    """The demo card CVV of a customer (the card is issued on first use, as GET /store/card does)."""
+    from app.services.card_service import cvv_for, ensure_card
+    db = SessionLocal()
+    try:
+        card = ensure_card(db, customer_id)
+        db.commit()
+        return cvv_for(card)
+    finally:
+        db.close()
+
+
 def _auth_header(customer_id=1, account_id=1):
     return {"Authorization": f"Bearer {_get_customer_token(customer_id, account_id)}"}
 
@@ -208,7 +230,7 @@ def test_reserve_success():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-key-001",
         },
         headers=_auth_header(),
@@ -266,7 +288,7 @@ def test_reserve_insufficient_funds():
         json={
             "vehicle_id": 2,  # BMW 7 Series, price=600000, deposit=60000
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-key-insufficient",
         },
         headers=_auth_header(),
@@ -297,7 +319,7 @@ def test_idempotency_key_no_double_charge():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-key-idemp",
         },
         headers=_auth_header(),
@@ -310,7 +332,7 @@ def test_idempotency_key_no_double_charge():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-key-idemp",
         },
         headers=_auth_header(),
@@ -345,7 +367,7 @@ def test_cancel_refunds_and_restores_stock():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-key-cancel",
         },
         headers=_auth_header(),
@@ -405,7 +427,7 @@ def test_expire_stale():
         json={
             "vehicle_id": 1,
             "hold_days": 7,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-key-expire",
         },
         headers=_auth_header(),
@@ -456,9 +478,9 @@ def test_expire_stale():
         db.close()
 
 
-# ── Test 6: Wrong password rejected ──
+# ── Test 6: Wrong CVV declined ──
 def test_reserve_wrong_password():
-    """Wrong password is rejected without any changes."""
+    """A wrong card CVV is declined (generic message) without any changes."""
     _setup_test_data()
 
     response = client.post(
@@ -466,13 +488,13 @@ def test_reserve_wrong_password():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "WrongPassword1",
+            "cvv": f"{(int(_cvv(1)) + 1) % 1000:03d}",
             "idempotency_key": "test-key-wrong-pw",
         },
         headers=_auth_header(),
     )
-    assert response.status_code == 401
-    assert "password" in response.json()["detail"].lower()
+    assert response.status_code == 402
+    assert response.json()["detail"]["message"] == "Card payment declined. Check your card details and try again."
 
     # Nothing changed
     db = SessionLocal()
@@ -496,7 +518,7 @@ def test_no_duplicate_active_reservation():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-dup-1",
         },
         headers=_auth_header(),
@@ -509,7 +531,7 @@ def test_no_duplicate_active_reservation():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-dup-2",  # Different key!
         },
         headers=_auth_header(),
@@ -579,7 +601,7 @@ def test_bank_summary():
     assert response.status_code == 200
     data = response.json()
     assert "•" in data["account_number_masked"]  # Masked
-    assert data["card_last4"] == "1234"
+    assert data["card_last4"] == _card_last4(1)
     assert Decimal(str(data["balance"])) == Decimal("50000.00")
 
 
@@ -594,7 +616,7 @@ def test_reservation_receipt():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-key-receipt",
         },
         headers=_auth_header(),
@@ -629,7 +651,7 @@ def test_reservation_not_found_for_other_customer():
         json={
             "vehicle_id": 1,
             "hold_days": 14,
-            "password": "Test@1234",
+            "cvv": _cvv(1),
             "idempotency_key": "test-key-ownership",
         },
         headers=_auth_header(customer_id=1, account_id=1),
