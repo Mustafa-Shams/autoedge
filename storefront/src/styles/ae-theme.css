@@ -26,6 +26,12 @@
   --color-status-cancelled: var(--ae-status-cancelled);
   --color-status-scheduled: var(--ae-status-scheduled);
   --color-card-front-end: var(--ae-card-front-end);
+  --color-card-chip: var(--ae-card-chip);
+  --color-card-chip-dark: var(--ae-card-chip-dark);
+  --color-card-magstripe: var(--ae-card-magstripe);
+  --color-card-soft-white: var(--ae-card-soft-white);
+  --color-card-slate: var(--ae-card-slate);
+  --color-card-slate-2: var(--ae-card-slate-2);
   --color-scroll-track: var(--ae-scroll-track);
   --color-scroll-thumb: var(--ae-scroll-thumb);
   --color-scroll-dark-track: var(--ae-scroll-dark-track);

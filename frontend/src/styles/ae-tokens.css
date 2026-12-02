@@ -52,6 +52,18 @@
   --ae-status-scheduled-rgb: 71 85 105;
   --ae-card-front-end: #3A050B;
   --ae-card-front-end-rgb: 58 5 11;
+  --ae-card-chip: #D9B45A;
+  --ae-card-chip-rgb: 217 180 90;
+  --ae-card-chip-dark: #9C7A2B;
+  --ae-card-chip-dark-rgb: 156 122 43;
+  --ae-card-magstripe: #050506;
+  --ae-card-magstripe-rgb: 5 5 6;
+  --ae-card-soft-white: #F4F1EA;
+  --ae-card-soft-white-rgb: 244 241 234;
+  --ae-card-slate: #353D48;
+  --ae-card-slate-rgb: 53 61 72;
+  --ae-card-slate-2: #252B33;
+  --ae-card-slate-2-rgb: 37 43 51;
   --ae-scroll-track: #EFEFEF;
   --ae-scroll-track-rgb: 239 239 239;
   --ae-scroll-thumb: #B3B8BF;

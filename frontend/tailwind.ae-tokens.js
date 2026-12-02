@@ -39,7 +39,13 @@ export const aeTheme = {
       "scheduled": "rgb(var(--ae-status-scheduled-rgb) / <alpha-value>)"
     },
     "card": {
-      "front-end": "rgb(var(--ae-card-front-end-rgb) / <alpha-value>)"
+      "front-end": "rgb(var(--ae-card-front-end-rgb) / <alpha-value>)",
+      "chip": "rgb(var(--ae-card-chip-rgb) / <alpha-value>)",
+      "chip-dark": "rgb(var(--ae-card-chip-dark-rgb) / <alpha-value>)",
+      "magstripe": "rgb(var(--ae-card-magstripe-rgb) / <alpha-value>)",
+      "soft-white": "rgb(var(--ae-card-soft-white-rgb) / <alpha-value>)",
+      "slate": "rgb(var(--ae-card-slate-rgb) / <alpha-value>)",
+      "slate-2": "rgb(var(--ae-card-slate-2-rgb) / <alpha-value>)"
     },
     "scroll": {
       "track": "rgb(var(--ae-scroll-track-rgb) / <alpha-value>)",
