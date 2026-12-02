@@ -1,0 +1,162 @@
+{
+ "login.1280": {
+  "brandRequests": [],
+  "panelVisible": true,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 669.46875,
+   "y": 97,
+   "width": 602.53125,
+   "height": 836,
+   "top": 97,
+   "right": 1272,
+   "bottom": 933,
+   "left": 669.46875
+  }
+ },
+ "login.390": {
+  "brandRequests": [],
+  "panelVisible": false,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 0,
+   "y": 0,
+   "width": 0,
+   "height": 0,
+   "top": 0,
+   "right": 0,
+   "bottom": 0,
+   "left": 0
+  }
+ },
+ "signup.1280": {
+  "brandRequests": [],
+  "panelVisible": true,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 669.46875,
+   "y": 97,
+   "width": 602.53125,
+   "height": 1015,
+   "top": 97,
+   "right": 1272,
+   "bottom": 1112,
+   "left": 669.46875
+  }
+ },
+ "signup.390": {
+  "brandRequests": [],
+  "panelVisible": false,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 0,
+   "y": 0,
+   "width": 0,
+   "height": 0,
+   "top": 0,
+   "right": 0,
+   "bottom": 0,
+   "left": 0
+  }
+ },
+ "forgot-password.1280": {
+  "brandRequests": [],
+  "panelVisible": true,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 669.46875,
+   "y": 97,
+   "width": 602.53125,
+   "height": 836,
+   "top": 97,
+   "right": 1272,
+   "bottom": 933,
+   "left": 669.46875
+  }
+ },
+ "forgot-password.390": {
+  "brandRequests": [],
+  "panelVisible": false,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 0,
+   "y": 0,
+   "width": 0,
+   "height": 0,
+   "top": 0,
+   "right": 0,
+   "bottom": 0,
+   "left": 0
+  }
+ },
+ "reset-password.1280": {
+  "brandRequests": [],
+  "panelVisible": true,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 669.46875,
+   "y": 97,
+   "width": 602.53125,
+   "height": 836,
+   "top": 97,
+   "right": 1272,
+   "bottom": 933,
+   "left": 669.46875
+  }
+ },
+ "reset-password.390": {
+  "brandRequests": [],
+  "panelVisible": false,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 0,
+   "y": 0,
+   "width": 0,
+   "height": 0,
+   "top": 0,
+   "right": 0,
+   "bottom": 0,
+   "left": 0
+  }
+ },
+ "about.1280": {
+  "brandRequests": [],
+  "panelVisible": true,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 731.46875,
+   "y": 303.03125,
+   "width": 476.53125,
+   "height": 357.390625,
+   "top": 303.03125,
+   "right": 1208,
+   "bottom": 660.421875,
+   "left": 731.46875
+  }
+ },
+ "about.390": {
+  "brandRequests": [],
+  "panelVisible": false,
+  "imgLoaded": false,
+  "cls": 0,
+  "panelBox": {
+   "x": 0,
+   "y": 0,
+   "width": 0,
+   "height": 0,
+   "top": 0,
+   "right": 0,
+   "bottom": 0,
+   "left": 0
+  }
+ }
+}
