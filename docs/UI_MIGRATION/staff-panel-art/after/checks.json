@@ -1,0 +1,93 @@
+{
+  "staff-login.1280": {
+    "panel": {
+      "display": "flex",
+      "width": 606,
+      "img": {
+        "current": "brand/auth-panel-portrait.jpg",
+        "complete": true,
+        "natural": 1600
+      },
+      "scrim": true,
+      "text": "AUTOEDGE CAR SHOWROOM STAFF PORTAL CAR SHOWROOM MANAGEMENT SYSTEM."
+    },
+    "fetched": [
+      "auth-panel-portrait.jpg"
+    ],
+    "hscroll": false
+  },
+  "staff-login.1920": {
+    "panel": {
+      "display": "flex",
+      "width": 909,
+      "img": {
+        "current": "brand/auth-panel-portrait.jpg",
+        "complete": true,
+        "natural": 1600
+      },
+      "scrim": true,
+      "text": "AUTOEDGE CAR SHOWROOM STAFF PORTAL CAR SHOWROOM MANAGEMENT SYSTEM."
+    },
+    "fetched": [
+      "auth-panel-portrait.jpg"
+    ],
+    "hscroll": false
+  },
+  "staff-login.390": {
+    "panel": {
+      "display": "none",
+      "width": 0,
+      "img": {
+        "current": "",
+        "complete": false,
+        "natural": 0
+      },
+      "scrim": true,
+      "text": "AutoEdgeCar ShowroomStaff portalCar showroom management system."
+    },
+    "fetched": [],
+    "hscroll": false
+  },
+  "staff-change-password.1280": {
+    "panel": {
+      "display": "flex",
+      "width": 606,
+      "img": {
+        "current": "brand/auth-panel-portrait.jpg",
+        "complete": true,
+        "natural": 1600
+      },
+      "scrim": true,
+      "text": "AUTOEDGE CAR SHOWROOM STAFF PORTAL CAR SHOWROOM MANAGEMENT SYSTEM."
+    },
+    "path": "/change-password"
+  },
+  "staff-change-password.1920": {
+    "panel": {
+      "display": "flex",
+      "width": 909,
+      "img": {
+        "current": "brand/auth-panel-portrait.jpg",
+        "complete": true,
+        "natural": 1600
+      },
+      "scrim": true,
+      "text": "AUTOEDGE CAR SHOWROOM STAFF PORTAL CAR SHOWROOM MANAGEMENT SYSTEM."
+    },
+    "path": "/change-password"
+  },
+  "staff-change-password.390": {
+    "panel": {
+      "display": "none",
+      "width": 0,
+      "img": {
+        "current": "",
+        "complete": false,
+        "natural": 0
+      },
+      "scrim": true,
+      "text": "AutoEdgeCar ShowroomStaff portalCar showroom management system."
+    },
+    "path": "/change-password"
+  }
+}
