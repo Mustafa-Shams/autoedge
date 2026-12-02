@@ -531,6 +531,8 @@ measured in Chrome against their worst pixel, with the thin white line excluded 
   - "AE" monogram, decorative watermark at 14%: 1.24:1 (active), 1.37:1 (frozen), 1.43:1 (expired).
   - Green-line crossings: card number 3.85:1, expiry "12/31" 3.85:1 (front, active); back "DEMO CARD, NO REAL MONEY"
     3.00:1 (active), 3.98:1 (frozen).
-- **Still under 4.5:1 after the change (put to the owner):** "VALID THRU" 3.00 / 3.98:1 (green-line crossing) and the frozen
-  back "AUTOEDGE DEMO BANK" 4.01–4.10:1 (65% white on the slate base).
+  - "VALID THRU" over the green line: 3.00:1 (active), 3.98:1 (frozen) (owner, accepted after the opacity change).
+  - Frozen back "AUTOEDGE DEMO BANK" (65% white on the slate base): 4.01–4.10:1 (owner, accepted after the opacity change).
+- **"CARD HOLDER" stays at 80% (owner),** the same small label style as "VALID THRU".
+- **No open contrast items remain** for the card.
 - Full readings: docs/UI_MIGRATION/card-styling-v2/checks.json (107 text boxes, 72 at 4.5:1 or more).
