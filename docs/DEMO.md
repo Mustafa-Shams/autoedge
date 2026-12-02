@@ -33,7 +33,7 @@ Customer `demo2@example.com` buys a car online without any staff help. Example f
 | # | Who | Exact clicks | Car is with | Money | Next action | Commission |
 |---|---|---|---|---|---|---|
 | 1 | Customer | **Log in**, enter email and password, **Log In**. Click **Cars**, open the car, click **Buy now**. | Showroom (unit in stock) | Wallet $50,000.00 | Customer pays | None |
-| 2 | Customer | On the checkout page, type the login password in **Confirm your account password** (this is the card PIN; the link under it explains), click **Pay $28,500.00 and reserve pickup**. | Showroom, one unit now allocated to this deal; listing stock drops by one | Wallet $21,500.00. The statement shows **-$28,500.00** in the Debit column | Staff confirm pickup | None |
+| 2 | Customer | On the checkout page, tap the card to read its CVV on the back, type it in **CVV**, click **Pay $28,500.00 and reserve pickup**. | Showroom, one unit now allocated to this deal; listing stock drops by one | Wallet $21,500.00. The statement shows **-$28,500.00** in the Debit column | Staff confirm pickup | None |
 | 3 | Customer | **My Account → My purchases**: stage "Awaiting pickup", deal number, receipt, pickup deadline. | Showroom | Paid in full, balance due $0.00 | Staff | None |
 | 4 | Sarah | Sign in. **Today** shows **Confirm pickup** for this sale, owner "Sarah Sales". Click it. | Showroom | Paid | Sarah | None |
 | 5 | Sarah | On **Sales and pickups**, type the 17-character VIN from the car into **VIN on unit #…**, click **Verify VIN and confirm pickup**. | Customer. Deal stage "Collected"; the car appears in the customer's **Garage** with that VIN | Unchanged | Nobody | **None: self-service sales earn no commission** |
@@ -68,7 +68,7 @@ A new customer reserves a car, offers their old car as a trade-in, accepts the o
 
 | # | Who | Exact clicks | Car is with | Money | Next action | Commission |
 |---|---|---|---|---|---|---|
-| 1 | Customer | Open the car, click **Reserve this car**, choose **Hold Period** "7 days", type the password (PIN), click **Pay $2,350.00**. | Showroom, one unit held for this deal; stock drops by one | Wallet $47,650.00 (10% deposit debited) | Customer buys within 7 days, or the hold expires | None |
+| 1 | Customer | Open the car, click **Reserve this car**, choose **Hold Period** "7 days", type the card CVV (tap the card to see it), click **Pay $2,350.00**. | Showroom, one unit held for this deal; stock drops by one | Wallet $47,650.00 (10% deposit debited) | Customer buys within 7 days, or the hold expires | None |
 | 2 | Customer | On the same car page click **Trade in your car towards this one**. The form says "Trading towards 2022 Hyundai Tucson". Fill in make, model, year, mileage and condition, add at least three photos, click **Submit Trade-In Request**. | New car: showroom. Old car: customer | Unchanged | Staff value the trade-in | None |
 | 3 | Sarah | **Trade-Ins**, click **Make Offer** on the request, enter $5,500 in **Your Offer**, click **Submit Offer**. | Same | Unchanged | Customer answers the offer | None |
 | 4 | Customer | **My Account → Trade-Ins**, click **Accept Offer**, confirm **Accept**. The showroom now has a private acquisition draft; nothing is published and the old car stays with the customer until physical intake. | Same | Unchanged; the $5,500 would only be credited after inspection, approval and intake | Staff arrange inspection | None |

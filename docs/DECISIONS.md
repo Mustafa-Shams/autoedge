@@ -490,3 +490,26 @@ Owner's answers to the Phase 0 questions, and the rules they produced:
 - **Customer times (owner rule):** shown in the showroom zone with a label, "3:30 PM (Karachi time)", by one formatter (`app/core/showroom_time.py`; zone = `settings.SHOWROOM_TIMEZONE`). Stored instants (pickup deadline, inspection) are naive UTC and are converted; test drive and service slots are already showroom wall-clock times and are not shifted. Dates read "Dec 5, 2026".
 - **Staff test drive time:** staff may move a drive to another hourly slot (9 AM to 5 PM, Mon to Sat, not in the past, same as online). A taken slot is refused (409, existing unique index); a time is never cleared; the customer gets "Test drive moved" with the new time. Date-only edits behave as before.
 - **Booking page tests:** full page tests run in jsdom (storefront devDependency `jsdom` 30.1.3, enabled per file with `// @vitest-environment jsdom`).
+
+## December 2 — Card system (branch `card-system`)
+
+- **One demo card per customer (owner):** table `customer_cards` (unique customer, unique 16-digit Luhn number with
+  the fake issuer prefix 990001, expiry 5 years from issue, status Active/Frozen). Migration 0018 is additive and
+  reversible and backfills a card for every customer. Design: docs/CARD_SYSTEM.md.
+- **Payments use the card CVV, not the password (owner):** reservation deposit, car purchase and service booking fee.
+  The password stays for log in, change password and reset links. Top-ups, refunds and staff actions need neither.
+- **CVV derived, never stored (owner):** HMAC-SHA256 under `CARD_CVV_SECRET` of card id + expiry, 3 digits, constant-time
+  compare; missing or short secret = card payments refused (503), no fallback.
+- **CVV shown on the card back to the signed-in customer (owner, option "keep it simple").** Trade-off accepted: the
+  CVV proves less than the password did, because anyone holding the customer's session can flip the card and read
+  it, so a stolen session can now pay. Acceptable for a demo with no real money; the stricter alternative (reveal the
+  CVV only after typing the password once per session) was offered and not chosen.
+- **Lockout:** 5 wrong CVVs in 15 minutes pause card payments on that card for 15 minutes; messages never say which
+  detail was wrong; frozen and expired cards are refused without counting an attempt.
+- **Customers without a wallet (owner):** they get a card but still cannot pay (unchanged).
+- **Emails (owner):** one email per payment; "paid by card" is part of the reservation, purchase and service
+  confirmations. "Card payment authorised" is an in-app notification only (catalogue flag `email=False`). "Card
+  payment declined", "Card frozen" and "Card unfrozen" send email. All four are in the notification catalogue and the
+  guard tests.
+- **Staff:** see the card's last 4 digits and its status on the customer page; never the full number or a CVV.
+- **docs/ERD/ (owner):** updated in place, left uncommitted.

@@ -193,3 +193,11 @@ inspection booked / terms ready / completed, enquiry received / closed, restock 
 visible) use the shared layout's **notice** template: the notification title as heading and subject, the catalogue
 message (with amounts) as the text, and a "View details" button to the same deep link. Subjects of existing emails are
 unchanged.
+
+## 13. Card emails (branch `card-system`)
+
+- "Card frozen", "Card unfrozen" and "Card payment declined" use the shared **notice** template (catalogue title and
+  message, "View details" to the Bank page). "Card payment authorised" is in-app only (no email).
+- One email per payment: `reservation_confirmed`, `service_booked` and `purchase_completed` take an optional `card`
+  value and show a "Paid with" row ("AutoEdge Demo Bank card •••• 1234, authorised with its CVV"). Older outbox rows
+  without it render as before.

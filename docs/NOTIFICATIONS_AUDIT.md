@@ -124,3 +124,16 @@ LEFT JOIN bank_transactions r ON r.sale_id = s.sale_id AND r.txn_type = 'Refund'
 WHERE s.status = 'Cancelled' OR d.stage = 'Refunded' OR d.refund_requested_at IS NOT NULL OR r.txn_id IS NOT NULL
 ORDER BY s.sale_id;
 ```
+
+## Card events (branch `card-system`)
+
+| Event | When | Email | Link |
+|---|---|---|---|
+| `card_frozen` | Customer freezes the card (Bank page) | yes | `/account/bank#card` |
+| `card_unfrozen` | Customer unfreezes it | yes | `/account/bank#card` |
+| `card_payment_declined` | Wrong CVV, the lock starts (once), frozen or expired card | yes | `/account/bank#card` |
+| `card_payment_authorised` | A card payment is charged (amount and what for) | **no** (in-app only, `email=False`) | `/account/bank` |
+
+The reservation, purchase and service confirmations now say which card paid ("Paid with: AutoEdge Demo Bank card
+•••• 1234, authorised with its CVV"), so each payment sends one email. Guard: `card.status=Frozen` → `card_frozen`,
+`card.status=Active` → `card_unfrozen` (tests/test_notifications.py).

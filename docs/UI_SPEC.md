@@ -190,7 +190,7 @@ Serif page titles, hairline cards, slanted button for the one main action per pa
 | Deals list + detail | `StageTracker` (Shopping → Reserved → Awaiting pickup → Collected; Cancelled/Expired/Refunded shown as end states); money table; timeline. **Fix doubled back link** |
 | Reservations | **Fix "Vehicle #N"**: card shows car title + image (data from existing vehicle endpoint per id, or included field — check, see risk R3) |
 | Purchases, Receipt, Checkout | Money rows right-aligned, tabular numerals |
-| Wallet (bank) | Keep flip card, eye button, PIN help, Debit/Credit columns |
+| Wallet (bank) | Demo card (kit DemoCard: click/Enter/Space flips to the CVV), freeze / unfreeze, Debit/Credit columns (card-system) |
 | Test drives, Enquiries (+ thread), Trade-ins (+ new), Garage, Service bookings (+ new), Wishlist, Reviews, Notifications, Profile | Restyle; keep all actions |
 
 ### 4.3 Staff portal (functional variant)
@@ -471,7 +471,7 @@ No terms or privacy pages exist. None of these pages shows a date or time.
 |---|---|---|
 | /account (Overview) | greeting, unread count, shortcuts | stat cards, recent activity (latest 5 notifications, `GET /store/notifications`, TanStack Query), quick actions, SlantButton, Skeleton, Alert+Retry |
 | /account/profile | edit name, phone, address; change password | Input, Textarea, PasswordInput (show/hide), Alert, SlantButton; wrong current password inline on the field |
-| /account/bank (Demo wallet) | card (flip, show number), PIN help, statement with filter and paging; Top up dialog | Modal (top-up: Input with field error, quick amounts, Alert), Alert, SlantButton |
+| /account/bank (Demo wallet) | demo card (flip for the CVV), freeze / unfreeze, statement with filter and paging; Top up dialog | Modal (top-up: Input with field error, quick amounts, Alert), Alert, SlantButton |
 | /account/deals, /deals/:id | deal list (paging ±50), deal detail: figures, next step, hold expiry, credits, links, link-an-enquiry form, history | Badge, Alert (next step), Select, SlantButton links, timeline list; one Back link |
 | /account/reservations | list with filter, countdown, receipt, deal link, complete purchase, cancel (confirm) | VehicleThumb/VehicleName (CarImage + name), StatusBadge, ConfirmDialog, Alert+Retry, EmptyState |
 | /account/purchases, /checkout/:id | purchase stages, pickup, receipt; checkout | legacy markup on the light palette |

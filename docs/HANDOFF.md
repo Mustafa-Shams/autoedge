@@ -17,7 +17,37 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (phase-1 fixes on `phase1-fixes`, not merged)
+## Current state — December 2, 2026 (card system on `card-system`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `card-system` | From `phase1-fixes` / `main` d1d5021. Not pushed, not merged, nothing deployed. **Has a migration: `0018_customer_cards`** (additive, reversible, backfills one card per customer), tested locally only (upgrade, re-run, downgrade, re-upgrade, backfill gap-fill, post_migration_check on a copy of the demo database). One demo card per customer; payments (deposit, purchase, service fee) authorised by the card CVV (HMAC under `CARD_CVV_SECRET`, never stored); lockout 5 in 15 min; freeze / unfreeze; flip card UI (kit `DemoCard`). Design and owner answers: docs/CARD_SYSTEM.md. |
+| Tests | Backend pytest 406 passed (new `test_cards.py` 14; payment tests now pay with the CVV); Vitest storefront 129, staff 91 (each in Asia/Karachi and UTC); `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/cards/` (before/after at 1280 and 390, README). |
+| Docs | CARD_SYSTEM.md, DECISIONS.md, EMAIL_UI.md (section 13), NOTIFICATIONS_AUDIT.md (card events), DEMO.md, UI_SPEC.md; `docs/ERD/` updated but **uncommitted** (owner). |
+
+### Deploy order for the card system (the owner runs these; never from an agent)
+
+1. **Set `CARD_CVV_SECRET` in Railway** (backend service): 32 or more random characters, e.g. the output of
+   `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Never commit or print it. Without it, card
+   payments answer 503 and nothing is charged. Changing it later changes every CVV.
+2. **Create a Neon backup branch** of the primary branch.
+3. **Run the migration on the PRIMARY branch with the DIRECT (non-pooled) connection string**:
+   `alembic upgrade head` (0017_password_reset → 0018_customer_cards). It creates `customer_cards` and one card per
+   existing customer in one transaction.
+4. **Run `scripts/post_migration_check.py`** (`DB_CHECK_URL` = the same direct string): it now checks the head is
+   0018, the card table and its two unique indexes exist, every customer has exactly one card, and card numbers are
+   unique 16-digit demo numbers.
+5. **Only then merge and push** (Railway deploys the backend, Vercel the storefront and staff portal). Deploy both
+   apps together: the payment field changes from `password` to `cvv`, so an old storefront cannot pay against the new
+   backend. Customers created by the old code after step 3 get their card on first use.
+
+Rollback: `alembic downgrade 0017_password_reset` drops `customer_cards` only (nothing else changes), together with
+redeploying the previous code.
+
+## Previous state — December 2, 2026 (phase-1 fixes on `phase1-fixes`, merged)
 
 Resume here first.
 
