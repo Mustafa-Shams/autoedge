@@ -17,7 +17,18 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (card styling on `card-styling`, not merged)
+## Current state — December 2, 2026 (card styling v2 on `card-styling-v2`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `card-styling-v2` | From `card-styling` d9b2916 (not merged into main yet). Not pushed, not merged, nothing deployed, no migration. Kit `DemoCard` redrawn exactly to the owner-approved mock-up: one SVG per face, 300 × 189 viewBox (compact card = same artwork scaled), band + green line (+ white line on the front) on the RIGHT of both faces, rings, shield, "AE" monogram, all text on top; states active / frozen / expired; tokens only. The v1 state CSS in base.css was removed (states are now SVG colours). |
+| Open question for the owner | 42 of 107 text boxes measure under 4.5:1 for reasons other than the accepted white line (monogram by design; number, expiry, VALID THRU and the back's demo note over the green line; the back's 50% "AUTOEDGE DEMO BANK"). Not changed, as instructed: see docs/UI_MIGRATION/card-styling-v2/README.md. |
+| Tests | Backend pytest 408 passed; Vitest storefront 138, staff 91 (each in Asia/Karachi and UTC); colour guard passes; `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/card-styling-v2/` (before = v1, after, README, checks.json). |
+
+## Previous state — December 2, 2026 (card styling on `card-styling`, not merged; superseded by v2)
 
 Resume here first.
 

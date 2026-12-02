@@ -1,0 +1,1072 @@
+[
+ {
+  "where": "card-front.1280",
+  "side": "front",
+  "state": "active",
+  "text": "AE",
+  "ratio": 1.24,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "card-front.1280",
+  "side": "front",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 15.72,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.1280",
+  "side": "front",
+  "state": "active",
+  "text": "9900 0102 8364 6579",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "card-front.1280",
+  "side": "front",
+  "state": "active",
+  "text": "CARD HOLDER",
+  "ratio": 6.58,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.1280",
+  "side": "front",
+  "state": "active",
+  "text": "ALI RAZA",
+  "ratio": 17.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.1280",
+  "side": "front",
+  "state": "active",
+  "text": "VALID THRU",
+  "ratio": 2.3,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.1280",
+  "side": "front",
+  "state": "active",
+  "text": "12/31",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-back.1280",
+  "side": "back",
+  "state": "active",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-back.1280",
+  "side": "back",
+  "state": "active",
+  "text": "037",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-back.1280",
+  "side": "back",
+  "state": "active",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 3.0,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-back.1280",
+  "side": "back",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.88,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "AE",
+  "ratio": 1.24,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "card-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 15.87,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "9900 0102 8364 6579",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "card-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "CARD HOLDER",
+  "ratio": 6.58,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "ALI RAZA",
+  "ratio": 17.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "VALID THRU",
+  "ratio": 2.3,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "12/31",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-back.390",
+  "side": "back",
+  "state": "active",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-back.390",
+  "side": "back",
+  "state": "active",
+  "text": "037",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-back.390",
+  "side": "back",
+  "state": "active",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 3.0,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-back.390",
+  "side": "back",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.91,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.1280",
+  "side": "front",
+  "state": "frozen",
+  "text": "AE",
+  "ratio": 1.37,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "card-frozen.1280",
+  "side": "front",
+  "state": "frozen",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 10.81,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.1280",
+  "side": "front",
+  "state": "frozen",
+  "text": "FROZEN",
+  "ratio": 15.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.1280",
+  "side": "front",
+  "state": "frozen",
+  "text": "9900 0102 8364 6579",
+  "ratio": 4.66,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "card-frozen.1280",
+  "side": "front",
+  "state": "frozen",
+  "text": "CARD HOLDER",
+  "ratio": 5.56,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.1280",
+  "side": "front",
+  "state": "frozen",
+  "text": "ALI RAZA",
+  "ratio": 12.65,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.1280",
+  "side": "front",
+  "state": "frozen",
+  "text": "VALID THRU",
+  "ratio": 2.98,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.1280",
+  "side": "front",
+  "state": "frozen",
+  "text": "12/31",
+  "ratio": 4.93,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.1280",
+  "side": "back",
+  "state": "frozen",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.1280",
+  "side": "back",
+  "state": "frozen",
+  "text": "037",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.1280",
+  "side": "back",
+  "state": "frozen",
+  "text": "FROZEN",
+  "ratio": 15.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.1280",
+  "side": "back",
+  "state": "frozen",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 3.98,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.1280",
+  "side": "back",
+  "state": "frozen",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.05,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.390",
+  "side": "front",
+  "state": "frozen",
+  "text": "AE",
+  "ratio": 1.37,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "card-frozen.390",
+  "side": "front",
+  "state": "frozen",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 10.97,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.390",
+  "side": "front",
+  "state": "frozen",
+  "text": "FROZEN",
+  "ratio": 15.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.390",
+  "side": "front",
+  "state": "frozen",
+  "text": "9900 0102 8364 6579",
+  "ratio": 4.71,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "card-frozen.390",
+  "side": "front",
+  "state": "frozen",
+  "text": "CARD HOLDER",
+  "ratio": 5.56,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.390",
+  "side": "front",
+  "state": "frozen",
+  "text": "ALI RAZA",
+  "ratio": 12.65,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.390",
+  "side": "front",
+  "state": "frozen",
+  "text": "VALID THRU",
+  "ratio": 2.98,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen.390",
+  "side": "front",
+  "state": "frozen",
+  "text": "12/31",
+  "ratio": 4.93,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.390",
+  "side": "back",
+  "state": "frozen",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.390",
+  "side": "back",
+  "state": "frozen",
+  "text": "037",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.390",
+  "side": "back",
+  "state": "frozen",
+  "text": "FROZEN",
+  "ratio": 15.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.390",
+  "side": "back",
+  "state": "frozen",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 3.98,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-frozen-back.390",
+  "side": "back",
+  "state": "frozen",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.1,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.1280",
+  "side": "front",
+  "state": "expired",
+  "text": "AE",
+  "ratio": 1.43,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "card-expired.1280",
+  "side": "front",
+  "state": "expired",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 15.72,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.1280",
+  "side": "front",
+  "state": "expired",
+  "text": "EXPIRED",
+  "ratio": 15.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.1280",
+  "side": "front",
+  "state": "expired",
+  "text": "9900 0102 8364 6579",
+  "ratio": 9.71,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "card-expired.1280",
+  "side": "front",
+  "state": "expired",
+  "text": "CARD HOLDER",
+  "ratio": 6.58,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.1280",
+  "side": "front",
+  "state": "expired",
+  "text": "ALI RAZA",
+  "ratio": 17.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.1280",
+  "side": "front",
+  "state": "expired",
+  "text": "VALID THRU",
+  "ratio": 4.59,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.1280",
+  "side": "front",
+  "state": "expired",
+  "text": "01/25",
+  "ratio": 9.04,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.1280",
+  "side": "back",
+  "state": "expired",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.1280",
+  "side": "back",
+  "state": "expired",
+  "text": "011",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.1280",
+  "side": "back",
+  "state": "expired",
+  "text": "EXPIRED",
+  "ratio": 15.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.1280",
+  "side": "back",
+  "state": "expired",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 6.91,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.1280",
+  "side": "back",
+  "state": "expired",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.88,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.390",
+  "side": "front",
+  "state": "expired",
+  "text": "AE",
+  "ratio": 1.43,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "card-expired.390",
+  "side": "front",
+  "state": "expired",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 15.87,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.390",
+  "side": "front",
+  "state": "expired",
+  "text": "EXPIRED",
+  "ratio": 15.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.390",
+  "side": "front",
+  "state": "expired",
+  "text": "9900 0102 8364 6579",
+  "ratio": 9.71,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "card-expired.390",
+  "side": "front",
+  "state": "expired",
+  "text": "CARD HOLDER",
+  "ratio": 6.58,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.390",
+  "side": "front",
+  "state": "expired",
+  "text": "ALI RAZA",
+  "ratio": 17.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.390",
+  "side": "front",
+  "state": "expired",
+  "text": "VALID THRU",
+  "ratio": 4.59,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired.390",
+  "side": "front",
+  "state": "expired",
+  "text": "01/25",
+  "ratio": 9.18,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.390",
+  "side": "back",
+  "state": "expired",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.390",
+  "side": "back",
+  "state": "expired",
+  "text": "011",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.390",
+  "side": "back",
+  "state": "expired",
+  "text": "EXPIRED",
+  "ratio": 15.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.390",
+  "side": "back",
+  "state": "expired",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 6.91,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-expired-back.390",
+  "side": "back",
+  "state": "expired",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.91,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "AE",
+  "ratio": 1.24,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "card-reduced-motion-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 15.87,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "9900 0102 8364 6579",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "card-reduced-motion-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "CARD HOLDER",
+  "ratio": 6.58,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "ALI RAZA",
+  "ratio": 17.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "VALID THRU",
+  "ratio": 2.3,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-front.390",
+  "side": "front",
+  "state": "active",
+  "text": "12/31",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-back.390",
+  "side": "back",
+  "state": "active",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-back.390",
+  "side": "back",
+  "state": "active",
+  "text": "037",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-back.390",
+  "side": "back",
+  "state": "active",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 3.0,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "card-reduced-motion-back.390",
+  "side": "back",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.91,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "front",
+  "state": "active",
+  "text": "AE",
+  "ratio": 1.24,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "front",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 15.87,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "front",
+  "state": "active",
+  "text": "9900 0102 8364 6579",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "front",
+  "state": "active",
+  "text": "CARD HOLDER",
+  "ratio": 6.58,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "front",
+  "state": "active",
+  "text": "ALI RAZA",
+  "ratio": 17.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "front",
+  "state": "active",
+  "text": "VALID THRU",
+  "ratio": 2.3,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "front",
+  "state": "active",
+  "text": "12/31",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "back",
+  "state": "active",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "back",
+  "state": "active",
+  "text": "037",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "back",
+  "state": "active",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 3.0,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.1280",
+  "side": "back",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.92,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "front",
+  "state": "active",
+  "text": "AE",
+  "ratio": 1.24,
+  "over_band": true,
+  "over_green": false,
+  "over_white_line": true
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "front",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 15.87,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "front",
+  "state": "active",
+  "text": "9900 0102 8364 6579",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": true
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "front",
+  "state": "active",
+  "text": "CARD HOLDER",
+  "ratio": 6.58,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "front",
+  "state": "active",
+  "text": "ALI RAZA",
+  "ratio": 17.43,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "front",
+  "state": "active",
+  "text": "VALID THRU",
+  "ratio": 2.3,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "front",
+  "state": "active",
+  "text": "12/31",
+  "ratio": 3.85,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "back",
+  "state": "active",
+  "text": "CVV",
+  "ratio": 6.0,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "back",
+  "state": "active",
+  "text": "037",
+  "ratio": 17.4,
+  "over_band": true,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "back",
+  "state": "active",
+  "text": "DEMO CARD, NO REAL MONEY",
+  "ratio": 3.0,
+  "over_band": false,
+  "over_green": true,
+  "over_white_line": false
+ },
+ {
+  "where": "payment-modal.390",
+  "side": "back",
+  "state": "active",
+  "text": "AUTOEDGE DEMO BANK",
+  "ratio": 3.92,
+  "over_band": false,
+  "over_green": false,
+  "over_white_line": false
+ }
+]
