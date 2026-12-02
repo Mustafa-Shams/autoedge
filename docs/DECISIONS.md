@@ -513,3 +513,24 @@ Owner's answers to the Phase 0 questions, and the rules they produced:
   guard tests.
 - **Staff:** see the card's last 4 digits and its status on the customer page; never the full number or a CVV.
 - **docs/ERD/ (owner):** updated in place, left uncommitted.
+
+## December 2 — Demo card artwork v2: contrast readings (branch `card-styling-v2`)
+
+The card is the owner-approved mock-up drawn exactly (300 × 189 viewBox, band on the right of both faces). Text boxes were
+measured in Chrome against their worst pixel, with the thin white line excluded (owner: it may cross glyph pixels).
+
+- **Opacity changes (owner, option 2, applied narrowly):** back "AUTOEDGE DEMO BANK" 50% → 65%; the small label style
+  ("VALID THRU" and "CARD HOLDER", which share it) 60% → 80%, in every state and on the compact card. Geometry, colours
+  and layout unchanged.
+  - Back "AUTOEDGE DEMO BANK": active 3.88–3.92 → **5.40–5.48:1**, expired 3.88–3.91 → **5.40–5.46:1**, frozen
+    3.05–3.10 → **4.01–4.10:1**.
+  - "VALID THRU": active 2.30 → **3.00:1**, frozen 2.98 → **3.98:1**, expired 4.59 → **6.91:1**. It still crosses the green
+    line (white on the brand green is at most about 3.9:1, so no opacity can bring it to 4.5).
+  - "CARD HOLDER": active 6.58 → 11.17:1, frozen 5.56 → 8.65:1.
+- **Accepted as designed (owner):**
+  - "AE" monogram, decorative watermark at 14%: 1.24:1 (active), 1.37:1 (frozen), 1.43:1 (expired).
+  - Green-line crossings: card number 3.85:1, expiry "12/31" 3.85:1 (front, active); back "DEMO CARD, NO REAL MONEY"
+    3.00:1 (active), 3.98:1 (frozen).
+- **Still under 4.5:1 after the change (put to the owner):** "VALID THRU" 3.00 / 3.98:1 (green-line crossing) and the frozen
+  back "AUTOEDGE DEMO BANK" 4.01–4.10:1 (65% white on the slate base).
+- Full readings: docs/UI_MIGRATION/card-styling-v2/checks.json (107 text boxes, 72 at 4.5:1 or more).

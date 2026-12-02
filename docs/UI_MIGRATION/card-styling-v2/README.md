@@ -18,15 +18,16 @@ is the same artwork, scaled). Band, green line and white line on the RIGHT of bo
 ## Contrast (checks.json, 107 text boxes, measured in Chrome)
 
 Method: all card text and the thin white line hidden (the owner accepts the white line crossing glyphs), each text box
-compared with its worst pixel. 65 boxes are at 4.5:1 or more. Below 4.5:1, for reasons other than the white line
-(reported to the owner, not changed):
+compared with its worst pixel. After the owner's opacity change (back "AUTOEDGE DEMO BANK" 50% → 65%, small labels
+60% → 80%), 72 boxes are at 4.5:1 or more (`after/` and checks.json are the re-measured set).
 
-| Text | Face / state | Ratio | Cause |
+| Text | Face / state | Ratio | Status |
 |---|---|---|---|
-| "AE" monogram | front, all states | 1.24–1.43 | 14% opacity by design (decorative watermark) |
-| Card number, expiry "12/31" | front, active | 3.85 | white over the **green line** (white on brand green is 3.9:1) |
-| "VALID THRU" | front, active / frozen | 2.30 / 2.98 | 60% white crossing the green line and band |
-| "DEMO CARD, NO REAL MONEY" | back, active / frozen | 3.00 / 3.98 | 80% white over the green line |
-| "AUTOEDGE DEMO BANK" | back, active / expired / frozen | 3.88–3.92 / 3.88–3.91 / 3.05–3.10 | 50% white on the base (not over the band) |
+| Back "AUTOEDGE DEMO BANK" (65%) | active / expired / frozen | 5.40–5.48 / 5.40–5.46 / 4.01–4.10 | changed; frozen still under 4.5 |
+| "VALID THRU" (80%) | active / frozen / expired | 3.00 / 3.98 / 6.91 | changed; crosses the green line |
+| "CARD HOLDER" (80%) | active / frozen | 11.17 / 8.65 | changed (same style) |
+| "AE" monogram | all states | 1.24–1.43 | accepted: decorative watermark |
+| Card number, expiry "12/31" | front, active | 3.85 | accepted: green-line crossing |
+| "DEMO CARD, NO REAL MONEY" | back, active / frozen | 3.00 / 3.98 | accepted: green-line crossing |
 
-Everything else passes (lowest passing: 4.59).
+Decisions and numbers: docs/DECISIONS.md ("Demo card artwork v2: contrast readings").

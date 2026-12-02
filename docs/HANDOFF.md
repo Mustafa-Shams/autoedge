@@ -24,8 +24,8 @@ Resume here first.
 | Area | State |
 |---|---|
 | Branch `card-styling-v2` | From `card-styling` d9b2916 (not merged into main yet). Not pushed, not merged, nothing deployed, no migration. Kit `DemoCard` redrawn exactly to the owner-approved mock-up: one SVG per face, 300 × 189 viewBox (compact card = same artwork scaled), band + green line (+ white line on the front) on the RIGHT of both faces, rings, shield, "AE" monogram, all text on top; states active / frozen / expired; tokens only. The v1 state CSS in base.css was removed (states are now SVG colours). |
-| Open question for the owner | 42 of 107 text boxes measure under 4.5:1 for reasons other than the accepted white line (monogram by design; number, expiry, VALID THRU and the back's demo note over the green line; the back's 50% "AUTOEDGE DEMO BANK"). Not changed, as instructed: see docs/UI_MIGRATION/card-styling-v2/README.md. |
-| Tests | Backend pytest 408 passed; Vitest storefront 138, staff 91 (each in Asia/Karachi and UTC); colour guard passes; `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Contrast | Owner chose option 2 narrowly: back "AUTOEDGE DEMO BANK" 50% → 65%, small labels ("VALID THRU", "CARD HOLDER") 60% → 80%; monogram and green-line crossings accepted (numbers in DECISIONS.md). Still under 4.5:1 and put to the owner: "VALID THRU" 3.00 / 3.98:1 (green line) and the frozen back "AUTOEDGE DEMO BANK" 4.01–4.10:1. |
+| Tests | Backend pytest 408 passed; Vitest storefront 139, staff 91 (each in Asia/Karachi and UTC); colour guard passes; `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
 | Screenshots | `docs/UI_MIGRATION/card-styling-v2/` (before = v1, after, README, checks.json). |
 
 ## Previous state — December 2, 2026 (card styling on `card-styling`, not merged; superseded by v2)
