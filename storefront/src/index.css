@@ -42,6 +42,14 @@ html {
   html:has(.ae-account-nav) { scroll-padding-top: 8.5rem; }
 }
 
+/* Showroom map (Leaflet, OpenStreetMap tiles): greyed tiles to sit with the theme, the shield as the marker, the kit
+ * focus ring on the map and the marker, Inter for the attribution and popup. */
+.ae-map .leaflet-tile-pane { filter: grayscale(1) brightness(1.04) contrast(0.92); }
+.ae-map.leaflet-container { font-family: var(--ae-font-sans); }
+.ae-map:focus-visible, .ae-map .leaflet-marker-icon:focus-visible { outline: 2px solid var(--ae-focus); outline-offset: 2px; }
+.ae-map-marker { background: none; border: 0; }
+.ae-map-marker img { filter: drop-shadow(0 2px 3px rgb(var(--ae-night-rgb) / 0.35)); }
+
 /* Account area (Phase 8): every page h1 uses the kit page-title style. */
 .ae-account h1 {
   font-family: var(--ae-font-display);

@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/layout/PageHeader';
-import AuthSidePanel from '../../components/auth/AuthSidePanel';
+import ShowroomMap from '../../components/map/ShowroomMap';
 import NewEnquiryModal from '../../components/enquiries/NewEnquiryModal';
 import useAuth from '../../hooks/useAuth';
 import { SHOWROOM } from '../../config/showroom';
@@ -62,10 +62,8 @@ export default function ContactPage() {
               </dl>
             </div>
           </div>
-          {/* Shared brand panel instead of the empty dark map placeholder (no map is embedded in the demo; the address
-              is listed above). Hidden below 1024px. */}
-          <AuthSidePanel compact className="mt-8 aspect-[16/9] rounded-ae"
-            line={`Visit us at ${SHOWROOM.address}. The map is not shown in the demo.`} />
+          {/* Real map (Leaflet + OpenStreetMap) of the demo location; the address card only if the tiles fail. */}
+          <ShowroomMap className="mt-8" />
         </Reveal>
 
         {/* Message */}

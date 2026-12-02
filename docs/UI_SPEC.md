@@ -45,7 +45,7 @@ Branch `ui-overhaul` from `main` (def9aa1). Baseline screenshots were taken in P
 | Unit tests | none (no Vitest/Jest) | none |
 | Images | Vehicle photos are external URLs (`main_image_url`, `vehicle_images`, Unsplash/Wikimedia; trade-in photos on Cloudinary). Fallback: truck icon on grey. Local demo data has no photos, so baseline cards show the fallback. | Same URLs in lists/forms |
 
-Hard-coded content worth noting: About page shows fixed stats ("22+", "8", "5"); Contact shows a placeholder address "123 AutoEdge Blvd, Demo City (demo)" and demo hours.
+Hard-coded content worth noting: About page shows fixed stats ("22+", "8", "5"); Contact showed a placeholder address and demo hours (since 2026-12-01 the demo address is "Near Teen Talwar, Clifton, Karachi (demo)" with a real OpenStreetMap map; see `storefront/src/config/showroom.js`).
 
 ### 1.2 Storefront routes (32)
 

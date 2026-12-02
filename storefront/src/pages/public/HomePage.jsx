@@ -8,6 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getServiceTypes, getVehicles } from '../../api/publicApi';
 import { requestRestock } from '../../api/storeApi';
 import HeroSlider, { HeroSkeleton } from '../../components/home/HeroSlider';
+import ShowroomMap from '../../components/map/ShowroomMap';
 import useCompare from '../../hooks/useCompare';
 import useAuth from '../../hooks/useAuth';
 import { SHOWROOM } from '../../config/showroom';
@@ -237,14 +238,8 @@ function VisitUs() {
           <SlantButton as={Link} to="/contact" variant="onDark" className="mt-8">Contact</SlantButton>
         </div>
         <Reveal>
-          <div className="ae-hatch relative flex aspect-[4/3] items-center justify-center rounded-ae border border-night-2" role="img"
-            aria-label="Map placeholder: the showroom address is a demo placeholder, so no map is shown">
-            <div className="text-center">
-              <Icons.MapPin className="mx-auto h-10 w-10 text-accent-on-dark" />
-              <p className="ae-label mt-3 text-white">Map placeholder</p>
-              <p className="mt-1 text-sm text-night-muted">Demo address, no live map</p>
-            </div>
-          </div>
+          {/* Real map (Leaflet + OpenStreetMap), loaded when it scrolls into view; address card if tiles fail. */}
+          <ShowroomMap tone="dark" height="h-72 sm:h-96" />
         </Reveal>
       </div>
     </section>
