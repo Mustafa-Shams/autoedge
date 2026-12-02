@@ -8,7 +8,7 @@ import sys
 
 import psycopg2
 
-EXPECTED_HEAD = "0017_password_reset"  # F1; was 0016_enquiry_category for the redesign rollout
+EXPECTED_HEAD = "0018_customer_cards"  # card system; was 0017_password_reset (F1)
 CHECKS = [
     ("Alembic is at the current head",
      f"SELECT version_num <> '{EXPECTED_HEAD}' FROM alembic_version"),
@@ -18,6 +18,18 @@ CHECKS = [
      "SELECT 2 - count(*) FROM information_schema.columns WHERE table_schema='public' AND "
      "((table_name='customer_accounts' AND column_name='auth_version') OR "
      "(table_name='email_outbox' AND column_name='is_sensitive'))"),
+    ("Card table exists",
+     "SELECT 1 - count(*) FROM pg_tables WHERE schemaname='public' AND tablename='customer_cards'"),
+    ("Every customer has exactly one card",
+     "SELECT count(*) FROM customers c WHERE (SELECT count(*) FROM customer_cards k "
+     "WHERE k.customer_id = c.customer_id) <> 1"),
+    ("Card numbers are unique",
+     "SELECT count(*) - count(DISTINCT card_number) FROM customer_cards"),
+    ("Card numbers are 16 digits with the demo prefix",
+     "SELECT count(*) FROM customer_cards WHERE card_number !~ '^990001[0-9]{10}$'"),
+    ("Both card unique indexes exist",
+     "SELECT 2 - count(*) FROM pg_indexes WHERE schemaname='public' AND tablename='customer_cards' "
+     "AND indexname IN ('uq_customer_cards_customer','uq_customer_cards_number')"),
     ("Every reservation has a deal",
      "SELECT count(*) FROM reservations r LEFT JOIN deals d USING (reservation_id) WHERE d.deal_id IS NULL"),
     ("Every completed sale has a deal",

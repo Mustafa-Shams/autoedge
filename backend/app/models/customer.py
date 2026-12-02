@@ -25,6 +25,7 @@ class Customer(Base):
     # Storefront
     account = relationship("CustomerAccount", back_populates="customer", uselist=False)
     bank_account = relationship("BankAccount", back_populates="customer", uselist=False)
+    card = relationship("CustomerCard", back_populates="customer", uselist=False)
     reservations = relationship("Reservation", back_populates="customer")
     customer_vehicles = relationship("CustomerVehicle", back_populates="customer")
     enquiries = relationship("Enquiry", back_populates="customer")

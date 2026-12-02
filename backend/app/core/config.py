@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     # wallet payments to the demo wallet; the showroom keeps a 20% cancellation fee. (Replaces the earlier 20% refund.)
     SALE_CANCELLATION_REFUND_PERCENT: int = 80
     MAX_ACTIVE_RESERVATIONS_PER_CUSTOMER: int = 3
+    # Demo card CVVs are derived with HMAC-SHA256 under this secret (docs/CARD_SYSTEM.md). Required for card payments:
+    # missing or shorter than 32 characters means card payments fail closed. Never logged, never given a default.
+    CARD_CVV_SECRET: str = ""
     MAX_ACTIVE_TEST_DRIVES_PER_CUSTOMER: int = 3
     TEST_DRIVE_REQUEST_EXPIRY_HOURS: int = 48
     TRADE_IN_OFFER_VALID_DAYS: int = 7
@@ -61,7 +64,7 @@ class Settings(BaseSettings):
     CLOUDINARY_API_KEY: str = ""
     CLOUDINARY_API_SECRET: str = ""
 
-    @field_validator("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET")
+    @field_validator("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET", "CARD_CVV_SECRET")
     @classmethod
     def clean_cloudinary_setting(cls, value: str) -> str:
         value = value.strip()
@@ -78,6 +81,7 @@ if _in_tests:
     from app.core.test_database import test_database_url
 
     settings = Settings(_env_file=None, DATABASE_URL=test_database_url().render_as_string(hide_password=False),
-                        SECRET_KEY="local-test-only", EMAIL_PROVIDER="none")
+                        SECRET_KEY="local-test-only", EMAIL_PROVIDER="none",
+                        CARD_CVV_SECRET="local-test-only-card-cvv-secret-not-for-production")
 else:
     settings = Settings()

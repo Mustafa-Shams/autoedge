@@ -18,6 +18,7 @@ from app.models.technician_profile import TechnicianProfile
 from app.models.service_booking import ServiceBooking
 from app.models.bank_account import BankAccount
 from app.models.bank_transaction import BankTransaction
+from app.models.customer_card import CustomerCard
 from app.models.stock_movement import StockMovement
 from app.models.restock_request import RestockRequest
 from app.models.enquiry import Enquiry, EnquiryMessage
@@ -53,6 +54,7 @@ __all__ = [
     "TechnicianProfile",
     "ServiceBooking",
     "BankAccount",
+    "CustomerCard",
     "BankTransaction",
     "StockMovement",
     "RestockRequest",
