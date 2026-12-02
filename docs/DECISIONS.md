@@ -536,3 +536,13 @@ measured in Chrome against their worst pixel, with the thin white line excluded 
 - **"CARD HOLDER" stays at 80% (owner),** the same small label style as "VALID THRU".
 - **No open contrast items remain** for the card.
 - Full readings: docs/UI_MIGRATION/card-styling-v2/checks.json (107 text boxes, 72 at 4.5:1 or more).
+
+## December 2 — Card name gap (branch `card-name-gap`)
+
+- **Expiry moved (owner):** "VALID THRU" and the expiry moved from x 130 to x 210 (300 × 189 viewBox) so a name never
+  runs into the date ("MUSTAFA SHAMS 12/31"). The band and its lines cover about x 138–206 at that height; x 210 is the
+  nearest dark space right of the thin white line. The long-name squeeze (over 14 characters → 104 units) is kept; no
+  other geometry changed.
+- **Effect on the accepted readings:** the expiry and "VALID THRU" no longer cross the green line. "VALID THRU" is now
+  7.45–9.16:1 (was 3.00 / 3.98) and the expiry 10.36–10.48:1 (was 3.85), so those two accepted exceptions no longer
+  apply. The other accepted readings (monogram, card number, back demo note, frozen back bank name) are unchanged.

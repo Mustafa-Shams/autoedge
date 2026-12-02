@@ -1,0 +1,82 @@
+[
+ {
+  "where": "card-mustafa-shams.1280",
+  "name": "MUSTAFA SHAMS",
+  "card_px": 380,
+  "gap_px": 106,
+  "gap_label_px": 105,
+  "valid_thru": 7.45,
+  "expiry": 10.36,
+  "touches": []
+ },
+ {
+  "where": "payment-form-mustafa-shams.1280",
+  "name": "MUSTAFA SHAMS",
+  "card_px": 300,
+  "gap_px": 83,
+  "gap_label_px": 82,
+  "valid_thru": 9.16,
+  "expiry": 10.48,
+  "touches": []
+ },
+ {
+  "where": "card-mustafa-shams.390",
+  "name": "MUSTAFA SHAMS",
+  "card_px": 358,
+  "gap_px": 99,
+  "gap_label_px": 98,
+  "valid_thru": 7.57,
+  "expiry": 10.48,
+  "touches": []
+ },
+ {
+  "where": "payment-form-mustafa-shams.390",
+  "name": "MUSTAFA SHAMS",
+  "card_px": 300,
+  "gap_px": 83,
+  "gap_label_px": 82,
+  "valid_thru": 9.16,
+  "expiry": 10.48,
+  "touches": []
+ },
+ {
+  "where": "card-long-name.1280",
+  "name": "MUHAMMAD ABDULLAH KHAN",
+  "card_px": 380,
+  "gap_px": 111,
+  "gap_label_px": 110,
+  "valid_thru": 7.45,
+  "expiry": 10.36,
+  "touches": []
+ },
+ {
+  "where": "payment-form-long-name.1280",
+  "name": "MUHAMMAD ABDULLAH KHAN",
+  "card_px": 300,
+  "gap_px": 88,
+  "gap_label_px": 87,
+  "valid_thru": 9.16,
+  "expiry": 10.48,
+  "touches": []
+ },
+ {
+  "where": "card-long-name.390",
+  "name": "MUHAMMAD ABDULLAH KHAN",
+  "card_px": 358,
+  "gap_px": 105,
+  "gap_label_px": 104,
+  "valid_thru": 7.57,
+  "expiry": 10.48,
+  "touches": []
+ },
+ {
+  "where": "payment-form-long-name.390",
+  "name": "MUHAMMAD ABDULLAH KHAN",
+  "card_px": 300,
+  "gap_px": 88,
+  "gap_label_px": 87,
+  "valid_thru": 9.16,
+  "expiry": 10.48,
+  "touches": []
+ }
+]

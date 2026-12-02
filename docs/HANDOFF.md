@@ -17,7 +17,17 @@ UI compliance checklist (part of the Definition of Done; tick it in every report
 - [ ] Copy follows the new UI tone.
 - [ ] Screenshots attached for every visible change.
 
-## Current state — December 2, 2026 (card styling v2 on `card-styling-v2`, not merged)
+## Current state — December 2, 2026 (card name gap on `card-name-gap`, not merged)
+
+Resume here first.
+
+| Area | State |
+|---|---|
+| Branch `card-name-gap` | From `main` 1b21a3b (card v2 merged). Not pushed, not merged, nothing deployed, no migration. Card front: "VALID THRU" and the expiry moved from x 130 to x 210 (viewBox units) for a clear gap after the holder name; long-name squeeze kept; nothing else moved. Gap 83–111px; both texts now clear of the band (7.45–10.48:1). |
+| Tests | Backend pytest 408 passed; Vitest storefront 139, staff 91 (each in Asia/Karachi and UTC); colour guard passes; `sync.mjs --check` passes; lint 0 errors (33 and 13 warnings, as before); both builds pass. |
+| Screenshots | `docs/UI_MIGRATION/card-name-gap/` (before/after, README, checks.json). |
+
+## Previous state — December 2, 2026 (card styling v2 on `card-styling-v2`, merged)
 
 Resume here first.
 
